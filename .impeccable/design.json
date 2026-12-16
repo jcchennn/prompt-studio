@@ -1,0 +1,399 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-01T15:28:55.154654+00:00",
+  "title": "Design System: Prompt Studio",
+  "extensions": {
+    "colorMeta": {
+      "gallery-blue": {
+        "role": "primary",
+        "displayName": "Gallery Blue",
+        "canonical": "#1f5fbf",
+        "tonalRamp": [
+          "#162336",
+          "#203960",
+          "#255398",
+          "#246ddb",
+          "#6292da",
+          "#9bb6df",
+          "#cdd8ea",
+          "#eef1f6"
+        ]
+      },
+      "gallery-blue-tint": {
+        "role": "primary",
+        "displayName": "Gallery Blue Tint",
+        "canonical": "#e8effa",
+        "tonalRamp": [
+          "#182335",
+          "#23395c",
+          "#2b5392",
+          "#2e6dd1",
+          "#6992d3",
+          "#9eb6db",
+          "#ced8e8",
+          "#eef1f6"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#111111",
+        "tonalRamp": [
+          "#262626",
+          "#404040",
+          "#5e5e5e",
+          "#808080",
+          "#9e9e9e",
+          "#bdbdbd",
+          "#dbdbdb",
+          "#f2f2f2"
+        ]
+      },
+      "ink-pressed": {
+        "role": "neutral",
+        "displayName": "Ink Pressed",
+        "canonical": "#2a2826",
+        "tonalRamp": [
+          "#272625",
+          "#42403e",
+          "#625e5a",
+          "#868079",
+          "#a29e9a",
+          "#bfbdba",
+          "#dcdbda",
+          "#f3f2f2"
+        ]
+      },
+      "ink-soft": {
+        "role": "neutral",
+        "displayName": "Ink Soft",
+        "canonical": "#44403c",
+        "tonalRamp": [
+          "#282625",
+          "#43403d",
+          "#635e59",
+          "#878078",
+          "#a39e99",
+          "#c0bdba",
+          "#dddbda",
+          "#f3f2f2"
+        ]
+      },
+      "stone-mute": {
+        "role": "neutral",
+        "displayName": "Stone Mute",
+        "canonical": "#6f6964",
+        "tonalRamp": [
+          "#272625",
+          "#42403d",
+          "#635e5a",
+          "#867f79",
+          "#a29e9a",
+          "#bfbcba",
+          "#dcdbda",
+          "#f3f2f2"
+        ]
+      },
+      "gallery-wall": {
+        "role": "neutral",
+        "displayName": "Gallery Wall",
+        "canonical": "#fafaf9",
+        "tonalRamp": [
+          "#282824",
+          "#44443c",
+          "#666657",
+          "#8b8b74",
+          "#a6a697",
+          "#c1c1b8",
+          "#ddddd9",
+          "#f3f3f2"
+        ]
+      },
+      "label-white": {
+        "role": "neutral",
+        "displayName": "Label White",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#262626",
+          "#404040",
+          "#5e5e5e",
+          "#808080",
+          "#9e9e9e",
+          "#bdbdbd",
+          "#dbdbdb",
+          "#f2f2f2"
+        ]
+      },
+      "hairline": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "#e7e5e4",
+        "tonalRamp": [
+          "#282625",
+          "#423f3d",
+          "#635d5a",
+          "#877d78",
+          "#a39c99",
+          "#bfbcba",
+          "#dcdbda",
+          "#f3f2f2"
+        ]
+      },
+      "hairline-strong": {
+        "role": "neutral",
+        "displayName": "Hairline Strong",
+        "canonical": "#d6d3d1",
+        "tonalRamp": [
+          "#282625",
+          "#423f3d",
+          "#635d5a",
+          "#877e78",
+          "#a39d99",
+          "#bfbcba",
+          "#dcdbda",
+          "#f3f2f2"
+        ]
+      },
+      "conservator-red": {
+        "role": "error",
+        "displayName": "Conservator Red",
+        "canonical": "#b42318",
+        "tonalRamp": [
+          "#371815",
+          "#62221e",
+          "#9b2a21",
+          "#e12c1e",
+          "#de685f",
+          "#e19e99",
+          "#ebcecc",
+          "#f7eeee"
+        ]
+      },
+      "conservator-red-tint": {
+        "role": "error",
+        "displayName": "Conservator Red Tint",
+        "canonical": "#fdf0ee",
+        "tonalRamp": [
+          "#381915",
+          "#63261d",
+          "#9d301f",
+          "#e4361b",
+          "#e06e5d",
+          "#e2a197",
+          "#ebd0cb",
+          "#f7efee"
+        ]
+      },
+      "copied-green": {
+        "role": "success",
+        "displayName": "Copied Green",
+        "canonical": "#1d7a46",
+        "tonalRamp": [
+          "#193425",
+          "#245b3c",
+          "#2d8f59",
+          "#31ce76",
+          "#6bd198",
+          "#a0dab9",
+          "#cfe8da",
+          "#eff6f2"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Wall-label title only; 1.125rem on mobile."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Editable recipe name in the editor head."
+      },
+      "wordmark": {
+        "displayName": "Wordmark",
+        "purpose": "Top-bar product name."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Interface default."
+      },
+      "label-body": {
+        "displayName": "Label Body",
+        "purpose": "Prompt text on the wall label, max 62ch."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Buttons, chips, row labels, meta, Avoid and credit lines."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Column headings, section headings inside the label, counts."
+      }
+    },
+    "shadows": [
+      {
+        "name": "link-bleed",
+        "value": "-12px 0 0 var(--accent-tint), 12px 0 0 var(--accent-tint)",
+        "purpose": "Extends the tint of a hover-linked editor row past its edges; not elevation."
+      },
+      {
+        "name": "link-halo",
+        "value": "0 0 0 2px var(--accent-tint)",
+        "purpose": "Tint halo around a hover-linked sentence in the label."
+      },
+      {
+        "name": "changed-underline",
+        "value": "inset 0 -2px 0 var(--accent)",
+        "purpose": "Marks the most recently changed sentence until hovered."
+      },
+      {
+        "name": "blocked-rule",
+        "value": "inset 0 0 0 1px var(--danger)",
+        "purpose": "Border of the copy button when copy is blocked."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "House easing for all transitions."
+      },
+      {
+        "name": "duration-control",
+        "value": "150ms",
+        "purpose": "Button, chip and remove-icon color/opacity changes."
+      },
+      {
+        "name": "duration-feedback",
+        "value": "200ms",
+        "purpose": "Link tint, changed underline, toast rise and fade."
+      },
+      {
+        "name": "duration-sheet",
+        "value": "250ms",
+        "purpose": "Mobile label sheet max-height expand."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "transition-duration: 0.01ms",
+        "purpose": "All transitions collapse under prefers-reduced-motion."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "compact",
+        "value": "1180px"
+      },
+      {
+        "name": "mobile",
+        "value": "900px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Copy Button",
+      "kind": "button",
+      "refersTo": "button-copy",
+      "description": "The signature primary action at the bottom-right of the wall label; flips green on success, red-ruled when blocked.",
+      "html": "<div class=\"ds-row\"><button class=\"ds-copy\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect width=\"14\" height=\"14\" x=\"8\" y=\"8\" rx=\"2\"/><path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\"/></svg>複製 Prompt</button><button class=\"ds-copy ds-done\">已複製</button><button class=\"ds-copy ds-blocked\">複製 Prompt</button></div>",
+      "css": ".ds-row{--wall:#fafaf9;--panel:#fff;--ink:#111;--ink-2:#44403c;--mute:#6f6964;--line:#e7e5e4;--line-strong:#d6d3d1;--accent:#1f5fbf;--accent-tint:#e8effa;--danger:#b42318;--danger-tint:#fdf0ee;--ok:#1d7a46;font-family:'Inter Tight','Noto Sans TC Variable','PingFang TC','Microsoft JhengHei',system-ui,sans-serif;display:flex;gap:12px;flex-wrap:wrap} .ds-copy{font-family:'Inter Tight','Noto Sans TC Variable','PingFang TC','Microsoft JhengHei',system-ui,sans-serif;background:var(--ink);color:#fff;border:0;border-radius:0;padding:12px 26px;font-size:15px;font-weight:500;display:inline-flex;gap:8px;align-items:center;justify-content:center;min-width:156px;cursor:pointer;transition:background-color 150ms cubic-bezier(0.16,1,0.3,1)} .ds-copy:hover{background:#2a2826} .ds-copy:focus-visible{outline:2px solid var(--accent);outline-offset:2px} .ds-copy.ds-done{background:var(--ok)} .ds-copy.ds-blocked{background:#fff;color:var(--danger);box-shadow:inset 0 0 0 1px var(--danger)}"
+    },
+    {
+      "name": "Buttons",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "Square utility buttons: outline default, ink primary, ghost.",
+      "html": "<div class=\"ds-row\"><button class=\"ds-btn\">另存為我的配方</button><button class=\"ds-btn ds-primary\">儲存</button><button class=\"ds-btn ds-ghost\">還原</button></div>",
+      "css": ".ds-row{--wall:#fafaf9;--panel:#fff;--ink:#111;--ink-2:#44403c;--mute:#6f6964;--line:#e7e5e4;--line-strong:#d6d3d1;--accent:#1f5fbf;--accent-tint:#e8effa;--danger:#b42318;--danger-tint:#fdf0ee;--ok:#1d7a46;display:flex;gap:8px} .ds-btn{font-family:'Inter Tight','Noto Sans TC Variable','PingFang TC','Microsoft JhengHei',system-ui,sans-serif;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line-strong);background:#fff;color:var(--ink);border-radius:0;padding:6px 12px;font-size:13px;line-height:1.4;cursor:pointer;transition:border-color 150ms cubic-bezier(0.16,1,0.3,1),background-color 150ms cubic-bezier(0.16,1,0.3,1)} .ds-btn:hover{border-color:var(--ink)} .ds-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px} .ds-primary{background:var(--ink);color:#fff;border-color:var(--ink)} .ds-primary:hover{background:#2a2826} .ds-ghost{border-color:transparent;background:none;color:var(--ink-2)} .ds-ghost:hover{border-color:var(--line-strong)}"
+    },
+    {
+      "name": "Chips",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "Pill option chips; black when on, dashed for add.",
+      "html": "<div class=\"ds-chips\"><button class=\"ds-chip\" aria-pressed=\"true\">4:5 直式</button><button class=\"ds-chip\" aria-pressed=\"false\">1:1</button><button class=\"ds-chip ds-add\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"><path d=\"M5 12h14\"/><path d=\"M12 5v14\"/></svg> 自訂文字</button></div>",
+      "css": ".ds-chips{--wall:#fafaf9;--panel:#fff;--ink:#111;--ink-2:#44403c;--mute:#6f6964;--line:#e7e5e4;--line-strong:#d6d3d1;--accent:#1f5fbf;--accent-tint:#e8effa;--danger:#b42318;--danger-tint:#fdf0ee;--ok:#1d7a46;display:flex;flex-wrap:wrap;gap:6px} .ds-chip{font-family:'Inter Tight','Noto Sans TC Variable','PingFang TC','Microsoft JhengHei',system-ui,sans-serif;border:1px solid var(--line);border-radius:999px;background:#fff;padding:3px 11px;font-size:13px;line-height:1.5;color:var(--ink-2);cursor:pointer;transition:border-color 150ms cubic-bezier(0.16,1,0.3,1),background-color 150ms cubic-bezier(0.16,1,0.3,1),color 150ms cubic-bezier(0.16,1,0.3,1)} .ds-chip:hover{border-color:var(--ink-2)} .ds-chip:focus-visible{outline:2px solid var(--accent);outline-offset:2px} .ds-chip[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)} .ds-add{color:var(--mute);border-style:dashed}"
+    },
+    {
+      "name": "Segmented Control",
+      "kind": "custom",
+      "refersTo": "segmented-on",
+      "description": "Square two-way task-type switch.",
+      "html": "<div class=\"ds-seg\"><button aria-pressed=\"true\">從零生圖</button><button aria-pressed=\"false\">轉換照片</button></div>",
+      "css": ".ds-seg{--wall:#fafaf9;--panel:#fff;--ink:#111;--ink-2:#44403c;--mute:#6f6964;--line:#e7e5e4;--line-strong:#d6d3d1;--accent:#1f5fbf;--accent-tint:#e8effa;--danger:#b42318;--danger-tint:#fdf0ee;--ok:#1d7a46;display:inline-flex;border:1px solid var(--line-strong);background:#fff} .ds-seg button{font-family:'Inter Tight','Noto Sans TC Variable','PingFang TC','Microsoft JhengHei',system-ui,sans-serif;border:0;background:none;padding:6px 14px;font-size:13px;color:var(--ink-2);cursor:pointer} .ds-seg button+button{border-left:1px solid var(--line)} .ds-seg button[aria-pressed=true]{background:var(--ink);color:#fff} .ds-seg button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}"
+    },
+    {
+      "name": "Underline Input",
+      "kind": "input",
+      "refersTo": "input-underline",
+      "description": "Variable field: label column plus a bottom-ruled input; blue on focus, red when missing.",
+      "html": "<div class=\"ds-var\"><label>城市</label><input value=\"Kyoto\"></div><div class=\"ds-var ds-missing\"><label>主角</label><input placeholder=\"\"></div>",
+      "css": ".ds-var{--wall:#fafaf9;--panel:#fff;--ink:#111;--ink-2:#44403c;--mute:#6f6964;--line:#e7e5e4;--line-strong:#d6d3d1;--accent:#1f5fbf;--accent-tint:#e8effa;--danger:#b42318;--danger-tint:#fdf0ee;--ok:#1d7a46;font-family:'Inter Tight','Noto Sans TC Variable','PingFang TC','Microsoft JhengHei',system-ui,sans-serif;display:grid;grid-template-columns:96px 1fr;align-items:center;margin-bottom:8px} .ds-var label{font-size:13px;color:var(--mute);font-weight:500} .ds-var input{font-family:'Inter Tight','Noto Sans TC Variable','PingFang TC','Microsoft JhengHei',system-ui,sans-serif;font-size:15px;border:0;border-bottom:1px solid var(--line-strong);background:none;padding:5px 0;outline:none;color:var(--ink);caret-color:var(--accent)} .ds-var input:focus{border-color:var(--accent)} .ds-missing input{border-color:var(--danger);background:var(--danger-tint);padding-left:6px}"
+    },
+    {
+      "name": "Top Bar",
+      "kind": "nav",
+      "refersTo": "",
+      "description": "White bar: wordmark, text tabs with ink underline, underline search.",
+      "html": "<nav class=\"ds-top\"><span class=\"ds-wm\">Prompt Studio</span><a class=\"ds-tab\" aria-current=\"page\">配方庫 <span class=\"ds-n\">8</span></a><a class=\"ds-tab\">收藏</a><a class=\"ds-tab\">匯入</a><label class=\"ds-search\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><path d=\"m21 21-4.3-4.3\"/></svg><input placeholder=\"搜尋配方、風格、標籤\"></label></nav>",
+      "css": ".ds-top{--wall:#fafaf9;--panel:#fff;--ink:#111;--ink-2:#44403c;--mute:#6f6964;--line:#e7e5e4;--line-strong:#d6d3d1;--accent:#1f5fbf;--accent-tint:#e8effa;--danger:#b42318;--danger-tint:#fdf0ee;--ok:#1d7a46;font-family:'Inter Tight','Noto Sans TC Variable','PingFang TC','Microsoft JhengHei',system-ui,sans-serif;display:flex;align-items:center;gap:24px;height:60px;padding:0 24px;background:#fff;border-bottom:1px solid var(--line)} .ds-wm{font-weight:700;font-size:16px;letter-spacing:-0.01em;color:var(--ink)} .ds-tab{position:relative;height:100%;display:inline-flex;align-items:center;gap:6px;color:var(--mute);font-size:15px;cursor:pointer;text-decoration:none} .ds-tab:hover{color:var(--ink)} .ds-tab[aria-current=page]{color:var(--ink);font-weight:500} .ds-tab[aria-current=page]::after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--ink)} .ds-n{font-size:12px;color:var(--mute)} .ds-search{margin-left:auto;display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--ink);width:240px;padding:4px 0;color:var(--mute)} .ds-search input{font-family:'Inter Tight','Noto Sans TC Variable','PingFang TC','Microsoft JhengHei',system-ui,sans-serif;border:0;background:none;outline:none;width:100%;font-size:13px}"
+    },
+    {
+      "name": "Wall Label",
+      "kind": "card",
+      "refersTo": "wall-label",
+      "description": "The signature output preview typeset as a museum label.",
+      "html": "<article class=\"ds-label\"><h2>復古手繪旅行繪本</h2><p class=\"ds-meta\">從零生圖 · 4:5 直式</p><p class=\"ds-medium\">50–60 年代繪本、鬆散炭筆線</p><p class=\"ds-body\">Create a single illustration. The theme is <span class=\"ds-var-mark\">Kyoto</span>. <span class=\"ds-changed\">Loose charcoal and navy ink lines.</span> Restrained palette of 6–7 colors.</p><p class=\"ds-avoid\">Avoid — photorealism, gradients, 3D rendering</p><footer class=\"ds-credit\"><span>Source — <a href=\"#\">Threads</a></span><span>1,275 字元</span></footer></article>",
+      "css": ".ds-label{--wall:#fafaf9;--panel:#fff;--ink:#111;--ink-2:#44403c;--mute:#6f6964;--line:#e7e5e4;--line-strong:#d6d3d1;--accent:#1f5fbf;--accent-tint:#e8effa;--danger:#b42318;--danger-tint:#fdf0ee;--ok:#1d7a46;font-family:'Inter Tight','Noto Sans TC Variable','PingFang TC','Microsoft JhengHei',system-ui,sans-serif;background:#fff;border:1px solid var(--line);padding:32px 40px;color:var(--ink);max-width:520px} .ds-label h2{margin:0;font-size:26px;font-weight:700;letter-spacing:-0.015em;line-height:1.2} .ds-meta{margin:6px 0 0;color:var(--mute);font-size:13px} .ds-medium{margin:2px 0 0;color:var(--ink-2);font-size:13px} .ds-body{margin:24px 0 0;font-size:15px;line-height:1.75;max-width:62ch} .ds-var-mark{color:var(--accent);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px} .ds-changed{border-radius:2px;box-shadow:inset 0 -2px 0 var(--accent)} .ds-changed:hover{background:var(--accent-tint);box-shadow:0 0 0 2px var(--accent-tint)} .ds-avoid{margin:12px 0 0;color:var(--ink-2);font-size:13px;line-height:1.6} .ds-credit{margin-top:16px;padding-top:16px;border-top:1px solid var(--line);display:flex;justify-content:space-between;color:var(--mute);font-size:13px;font-variant-numeric:tabular-nums} .ds-credit a{color:var(--accent);text-underline-offset:3px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Wall Label",
+    "overview": "The tool is a gallery wall. The assembled prompt is the exhibit's label: a bold title, a mode and ratio line, a medium line, the body text, an \"Avoid —\" note, and a \"Source —\" credit pinned to the foot. Everything around it (the recipe list, the block editor) is hung on the same off-white wall with hairlines instead of boxes, so the white label panel is the one object that reads as a placed thing.\n\nDensity is a working-tool density: three columns at desktop (list 280px, editor fluid, label 420 to 560px), rows separated by single hairlines, labels in a fixed left column, and controls that are mostly text. Color is almost entirely ink on stone. A single gallery blue marks what the user has touched: filled variables, the sentence that just changed, focus, links. Black is the \"on\" state for every choice.\n\nSurfaces are flat. Corners are square on everything rectangular and fully round only on chips. There are no elevation shadows; depth comes from the white label sitting on the off-white wall behind a one-pixel hairline.",
+    "keyCharacteristics": [
+      "Off-white wall, white label panel, ink type, warm-gray secondary text.",
+      "One accent (gallery blue) reserved for user-touched content, focus and links.",
+      "Black fill as the universal selected state (chips, segmented control, primary action).",
+      "Hairline rules, not cards; square corners except pill chips.",
+      "Wall-label typesetting of the output with \"Avoid —\" and \"Source —\" lines."
+    ],
+    "rules": [
+      {
+        "name": "The Touched-Only Blue Rule",
+        "body": "Gallery blue marks only what the user filled, changed or focused, plus links. It is never a decorative fill, a button color or a brand flourish.",
+        "section": "colors"
+      },
+      {
+        "name": "The Black-Is-On Rule",
+        "body": "Every binary or multi-choice control shows its selected state as an ink fill with white text, or as ink text with an underline for text-only filters. No blue selected states.",
+        "section": "colors"
+      },
+      {
+        "name": "The Weight-Not-Face Rule",
+        "body": "Emphasis is a weight change (400 to 500 to 700) inside the one family. The current item in the list is bold, the active tab is 500; nothing switches typeface.",
+        "section": "typography"
+      },
+      {
+        "name": "The Hung-Not-Lifted Rule",
+        "body": "Panels hang on the wall; they never float. Use ground color and hairlines for separation, and reserve `box-shadow` for zero-blur tint bleeds and inset rules.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** keep gallery blue for filled variables, the changed sentence, focus, caret, selection and links only.",
+      "**Do** show every selected state as an ink fill (chips, segments, copy) or ink text with an underline (text filters).",
+      "**Do** separate regions with 1px hairlines on the off-white wall; box only the wall label.",
+      "**Do** keep rectangles square and reserve the pill for chips.",
+      "**Do** set the output as a wall label: title, meta, medium, body, \"Avoid —\", \"Source —\" credit.",
+      "**Do** keep the copy action ink-filled at the bottom-right of the label, one step away at every width.",
+      "**Do** use the house ease `cubic-bezier(0.16, 1, 0.3, 1)` at 150 to 250ms, and honor reduced motion."
+    ],
+    "donts": [
+      "**Don't** add elevation shadows or blurred drop shadows; `box-shadow` is only for zero-blur tint bleeds and inset rules.",
+      "**Don't** use gallery blue as a button fill or a selected-state color.",
+      "**Don't** round buttons, inputs or panels.",
+      "**Don't** introduce a second typeface or a mono face for the prompt text."
+    ]
+  }
+}
