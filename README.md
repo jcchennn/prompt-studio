@@ -77,14 +77,65 @@ PR 內文用中文，依照 [PR 模板](.github/PULL_REQUEST_TEMPLATE.md) 填寫
 
 每週爬蟲自動開的 PR 標題也照這個格式，內文則是收錄清單，不套用模板。
 
-## 部署到 Cloudflare Pages
+## 部署
 
-1. 把 repo 推到 GitHub
-2. Cloudflare Dashboard → Workers & Pages → Create → Pages → 連結這個 repo
-3. Framework preset 選 **Vite**（Build command `npm run build`、Output directory `dist`）
-4. 之後每次 push 到 main 會自動重新部署
+網站是純靜態檔案，`npm run build` 產生的 `dist/` 放到任何靜態主機都能用。資源使用相對路徑，放在子路徑或網域根目錄都不用改設定。
 
-免費方案即可：靜態網站流量不限，每月 500 次建置。
+| 做法 | 適合 | 需要設定 |
+|---|---|---|
+| **A. GitHub Pages**（目前使用） | 設定最少 | 啟用 Pages |
+| B. Cloudflare Pages，連結 GitHub | 想要每個 PR 都有預覽網址 | Cloudflare 帳號 |
+| C. Cloudflare Pages，由 GitHub Actions 部署 | 想用 Cloudflare，又要測試通過才部署 | Cloudflare 帳號與 API token |
+
+> **換網址前先注意**：收藏和「我的配方」存在瀏覽器裡，而且跟著網址走。換到新網址後，原本的資料不會跟過去，目前也沒有匯出功能。
+
+### A. GitHub Pages（目前使用）
+
+網址：<https://jcchennn.github.io/prompt-studio/>
+
+`.github/workflows/deploy.yml` 會自動執行：
+
+- **開 PR 或更新 PR**：跑 lint、測試和 build，不部署
+- **合併到 `main`**：檢查通過後部署，也可以在 Actions 頁面手動執行
+
+如果是 fork 出去的 repo，要先到 Settings → Pages，把 Source 設為 **GitHub Actions**。
+
+### B. Cloudflare Pages，連結 GitHub
+
+1. Cloudflare Dashboard → Workers & Pages → Create → Pages → 連結這個 repo
+2. Framework preset 選 **Vite**（Build command `npm run build`、Output directory `dist`）
+3. 刪掉 `deploy.yml` 的 `deploy` job 和 `upload-pages-artifact` 步驟，保留 `check`
+
+之後每次 push 到 `main` 會自動部署，PR 會有預覽網址。Cloudflare 不會等 `check` 通過；要一併跑測試，把 Build command 改成 `npm test && npm run build`。
+
+### C. Cloudflare Pages，由 GitHub Actions 部署
+
+1. 在 Cloudflare 建立 Pages 專案（Direct Upload），名稱用 `prompt-studio`
+2. 建立有 **Cloudflare Pages：Edit** 權限的 API token
+3. 到 repo 的 Settings → Secrets and variables → Actions，新增 `CLOUDFLARE_API_TOKEN` 和 `CLOUDFLARE_ACCOUNT_ID`
+4. 刪掉 `deploy.yml` 的 `upload-pages-artifact` 步驟，並把 `deploy` job 換成：
+
+```yaml
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency: pages
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci && npm run build
+      - run: npx wrangler pages deploy dist --project-name=prompt-studio --branch=main
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+```
+
+B 和 C 的步驟還沒有實際部署過，改用時請先確認。確定搬走後，到 Settings → Pages 停用 GitHub Pages，避免留下舊版網站。
 
 ## 本機私人資料
 
