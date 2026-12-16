@@ -184,6 +184,29 @@ A stone-and-ink neutral palette with one restrained museum blue and two function
 
 **The Black-Is-On Rule.** Every binary or multi-choice control shows its selected state as an ink fill with white text, or as ink text with an underline for text-only filters. No blue selected states.
 
+## Appearance: Styles and Modes
+
+The values above and in the frontmatter describe the default look, 展牆 (gallery) in light mode. Two independent settings change it: mode (system, light, dark) and style. `src/themes.css` is the source of truth for all eight palettes; `src/skins/` holds each style's typeface and drawing.
+
+| Style | Ground | Selected fill (`--on`) | Accent | Line character |
+|---|---|---|---|---|
+| 展牆 `gallery` | off-white wall; near-black in dark | ink black; off-white in dark | gallery blue | straight hairlines, square corners, pill chips |
+| 手寫筆記 `handwritten` | white paper; slate in dark | lime highlighter; yellow chalk in dark | ballpoint blue; chalk blue in dark | wobbly pen rules, uneven outlines, chips and title tilted under 1.5° |
+| 貼紙圖鑑 `sticker` | pastel blue with a pink bar; night blue with a plum bar | one of five hues, fixed per kind of block; raspberry elsewhere | raspberry; pink in dark | 16px corners, pill chips with a white sticker edge |
+| 機票夾 `ticket` | pale blue-gray with a navy bar; deep navy in dark | carrier navy; light blue in dark | carbon-copy purple | 3 to 4px corners, a red carrier line, a perforated coupon edge on the desktop label |
+
+**The Same-Wall Rule.** A style may change color, typeface, corner radius and drawing that takes no space. It never changes size, spacing, position or border width.
+
+**The Short-Text Rule.** In 手寫筆記 the Iansui handwriting face sets headings, tabs, block names, chips and buttons. The prompt body, the Avoid note, typed input and numbers stay in the regular face because they are read closely.
+
+**The Pen-Outline Rule.** Highlighter lime is pale on white, so every selected control in 手寫筆記 also takes an ink outline.
+
+**The Hue-Is-Kind Rule.** In 貼紙圖鑑 a hue always means the same kind of block, whatever its position. Hues are never assigned by order or for variety.
+
+**Typefaces.** 手寫筆記 uses Iansui for short text, 貼紙圖鑑 uses Huninn and 機票夾 uses Barlow Semi Condensed. Chips keep Inter Tight for Latin and digits in every style so that rows wrap identically.
+
+**The Role Rule.** Rules below that name gallery blue, ink fills, square corners or a single typeface describe the gallery look. The roles hold in every style: the accent marks only what the user touched, plus focus and links; `--on` is the one selected fill; danger stays red and distinct from the accent. Text keeps at least 4.5:1 on every ground it is drawn on.
+
 ## Typography
 
 **Display Font:** Inter Tight (self-hosted variable, 100 to 900)
@@ -257,6 +280,9 @@ Square by default: buttons, the segmented control, inputs, textareas, the label 
 
 ### Wall Label (signature)
 The output preview typeset as a museum label: Display title, a stone-mute meta line (mode · ratio), an ink-soft single-line medium line (styles and colors), the Label Body text, an "Avoid —" line in ink soft, and a footer rule with "Source —" credit (linked in gallery blue when a URL exists) and a tabular character count. Hovering a sentence tints it and its editor row; the most recent change carries a blue inset underline until hovered. Filled variables are underlined in blue; unfilled ones show in red.
+
+### Appearance Menu
+A palette icon at the right end of the top bar opens a flat popover under the bar: a segmented control for the mode and a two-column grid of style buttons. Each button carries a swatch of that style's real wall, selected fill and accent in the current mode; the chosen one is filled with `--on`.
 
 ### Toast
 Ink rectangle, white 0.8125rem text, centered 32px above the bottom, rising 12px and fading in over 200ms.

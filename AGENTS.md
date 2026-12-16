@@ -34,7 +34,8 @@ pasted text ─> parsePrompt() ───────┘
 - `core/assemble.ts` renders the `paragraph`, `sections` and `midjourney` formats. In Midjourney, aspect ratio and `avoid` become `--ar` / `--no` parameters.
 - `core/parse.ts` is the rule-based importer (no LLM): ALL-CAPS headings and `標籤：` lines become blocks, and `【x】` / `[x]` / `{x}` become variables.
 - `App.tsx` owns all state. `working` is a clone of the opened recipe. Edits to a recipe in `mine` save automatically; edits to built-in or community recipes stay in `working` until the user saves a copy.
-- `store.ts` persists `mine`, `favorites`, `format` and `working` to localStorage under the `prompt-studio:` prefix.
+- `store.ts` persists `mine`, `favorites`, `format` and `working` to localStorage under the `prompt-studio:` prefix. `theme.ts` adds `theme` (system / light / dark) and `style`.
+- `themes.css` holds every color and radius token, one light and one dark block per style; `styles.css` holds layout and only reads the tokens. `skins/<style>.css` draws what tokens cannot express; `FONTS` in `theme.ts` loads a style's typeface on first use. `theme.ts` sets `data-theme` and `data-style` on `<html>`. To add a style, add both blocks and an entry in `STYLES`; `themes.test.ts` checks token completeness and AA contrast.
 
 ### Things that break quietly
 
@@ -42,6 +43,7 @@ pasted text ─> parsePrompt() ───────┘
 - **`Segment.blockIndex` links the preview to the editor** for hover and changed-sentence highlighting. It must be the index in `recipe.blocks`, not the index among rendered segments.
 - **`WallLabel.tsx` rebuilds the separators between segments itself** (`sep`) and typesets the avoid segment separately. If the joining logic in `assemble` changes, update it too, or the preview will differ from the copied text.
 - **Mode-specific blocks and options are hidden in the other mode, but a block with free text always shows** (`blockApplies`), so imported text never disappears.
+- **The inline script in `index.html` repeats the theme logic of `theme.ts`** so the first paint has the right colors. Change the storage keys or attributes in both places. Style ids are persisted too.
 
 ### Crawler
 
@@ -67,5 +69,7 @@ Read `PRODUCT.md` before changing scope or behavior, and `DESIGN.md` before any 
 - Crawled and imported prompts keep their source URL and author when known.
 - Do not scrape Threads or Instagram. Use official APIs or paste import.
 - Do not fabricate thumbnails, users or engagement numbers.
-- Gallery blue marks only what the user touched, plus focus and links. Selected states are ink black. No shadows for elevation, and only chips have rounded corners.
+- The accent (`--accent`, gallery blue by default) marks only what the user touched, plus focus and links. Selected states use `--on` (ink black by default). No shadows for elevation.
+- Chips keep Inter Tight for Latin and digits in every style (`--font-chip`), so rows wrap the same everywhere. The top bar reads `--bar*` tokens.
+- Styles change color, typeface, corner radius and zero-layout decoration only, never size, spacing or position. In the handwritten style, the prompt body, typed input and numbers stay in the regular face. Do not hardcode colors or radii in `styles.css`.
 - `sample/` holds private source prompts. Never commit it.

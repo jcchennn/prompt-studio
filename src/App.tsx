@@ -1,5 +1,6 @@
 import { Library as LibraryIcon, Search } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { AppearanceMenu } from './components/AppearanceMenu'
 import { Editor } from './components/Editor'
 import { ImportPanel } from './components/ImportPanel'
 import { Library } from './components/Library'
@@ -9,6 +10,7 @@ import { BLOCK_BY_KIND } from './core/blocks'
 import type { OutputFormat, Recipe, TaskMode } from './core/types'
 import { ALL_RECIPES, BUILTIN, COMMUNITY } from './data/recipes'
 import { copyText, useStored } from './store'
+import { useAppearance } from './theme'
 
 type Tab = 'popular' | 'library' | 'favorites' | 'mine' | 'import'
 
@@ -23,6 +25,7 @@ function searchable(r: Recipe) {
 }
 
 export default function App() {
+  const appearance = useAppearance()
   const [mine, setMine] = useStored<Recipe[]>('mine', [])
   const [favorites, setFavorites] = useStored<string[]>('favorites', [])
   const [format, setFormat] = useStored<OutputFormat>('format', 'paragraph')
@@ -167,6 +170,7 @@ export default function App() {
           <span className="vh">搜尋配方</span>
           <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="搜尋配方、風格、標籤" />
         </label>
+        <AppearanceMenu {...appearance} />
       </header>
 
       <div className={`work${showLib ? ' show-lib' : ''}`}>

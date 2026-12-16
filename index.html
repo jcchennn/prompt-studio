@@ -6,6 +6,23 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#FAFAF9" />
     <meta name="description" content="圖片生成與照片調整的 prompt 產生器：選風格、調細節、預覽、複製。" />
+    <script>
+      // Set the appearance before first paint so a dark page never flashes white. Keep in sync with src/theme.ts.
+      ;(function () {
+        var root = document.documentElement
+        var read = function (key) {
+          try {
+            return JSON.parse(localStorage.getItem('prompt-studio:' + key))
+          } catch (e) {
+            return null
+          }
+        }
+        var mode = read('theme')
+        var dark = mode === 'dark' || (mode !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)
+        root.dataset.theme = dark ? 'dark' : 'light'
+        root.dataset.style = read('style') || 'gallery'
+      })()
+    </script>
     <title>Prompt Studio</title>
   </head>
   <body>

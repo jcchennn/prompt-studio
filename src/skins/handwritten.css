@@ -1,0 +1,53 @@
+/*
+ * 手寫筆記: wobbly rules, uneven outlines and a handwriting face on short interface text.
+ * The prompt body, typed input and numbers stay in the regular face, because they are read closely.
+ * Rules replace a border's color, never its width, so the layout matches the other styles.
+ */
+:root[data-style="handwritten"] {
+  --hand: "Iansui", var(--font);
+  /* Latin and digits keep their usual width here, so chips wrap exactly as in the other styles. */
+  --font-chip: "Inter Tight", "Iansui", var(--font);
+  --pen-line: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 600 5' preserveAspectRatio='none'%3E%3Cpath d='M0 1.7Q0 1.7 21 1.5Q43 1.3 64 1.7Q86 2.2 107 1.8Q129 1.5 150 1.3Q171 1.2 193 1.7Q214 2.2 236 3.0Q257 3.8 279 3.6Q300 3.4 321 3.3Q343 3.3 364 2.5Q386 1.7 407 2.1Q429 2.6 450 2.2Q471 1.8 493 1.7Q514 1.5 536 1.4Q557 1.3 579 1.5L600 1.6' fill='none' stroke='black' stroke-width='1.3' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
+}
+
+/* ---------- handwriting ---------- */
+:root[data-style="handwritten"] :is(.wordmark, .tab, .search input, .lib-head h2, .modefilter, .lib-item .t, .empty, .ed-head h1, .title-input, .btn,
+  .segmented, .var label, .row h3, .addblock, .label h2, .label .meta, .label .medium, .label-empty, .copybar .fmt button, .copy,
+  .field label, .appearance, .style-option, .toast) { font-family: var(--hand); }
+:root[data-style="handwritten"] .n { font-family: var(--font); }
+
+/* ---------- pen-drawn rules ---------- */
+:root[data-style="handwritten"] :is(.topbar, .lib-item, .vars, .row, .addblock, .label .credit) { position: relative; border-color: transparent; }
+:root[data-style="handwritten"] :is(.topbar, .lib-item)::after,
+:root[data-style="handwritten"] :is(.vars, .row, .addblock, .label .credit)::before,
+:root[data-style="handwritten"] .tab[aria-current="page"]::after {
+  content: ""; position: absolute; left: 0; right: 0; height: 5px; pointer-events: none;
+  background: var(--line-strong);
+  -webkit-mask: var(--pen-line) 0 0 / 100% 100%; mask: var(--pen-line) 0 0 / 100% 100%;
+}
+:root[data-style="handwritten"] :is(.topbar, .lib-item)::after { bottom: -3px; }
+:root[data-style="handwritten"] :is(.vars, .row, .addblock, .label .credit)::before { top: -3px; }
+:root[data-style="handwritten"] .tab[aria-current="page"]::after { bottom: 6px; background: var(--ink); transform: rotate(-1.2deg); }
+:root[data-style="handwritten"] .lib-item:nth-child(even)::after { transform: rotate(0.5deg) scaleX(-1); }
+:root[data-style="handwritten"] .row:nth-of-type(odd)::before { transform: rotate(-0.15deg); }
+:root[data-style="handwritten"] .row:nth-of-type(even)::before { transform: rotate(0.18deg) scaleX(-1); }
+
+/* ---------- uneven outlines ---------- */
+:root[data-style="handwritten"] .chip { border-color: var(--line-strong); }
+:root[data-style="handwritten"] .chip:hover { border-color: var(--ink-2); }
+:root[data-style="handwritten"] .chip:nth-child(even) { border-radius: 14px 50% 12px 60% / 55% 12px 60% 14px; transform: rotate(0.7deg); }
+:root[data-style="handwritten"] .chip:nth-child(3n) { transform: rotate(-0.9deg); }
+/* The highlighter is pale on white, so a pen outline carries the selected state. */
+:root[data-style="handwritten"] :is(.chip, .style-option)[aria-pressed="true"] { border-color: var(--ink); }
+:root[data-style="handwritten"] .segmented { border-color: var(--ink); }
+:root[data-style="handwritten"] .btn.primary { border-color: var(--ink); }
+:root[data-style="handwritten"] .copy { transform: rotate(-0.5deg); }
+:root[data-style="handwritten"] .copy:not(.blocked):not(:focus-visible) { outline: 1px solid var(--ink); outline-offset: -1px; }
+:root[data-style="handwritten"] .toast { outline: 1px solid var(--ink); outline-offset: -1px; }
+:root[data-style="handwritten"] .label h2 { transform: rotate(-0.6deg); transform-origin: 0 50%; }
+:root[data-style="handwritten"] .swatch { border-radius: 4px; }
+:root[data-style="handwritten"] .star, :root[data-style="handwritten"] .appearance-btn { border-radius: 4px; }
+
+@media (min-width: 901px) {
+  :root[data-style="handwritten"] .label { border-color: var(--ink); border-radius: 200px 10px 220px 8px / 10px 240px 9px 200px; }
+}
