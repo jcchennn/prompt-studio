@@ -37,6 +37,46 @@ npm run build      # 輸出到 dist/
 
 要加新來源，寫一個回傳 `RawPost[]` 的函式，再到 `scripts/crawl/index.ts` 併進 `posts` 即可。
 
+## Commit 與 PR 規範
+
+Commit 訊息和 PR 標題都使用 [Conventional Commits](https://www.conventionalcommits.org/zh-hant/v1.0.0/)：
+
+```
+<type>(<scope>): <description>
+```
+
+| type | 用在 |
+|---|---|
+| `feat` | 新功能、新增配方或積木選項 |
+| `fix` | 修正錯誤 |
+| `docs` | 只改文件 |
+| `style` | 只改程式碼排版，不影響行為（改 UI 外觀請用 `feat` 或 `fix`） |
+| `refactor` | 重構，不改變行為 |
+| `perf` | 改善效能 |
+| `test` | 新增或修改測試 |
+| `build` / `ci` | 建置與套件 / GitHub Actions |
+| `chore` | 其他雜項 |
+
+- `scope` 可省略，常用的有 `core`、`editor`、`import`、`crawl`、`data`
+- `description` 用英文、祈使句、小寫開頭，結尾不加句號
+- 破壞性變更在 type 或 scope 後面加 `!`，並在 commit 內文最後加上 `BREAKING CHANGE: 說明`
+
+```
+feat(import): support reddit links
+fix(core): keep avoid terms in midjourney output
+feat(core)!: rename block option ids
+```
+
+PR 內文用中文，依照 [PR 模板](.github/PULL_REQUEST_TEMPLATE.md) 填寫，開 PR 時 GitHub 會自動帶入：
+
+- **為什麼**：要解決的問題或動機
+- **改了什麼**：主要改動
+- **怎麼驗證**：只勾實際做過的項目，手動測試寫出步驟
+- **畫面**：有改 UI 才需要，附桌機與手機截圖
+- **風險與相容性**：會影響既有資料或行為的地方，沒有就寫「無」
+
+每週爬蟲自動開的 PR 標題也照這個格式，內文則是收錄清單，不套用模板。
+
 ## 部署到 Cloudflare Pages
 
 1. 把 repo 推到 GitHub
