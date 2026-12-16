@@ -1,0 +1,68 @@
+name: Crawl popular prompts
+
+on:
+  schedule:
+    - cron: '17 1 * * 1' # Mondays 09:17 Taipei
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency: crawl
+
+env:
+  BRANCH: crawl/community
+  DATA: src/data/community.json
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  crawl:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+
+      # Last week's PR may still be open: add to it instead of replacing what is waiting for review.
+      - name: Continue from the open PR
+        id: pr
+        run: |
+          number=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number // empty')
+          echo "number=$number" >> "$GITHUB_OUTPUT"
+          if [ -n "$number" ]; then
+            git fetch origin "$BRANCH"
+            git show FETCH_HEAD:"$DATA" > "$DATA"
+          fi
+
+      - run: npm run crawl
+        env:
+          CRAWL_SUMMARY: ${{ runner.temp }}/summary.md
+
+      # PRs opened with the workflow token do not trigger other workflows, so check the data here.
+      - run: npm test && npm run build
+
+      - name: Open or update the PR
+        env:
+          NUMBER: ${{ steps.pr.outputs.number }}
+          SUMMARY: ${{ runner.temp }}/summary.md
+        run: |
+          if git diff --quiet -- "$DATA"; then
+            echo "No new recipes."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -C "$BRANCH"
+          git add "$DATA"
+          git commit -m "Add popular community prompts"
+          git push --force origin "$BRANCH"
+          if [ -n "$NUMBER" ]; then
+            gh pr comment "$NUMBER" --body-file "$SUMMARY"
+          else
+            gh pr create --head "$BRANCH" --title "本週熱門 prompt" --body-file "$SUMMARY"
+          fi
