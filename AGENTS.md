@@ -50,6 +50,11 @@ pasted text ─> parsePrompt() ───────┘
 - Node runs the scripts directly by stripping types, with no bundler. Runtime imports need the `.ts` extension, including inside any `src/core` file the crawler loads (currently `parse.ts`). Vite and vitest accept extensionless imports, so only `npm run crawl` reveals the mistake. CI uses Node 24.
 - `splitBlocks` must never reword or reorder: assembling a crawled recipe as `paragraph` has to return the original prompt with only whitespace normalized. A test covers this.
 
+## Commits and pull requests
+
+- Commit messages and PR titles use Conventional Commits with an English description: `<type>(<scope>): <description>`. Types and scopes are listed in `README.md`.
+- PR descriptions are in Traditional Chinese and follow `.github/PULL_REQUEST_TEMPLATE.md`. `gh pr create --body` bypasses the template, so fill in its sections yourself. Tick only checks that were actually run.
+
 ## Product and design constraints
 
 Read `PRODUCT.md` before changing scope or behavior, and `DESIGN.md` before any UI work. The rules most likely to be missed:
