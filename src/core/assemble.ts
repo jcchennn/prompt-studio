@@ -29,6 +29,21 @@ export function blockApplies(value: Pick<BlockValue, 'kind' | 'text'>, mode: Tas
   return !modes || modes.includes(mode)
 }
 
+/**
+ * Task options are mode-specific, so a task without one for the new mode gets that mode's first option.
+ * The old option stays in the list (it is ignored in the other mode), so switching back restores it.
+ * A task that is only free text (imported or crawled) is left alone.
+ */
+export function switchMode(recipe: Recipe, mode: TaskMode): Recipe {
+  const available = optionsFor(BLOCK_BY_KIND.task, mode)
+  const blocks = recipe.blocks.map((b) => {
+    if (b.kind !== 'task' || (b.text?.trim() && !b.options.length)) return b
+    if (available.some((o) => b.options.includes(o.id))) return b
+    return { ...b, options: [...b.options, available[0].id] }
+  })
+  return { ...recipe, mode, blocks }
+}
+
 const stripEnd = (s: string) => s.trim().replace(/[.。]+$/, '')
 
 function selected(def: BlockDef | undefined, value: BlockValue, mode: TaskMode) {

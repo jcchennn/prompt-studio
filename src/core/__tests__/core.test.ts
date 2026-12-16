@@ -2,8 +2,9 @@ import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { BUILTIN } from '../../data/recipes'
-import { assemble, missingVars } from '../assemble'
+import { assemble, missingVars, switchMode } from '../assemble'
 import { parsePrompt } from '../parse'
+import type { Recipe } from '../types'
 
 const sample = (name: string) => {
   const p = resolve(__dirname, '../../../sample', name)
@@ -47,6 +48,29 @@ describe('assemble', () => {
   it('every builtin recipe assembles to non-empty text in all formats', () => {
     for (const r of BUILTIN)
       for (const f of ['paragraph', 'sections', 'midjourney'] as const) expect(assemble(r, f).text.length).toBeGreaterThan(40)
+  })
+})
+
+describe('switchMode', () => {
+  const taskLine = (r: Recipe) => assemble(r, 'paragraph').segments.find((s) => s.kind === 'task')?.text
+
+  it('keeps a task instruction when the task also has free text', () => {
+    const recipe = BUILTIN.find((r) => r.id === 'travel-picturebook')!
+    expect(taskLine(switchMode(recipe, 'transform'))).toBe(
+      'Transform the entire uploaded image into a single new artwork in the style described below. The theme is Kyoto.',
+    )
+  })
+
+  it('restores the original task for every builtin recipe when switching back', () => {
+    for (const r of BUILTIN) {
+      const other = r.mode === 'generate' ? 'transform' : 'generate'
+      expect(taskLine(switchMode(switchMode(r, other), r.mode))).toBe(taskLine(r))
+    }
+  })
+
+  it('leaves a task that is only free text unchanged', () => {
+    const r = parsePrompt('Make a poster of a lighthouse.')
+    expect(taskLine(switchMode(r, 'transform'))).toBe('Make a poster of a lighthouse.')
   })
 })
 
