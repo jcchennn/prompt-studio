@@ -1,0 +1,241 @@
+/*
+ * Appearance tokens only: color and corner radius. Nothing here may change size, spacing or position.
+ * Drawing that tokens cannot express lives in one file per style under skins/.
+ *
+ * data-style picks the style, data-theme picks light or dark. Both live on <html>, and the style picker
+ * also sets them on its swatches, so a swatch always shows the real colors.
+ * Every block must define the same color tokens; src/__tests__/themes.test.ts checks that and the contrast.
+ */
+
+/* ---------- 展牆 gallery (default, also the fallback for unknown styles) ---------- */
+:root,
+[data-style="gallery"] {
+  color-scheme: light;
+  --wall: #fafaf9;
+  --panel: #ffffff;
+  --rail: #f4f3f1;
+  --ink: #111111;
+  --ink-2: #44403c;
+  --mute: #6f6964;
+  --line: #e7e5e4;
+  --line-strong: #d6d3d1;
+  --on: #111111;
+  --on-hover: #2a2826;
+  --on-ink: #ffffff;
+  --accent: #1f5fbf;
+  --accent-tint: #e8effa;
+  --accent-ink: #ffffff;
+  --danger: #b42318;
+  --danger-tint: #fdf0ee;
+  --ok: #1d7a46;
+  --ok-ink: #ffffff;
+
+  --r-box: 0px;
+  --r-chip: 999px;
+
+  /* The top bar follows the panel unless a style gives it its own colors. */
+  --bar: var(--panel);
+  --bar-line: var(--line);
+  --bar-ink: var(--ink);
+  --bar-mute: var(--mute);
+  --bar-on: var(--on);
+}
+[data-theme="dark"],
+[data-style="gallery"][data-theme="dark"] {
+  color-scheme: dark;
+  --wall: #141312;
+  --panel: #1e1c1b;
+  --rail: #2a2826;
+  --ink: #f5f4f2;
+  --ink-2: #cfcac5;
+  --mute: #a19a94;
+  --line: #33302e;
+  --line-strong: #4d4946;
+  --on: #f5f4f2;
+  --on-hover: #d6d3d1;
+  --on-ink: #141312;
+  --accent: #86b2f5;
+  --accent-tint: #1f2c40;
+  --accent-ink: #141312;
+  --danger: #f58d80;
+  --danger-tint: #3a1f1c;
+  --ok: #6cc793;
+  --ok-ink: #141312;
+}
+
+/* ---------- 手寫筆記 handwritten: pen and highlighter on white paper; chalk on slate in dark ---------- */
+[data-style="handwritten"] {
+  color-scheme: light;
+  --wall: #fbfbf9;
+  --panel: #ffffff;
+  --rail: #f0f0ec;
+  --ink: #23263b;
+  --ink-2: #41455c;
+  --mute: #62667c;
+  --line: #d9dae0;
+  --line-strong: #a9acba;
+  --on: #cdee5c;
+  --on-hover: #bde047;
+  --on-ink: #23263b;
+  --accent: #1d4fd0;
+  --accent-tint: #e6edfc;
+  --accent-ink: #ffffff;
+  --danger: #b3261e;
+  --danger-tint: #fdebe9;
+  --ok: #1f7a48;
+  --ok-ink: #ffffff;
+
+  --r-box: 120px 8px 140px 7px / 8px 130px 7px 120px;
+  --r-chip: 60% 12px 55% 14px / 14px 60% 12px 55%;
+}
+[data-style="handwritten"][data-theme="dark"] {
+  color-scheme: dark;
+  --wall: #22262d;
+  --panel: #2a2f37;
+  --rail: #363c46;
+  --ink: #f4f3ec;
+  --ink-2: #d3d4ce;
+  --mute: #acb1b9;
+  --line: #434a55;
+  --line-strong: #6f7783;
+  --on: #f6dd73;
+  --on-hover: #ecd056;
+  --on-ink: #22262d;
+  --accent: #9ccbff;
+  --accent-tint: #2c415a;
+  --accent-ink: #22262d;
+  --danger: #ff9d92;
+  --danger-tint: #4a2a2b;
+  --ok: #8fdca9;
+  --ok-ink: #22262d;
+}
+
+/* ---------- 角色貼紙圖鑑 sticker: pastel ground, white-edged stickers, one hue per kind of block ---------- */
+[data-style="sticker"] {
+  color-scheme: light;
+  --wall: #ddebff;
+  --panel: #ffffff;
+  --rail: #eef4ff;
+  --ink: #2a2d52;
+  --ink-2: #464a73;
+  --mute: #595e86;
+  --line: #bfd2f0;
+  --line-strong: #9db8e2;
+  --on: #b03571;
+  --on-hover: #9c2f64;
+  --on-ink: #ffffff;
+  --accent: #b03571;
+  --accent-tint: #ffe8f2;
+  --accent-ink: #ffffff;
+  --danger: #b3261e;
+  --danger-tint: #fdebe9;
+  --ok: #1f7a56;
+  --ok-ink: #ffffff;
+
+  --bar: #ffc9de;
+  --bar-line: #ffc9de;
+  --bar-ink: #2a2d52;
+  --bar-mute: #7a3555;
+  --bar-on: #b03571;
+
+  --hue-1: #b03571;
+  --hue-2: #2563b8;
+  --hue-3: #1c6e4d;
+  --hue-4: #8a4c00;
+  --hue-5: #7446ba;
+
+  --r-box: 16px;
+  --r-chip: 999px;
+}
+[data-style="sticker"][data-theme="dark"] {
+  color-scheme: dark;
+  --wall: #1f2340;
+  --panel: #2a2f54;
+  --rail: #373d68;
+  --ink: #f3f3ff;
+  --ink-2: #d2d4f2;
+  --mute: #a6abd6;
+  --line: #3b4170;
+  --line-strong: #5c649c;
+  --on: #ff9fcb;
+  --on-hover: #f285b8;
+  --on-ink: #1f2340;
+  --accent: #ff9fcb;
+  --accent-tint: #4a2d56;
+  --accent-ink: #1f2340;
+  --danger: #ff9a86;
+  --danger-tint: #4b2a3a;
+  --ok: #8be0b4;
+  --ok-ink: #1f2340;
+
+  --bar: #4a2d56;
+  --bar-line: #4a2d56;
+  --bar-ink: #f3f3ff;
+  --bar-mute: #e0b6dc;
+  --bar-on: #ff9fcb;
+
+  --hue-1: #ff9fcb;
+  --hue-2: #92c5ff;
+  --hue-3: #8be0b4;
+  --hue-4: #ffcf7a;
+  --hue-5: #cbb0ff;
+}
+
+/* ---------- 機票夾 ticket: carrier navy and red, carbon-copy purple for what the user filled in ---------- */
+[data-style="ticket"] {
+  color-scheme: light;
+  --wall: #e9eff5;
+  --panel: #ffffff;
+  --rail: #dce5ee;
+  --ink: #12244a;
+  --ink-2: #344566;
+  --mute: #566480;
+  --line: #cdd8e4;
+  --line-strong: #a3b4c8;
+  --on: #12306b;
+  --on-hover: #0c2350;
+  --on-ink: #ffffff;
+  --accent: #6b2fa0;
+  --accent-tint: #efe6f8;
+  --accent-ink: #ffffff;
+  --danger: #b3261e;
+  --danger-tint: #fdebe9;
+  --ok: #1a7350;
+  --ok-ink: #ffffff;
+
+  --bar: #12306b;
+  --bar-line: #12306b;
+  --bar-ink: #ffffff;
+  --bar-mute: #b8c8ea;
+  --bar-on: #ffffff;
+
+  --r-box: 4px;
+  --r-chip: 3px;
+}
+[data-style="ticket"][data-theme="dark"] {
+  color-scheme: dark;
+  --wall: #0b1530;
+  --panel: #13203f;
+  --rail: #1d2c50;
+  --ink: #edf2fb;
+  --ink-2: #c5d0e6;
+  --mute: #94a3c2;
+  --line: #253560;
+  --line-strong: #47598a;
+  --on: #a9c4ff;
+  --on-hover: #8daff8;
+  --on-ink: #0b1530;
+  --accent: #cfa6ff;
+  --accent-tint: #35265c;
+  --accent-ink: #0b1530;
+  --danger: #ff9488;
+  --danger-tint: #42202c;
+  --ok: #6ad0a4;
+  --ok-ink: #0b1530;
+
+  --bar: #102a60;
+  --bar-line: #102a60;
+  --bar-ink: #ffffff;
+  --bar-mute: #b8c8ea;
+  --bar-on: #ffffff;
+}

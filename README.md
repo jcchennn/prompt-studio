@@ -19,11 +19,17 @@ npm run build      # 輸出到 dist/
 | `src/core/blocks.ts` | 積木選項庫：每個中文選項對應一段英文 prompt |
 | `src/core/assemble.ts` | 把配方組成 prompt，支援 段落 / 分段 / Midjourney 三種格式 |
 | `src/core/parse.ts` | 規則式匯入：大寫標題、`標籤：`、`【變數】` |
+| `src/themes.css` | 各風格的淺色、深色配色；新增風格時同步更新 `src/theme.ts` 的 `STYLES` |
+| `src/skins/` | 各風格的字體與線條細節，例如「手寫筆記」的歪斜線條 |
 | `src/data/recipes.ts` | 內建配方 |
 | `src/data/community.json` | 爬蟲寫入的社群配方，顯示在「熱門」分頁 |
 | `scripts/crawl/` | 爬蟲：`civitai.ts` 抓資料，`recipe.ts` 篩選並拆成積木 |
 
-收藏和「我的配方」存在瀏覽器 localStorage，換瀏覽器不會同步。
+收藏、「我的配方」和外觀設定存在瀏覽器 localStorage，換瀏覽器不會同步。
+
+## 外觀
+
+頂列右側的調色盤按鈕可以切換明暗（跟隨系統、淺色、深色）和風格（展牆、手寫筆記、貼紙圖鑑、機票夾）。風格只改配色、字體、線條與圓角，不改版面。
 
 ## 每週自動抓熱門 prompt
 

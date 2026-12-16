@@ -1,0 +1,18 @@
+/* 角色貼紙圖鑑: rounded face, white sticker edges, and a fixed hue for each kind of block. */
+:root[data-style="sticker"] {
+  --font: "Huninn", "Noto Sans TC Variable", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+  --font-chip: "Inter Tight", var(--font);
+}
+:root[data-style="sticker"] .row:is([data-kind="task"], [data-kind="characters"], [data-kind="avoid"]) { --on: var(--hue-1); }
+:root[data-style="sticker"] .row:is([data-kind="format"], [data-kind="color"], [data-kind="custom"]) { --on: var(--hue-2); }
+:root[data-style="sticker"] .row:is([data-kind="subject"], [data-kind="typography"]) { --on: var(--hue-3); }
+:root[data-style="sticker"] .row:is([data-kind="composition"], [data-kind="preserve"], [data-kind="priority"]) { --on: var(--hue-4); }
+:root[data-style="sticker"] .row:is([data-kind="style"], [data-kind="mood"]) { --on: var(--hue-5); }
+:root[data-style="sticker"] .row h3 { color: var(--on); }
+:root[data-style="sticker"] .chip[aria-pressed="true"] { border-color: #fff; }
+:root[data-style="sticker"] .chip[aria-pressed="true"]:not(:focus-visible) { outline: 1px solid var(--on); outline-offset: 0; }
+:root[data-style="sticker"] .copy:not(.blocked):not(:focus-visible) { outline: 2px solid #fff; outline-offset: -5px; }
+
+@media (min-width: 901px) {
+  :root[data-style="sticker"] .label { outline: 5px solid var(--panel); outline-offset: 0; }
+}

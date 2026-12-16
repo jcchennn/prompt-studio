@@ -126,6 +126,7 @@ export function Editor({ recipe, isMine, dirty, missing, linkedBlock, onHoverBlo
         return (
           <section
             key={`${b.kind}-${i}`}
+            data-kind={b.kind}
             className={`row${linkedBlock === i ? ' linked' : ''}`}
             onMouseEnter={() => onHoverBlock(i)}
             onMouseLeave={() => onHoverBlock(null)}
