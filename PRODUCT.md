@@ -34,7 +34,7 @@ Shared prompts are decomposed into reusable, editable parts (task, subject varia
 - Favorites and user-created recipes live in the browser (localStorage) for the MVP; no accounts.
 - Scheduled ingestion sources: Threads / Instagram and prompt-sharing sites (Civitai etc.). Meta platforms restrict scraping; ingestion there must use official APIs or a paste-link/paste-text import, not unauthorised scraping.
 - Ingested prompts keep source URL and author for attribution.
-- Prompts are decomposed by rules, without an LLM. Deploy host is Cloudflare Pages.
+- Prompts are decomposed by rules, without an LLM. Deploy host is GitHub Pages; Cloudflare Pages stays an option.
 - Crawled recipes are reviewed by the owner in a weekly pull request before they go live. Civitai is the only automated source so far; Threads and Instagram content comes in through paste import.
 
 ## Evidence on Hand

@@ -50,6 +50,10 @@ pasted text ─> parsePrompt() ───────┘
 - Node runs the scripts directly by stripping types, with no bundler. Runtime imports need the `.ts` extension, including inside any `src/core` file the crawler loads (currently `parse.ts`). Vite and vitest accept extensionless imports, so only `npm run crawl` reveals the mistake. CI uses Node 24.
 - `splitBlocks` must never reword or reorder: assembling a crawled recipe as `paragraph` has to return the original prompt with only whitespace normalized. A test covers this.
 
+### Deployment
+
+`.github/workflows/deploy.yml` checks every PR and deploys `main` to GitHub Pages under `/prompt-studio/`. `base: './'` in `vite.config.ts` keeps asset paths relative so the build also works at a domain root. This relies on the app being a single page: adding path-based routes needs an absolute `base` and a fallback page. Reference files in `public/` through `import.meta.env.BASE_URL`, not `/file`.
+
 ## Commits and pull requests
 
 - Commit messages and PR titles use Conventional Commits with an English description: `<type>(<scope>): <description>`. Types and scopes are listed in `README.md`.
