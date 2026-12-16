@@ -1,6 +1,6 @@
 import { Plus, RotateCcw, Save, Trash2, X } from 'lucide-react'
 import { useState } from 'react'
-import { blockApplies, optionsFor } from '../core/assemble'
+import { blockApplies, optionsFor, switchMode } from '../core/assemble'
 import { BLOCK_BY_KIND, BLOCK_ORDER, BLOCKS, blockLabel } from '../core/blocks'
 import type { BlockKind, BlockValue, Recipe, TaskMode, VarDef } from '../core/types'
 
@@ -56,11 +56,7 @@ export function Editor({ recipe, isMine, dirty, missing, linkedBlock, onHoverBlo
 
   const setMode = (mode: TaskMode) => {
     if (mode === recipe.mode) return
-    // Task options are mode-specific: switch to the first option of the new mode.
-    const blocks = recipe.blocks.map((b) =>
-      b.kind === 'task' && !b.text ? { ...b, options: [optionsFor(BLOCK_BY_KIND.task, mode)[0].id] } : b,
-    )
-    onChange({ ...recipe, mode, blocks })
+    onChange(switchMode(recipe, mode))
   }
 
   const present = new Set(recipe.blocks.map((b) => b.kind))
