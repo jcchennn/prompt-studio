@@ -136,7 +136,7 @@ describe('grading tasks', () => {
     const lines = optionLines(task, optionsFor(task, 'grade')).map((l) => [l.label, l.exclusive, l.options.map((o) => o.id)])
     expect(lines).toEqual([
       ['主任務', true, ['tf-grade', 'tf-relight']],
-      ['可多選', false, ['tf-enhance']],
+      ['加做', false, ['tf-enhance']],
     ])
     expect(optionsFor(task, 'transform').map((o) => o.id)).not.toContain('tf-relight')
     const text = assemble(withBlocks([{ kind: 'task', options: ['tf-relight', 'tf-enhance'] }], 'grade'), 'paragraph').text

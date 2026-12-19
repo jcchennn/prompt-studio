@@ -209,22 +209,22 @@ export const BLOCKS: BlockDef[] = [
     render: 'sentences',
     options: [
       { id: 'bold-playful', label: '鮮豔活潑', text: 'Bold and playful color palette.', group: 'palette' },
-      { id: 'different-from-original', label: '全換新色', text: 'Use colors completely different from the original image.', modes: ['transform'] },
+      { id: 'different-from-original', label: '全換新色', text: 'Use colors completely different from the original image.', modes: ['transform'], line: 'color-paint' },
       { id: 'extract-4', label: '取原照 4 色', text: 'Extract the dominant colors from the original photo and reduce them to no more than 4 harmonious colors.', modes: ['transform'], group: 'palette' },
       { id: 'restrained-7', label: '6–7 色', text: 'Restrained palette of 6–7 colors matching the place.', group: 'palette', modes: ['generate', 'transform'] },
-      { id: 'gouache', label: '不透明水彩', text: 'Matte gouache flat fills with uneven edges and small white gaps.', modes: ['generate', 'transform'] },
-      { id: 'misregister', label: '色塊偏移', text: 'Slight print misregistration.', modes: ['generate', 'transform'] },
-      { id: 'unpainted-sky', label: '天空留白', text: 'Leave the large sky area as unpainted paper.', modes: ['generate', 'transform'] },
+      { id: 'gouache', label: '不透明水彩', text: 'Matte gouache flat fills with uneven edges and small white gaps.', modes: ['generate', 'transform'], line: 'color-paint' },
+      { id: 'misregister', label: '色塊偏移', text: 'Slight print misregistration.', modes: ['generate', 'transform'], line: 'color-paint' },
+      { id: 'unpainted-sky', label: '天空留白', text: 'Leave the large sky area as unpainted paper.', modes: ['generate', 'transform'], line: 'color-paint' },
       { id: 'pastel', label: '粉彩', text: 'Soft pastel palette.', group: 'palette' },
       { id: 'mono', label: '單色', text: 'Monochrome palette.', group: 'palette' },
       { id: 'film-warm', label: '暖調底片', text: 'Warm, slightly faded film colors with gentle contrast and soft blacks.', group: 'palette' },
       { id: 'cool-blue', label: '藍調', text: 'Cool blue-hour tones with deep, clean shadows.', group: 'palette' },
-      { id: 'clear-vivid', label: '鮮明通透', text: "Clear, vivid, luminous color that keeps the photo's key hues, with no overall yellow or sepia cast.", modes: ['transform'] },
-      { id: 'soft-contrast', label: '低對比', text: 'Soft, low contrast with gently lifted blacks.' },
-      { id: 'true-skin', label: '自然膚色', text: 'Keep skin tones natural and true to life.' },
-      { id: 'clear-skin', label: '白皙透亮', text: 'Bright, fair and clear skin with even, flattering light on the face.' },
-      { id: 'dehaze', label: '去灰霧', text: 'Remove haze and dullness while keeping a natural rosy glow.' },
-      { id: 'hair-sheen', label: '髮絲光澤', text: 'Smooth, glossy hair with a soft sheen.' },
+      { id: 'clear-vivid', label: '鮮明通透', text: "Clear, vivid, luminous color that keeps the photo's key hues, with no overall yellow or sepia cast.", modes: ['transform'], line: 'color-contrast' },
+      { id: 'soft-contrast', label: '低對比', text: 'Soft, low contrast with gently lifted blacks.', line: 'color-contrast' },
+      { id: 'true-skin', label: '自然膚色', text: 'Keep skin tones natural and true to life.', line: 'color-skin' },
+      { id: 'clear-skin', label: '白皙透亮', text: 'Bright, fair and clear skin with even, flattering light on the face.', line: 'color-skin' },
+      { id: 'dehaze', label: '去灰霧', text: 'Remove haze and dullness while keeping a natural rosy glow.', line: 'color-contrast' },
+      { id: 'hair-sheen', label: '髮絲光澤', text: 'Smooth, glossy hair with a soft sheen.', line: 'color-skin' },
     ],
   },
   {
@@ -617,6 +617,22 @@ export const GROUP_LABEL: Record<string, string> = {
   'mood-gentle': '溫柔',
   'mood-light': '輕快',
   'mood-finish': '質感',
+  'color-paint': '上色',
+  'color-contrast': '對比',
+  'color-skin': '膚色髮色',
+}
+
+/**
+ * The name of a block's line of other options that stack, saying what they are: 可多選 only says how to pick,
+ * which a line without 擇一 already shows. Blocks not listed fall back to 其他 (after named lines) or 可多選.
+ */
+export const MORE_LABEL: Partial<Record<BlockKind, string>> = {
+  task: '加做',
+  original: '呈現方式',
+  subject: '畫面元素',
+  style: '效果',
+  format: '調整',
+  composition: '構圖手法',
 }
 
 export interface OptionLine {
@@ -675,7 +691,7 @@ export function optionLines(def: BlockDef, options: OptionDef[]): OptionLine[] {
     ...fold(g, [...(i === 0 ? alone : []), ...options.filter((o) => o.group === g)]),
   }))
   for (const n of named) lines.push({ label: GROUP_LABEL[n] ?? n, exclusive: false, options: free.filter((o) => o.line === n), more: [] })
-  if (loose.length) lines.push({ label: named.length ? '其他' : '可多選', exclusive: false, options: loose, more: [] })
+  if (loose.length) lines.push({ label: MORE_LABEL[def.kind] ?? (named.length ? '其他' : '可多選'), exclusive: false, options: loose, more: [] })
   return lines
 }
 

@@ -25,7 +25,7 @@ describe('option lines', () => {
     expect(lines('composition', 'generate')).toEqual([
       ['主體大小', true, ['negative-space', 'close-up', 'margin-frame']],
       ['取景', true, ['half-length', 'full-length']],
-      ['可多選', false, ['subject-small', 'one-street', 'eye-level', 'symmetry', 'simplify', 'subject-first', 'hint-surroundings']],
+      ['構圖手法', false, ['subject-small', 'one-street', 'eye-level', 'symmetry', 'simplify', 'subject-first', 'hint-surroundings']],
     ])
   })
 
@@ -35,7 +35,7 @@ describe('option lines', () => {
       ['人物', ['no-people', 'solo', 'pair', 'people-group']],
       ['寵物', ['with-pet', 'pet-lead']],
       ['關係', ['family', 'friends', 'couple']],
-      ['可多選', ['real-landmarks', 'local-vehicle', 'daily-details', 'locals']],
+      ['畫面元素', ['real-landmarks', 'local-vehicle', 'daily-details', 'locals']],
     ])
   })
 
@@ -50,7 +50,7 @@ describe('option lines', () => {
     expect(offered('generate')).toEqual([
       ['主要風格', ['hand-drawn', 'childlike', 'japanese', 'folk-flat', 'paper-cutout', 'film-35mm'], ['risograph', 'ukiyoe', 'tile-mosaic', 'claymation']],
       ['畫材', ['m-watercolor', 'm-colored-pencil', 'm-crayon', 'm-oil', 'm-graphite', 'm-marker'], []],
-      ['可多選', ['charcoal-line', 'acrylic-handmade', 'handmade', 'dissolve-edges', 'doodles'], []],
+      ['效果', ['charcoal-line', 'acrylic-handmade', 'handmade', 'dissolve-edges', 'doodles'], []],
     ])
     expect(offered('transform')[0]).toEqual([
       '主要風格',
@@ -79,9 +79,9 @@ describe('option lines', () => {
   })
 
   it('give each original-photo choice its own line', () => {
-    expect(lines('original', 'transform').map((l) => l[0])).toEqual(['原照位置', '原照占比', '原照調色', '可多選'])
+    expect(lines('original', 'transform').map((l) => l[0])).toEqual(['原照位置', '原照占比', '原照調色', '呈現方式'])
     // 轉換照片 has no task to choose (its fixed rules restyle); 照片調色 chooses 調色 or 修光 and may add 修正畫質.
-    expect(lines('task', 'grade').map((l) => l[0])).toEqual(['主任務', '可多選'])
+    expect(lines('task', 'grade').map((l) => l[0])).toEqual(['主任務', '加做'])
   })
 
   it('keep a block of stacking options on one plain line', () => {
@@ -130,5 +130,21 @@ describe('a group that follows another', () => {
 
   it('only waits where a group says what it follows', () => {
     expect(waiting('main-style', offered, ['m-watercolor'])).toBe(false)
+  })
+})
+
+describe('the names of stacking lines', () => {
+  it('split 色彩 into how it is painted, its contrast and skin and hair', () => {
+    expect(lines('color', 'transform').map(([label, , ids]) => [label, ids])).toEqual([
+      ['主色調', ['bold-playful', 'extract-4', 'restrained-7', 'pastel', 'mono', 'film-warm', 'cool-blue']],
+      ['上色', ['different-from-original', 'gouache', 'misregister', 'unpainted-sky']],
+      ['對比', ['clear-vivid', 'soft-contrast', 'dehaze']],
+      ['膚色髮色', ['true-skin', 'clear-skin', 'hair-sheen']],
+    ])
+  })
+
+  it('never say only 可多選 in any block or mode', () => {
+    for (const mode of ['generate', 'transform', 'grade'] as const)
+      for (const def of BLOCKS) expect(lines(def.kind, mode).map((l) => l[0]), `${mode}/${def.kind}`).not.toContain('可多選')
   })
 })
