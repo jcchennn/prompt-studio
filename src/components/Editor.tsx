@@ -1,7 +1,7 @@
 import { ArrowLeft, ArrowRight, Check, Lock, Plus, RotateCcw, Save, Trash2, X } from 'lucide-react'
 import { useRef, useState, type ReactNode } from 'react'
 import { blockApplies, optionsFor, switchMode } from '../core/assemble'
-import { BLOCK_BY_KIND, BLOCK_ORDER, BLOCKS, blockLabel, conflictsIn, contradicted, GROUP_LABEL, MODE_RULES, optionLines, toggleOption, type OptionLine } from '../core/blocks'
+import { BLOCK_BY_KIND, BLOCK_ORDER, BLOCKS, blockLabel, conflictsIn, contradicted, GROUP_LABEL, MODE_RULES, optionLines, toggleOption, waiting, type OptionLine } from '../core/blocks'
 import { credited } from '../core/credit'
 import { isLockedPick, resetStacking, resettable, settle, withDefaults } from '../core/defaults'
 import { libraryKinds, settledIn, stepDone, stepKinds, stepsFor } from '../core/steps'
@@ -283,7 +283,9 @@ export function Editor({ recipe, isMine, isDraft, dirty, missing, linkedBlock, o
   const row = (b: BlockValue, i: number) => {
     const def = b.kind === 'custom' ? undefined : BLOCK_BY_KIND[b.kind]
     // Options hidden in this mode stay visible while selected, so they can be turned off.
-    const opts = def ? optionsFor(def, recipe.mode).filter((o) => !o.hideIn?.includes(recipe.mode) || b.options.includes(o.id)) : []
+    const offered = def ? optionsFor(def, recipe.mode).filter((o) => !o.hideIn?.includes(recipe.mode) || b.options.includes(o.id)) : []
+    // A group that waits on another (畫材 on 主要風格) stays hidden while the pick it follows rules out all of it.
+    const opts = offered.filter((o) => !o.group || !waiting(o.group, offered, b.options))
     const notes = conflicts.filter((c) => c.a.block === i || c.b.block === i)
     const textOpen = b.text !== undefined && (b.text !== '' || openText.has(i) || b.kind === 'custom')
     // 文字顏色 shows once there is lettering, unless a color variable in the block's text (a library recipe's) already picks it.

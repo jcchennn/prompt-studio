@@ -548,6 +548,21 @@ export function dropConflicts(blocks: BlockValue[], id: string): { blocks: Block
 }
 
 /** For every option that contradicts a current selection: the label of the selection it would take back. */
+/** A choose-one group that waits on another group of its block: 畫材 is picked once the 主要風格 admits one. */
+export const FOLLOWS: Record<string, string> = { medium: 'main-style' }
+
+/**
+ * Whether a group's line waits, hidden: nothing in it is picked, and the block's pick in the group it
+ * follows contradicts every option it offers (a 主要風格 with a process of its own, like 黏土動畫, takes no 畫材).
+ */
+export function waiting(group: string, offered: OptionDef[], picks: string[]): boolean {
+  const lead = FOLLOWS[group]
+  const options = offered.filter((o) => o.group === group)
+  if (!lead || !options.length || options.some((o) => picks.includes(o.id))) return false
+  const leads = picks.filter((id) => offered.some((o) => o.id === id && o.group === lead))
+  return leads.length > 0 && options.every((o) => leads.some((id) => partnersOf(id).has(o.id)))
+}
+
 export function contradicted(blocks: BlockValue[]): Map<string, string> {
   const out = new Map<string, string>()
   for (const b of blocks) {

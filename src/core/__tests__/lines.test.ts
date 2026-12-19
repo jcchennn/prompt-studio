@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { optionsFor } from '../assemble'
-import { BLOCK_BY_KIND, BLOCKS, FEATURED, FOLD_AT, GROUP_LABEL, optionLines } from '../blocks'
+import { BLOCK_BY_KIND, BLOCKS, FEATURED, FOLD_AT, GROUP_LABEL, optionLines, waiting } from '../blocks'
 
 const lines = (kind: keyof typeof BLOCK_BY_KIND, mode: 'generate' | 'transform' | 'grade') =>
   optionLines(BLOCK_BY_KIND[kind], optionsFor(BLOCK_BY_KIND[kind], mode)).map((l) => [l.label, l.exclusive, l.options.map((o) => o.id)])
@@ -110,5 +110,25 @@ describe('lines of options that stack', () => {
   it('keep options without a line under 其他 once a block has named lines', () => {
     const def = { ...BLOCK_BY_KIND.preserve, options: [...BLOCK_BY_KIND.preserve.options, { id: 'x', label: 'x', text: 'x' }] }
     expect(optionLines(def, def.options).map((l) => l.label)).toEqual(['人物', '畫面', '光影色調', '其他'])
+  })
+})
+
+describe('a group that follows another', () => {
+  const style = BLOCK_BY_KIND.style
+  const offered = optionsFor(style, 'transform').filter((o) => !o.hideIn?.includes('transform'))
+
+  it('hides 畫材 while the 主要風格 takes no medium, and shows it again for one that does', () => {
+    expect(waiting('medium', offered, ['claymation'])).toBe(true)
+    expect(waiting('medium', offered, ['paper-cutout'])).toBe(true)
+    expect(waiting('medium', offered, ['hand-drawn'])).toBe(false)
+    expect(waiting('medium', offered, [])).toBe(false)
+  })
+
+  it('keeps a picked medium in view, so it can be taken back', () => {
+    expect(waiting('medium', offered, ['claymation', 'm-watercolor'])).toBe(false)
+  })
+
+  it('only waits where a group says what it follows', () => {
+    expect(waiting('main-style', offered, ['m-watercolor'])).toBe(false)
   })
 })
