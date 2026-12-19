@@ -32,7 +32,7 @@ typography:
     fontFamily: "Inter Tight, Noto Sans TC Variable, PingFang TC, Microsoft JhengHei, system-ui, sans-serif"
     fontSize: "1rem"
     fontWeight: 700
-    letterSpacing: "-0.01em"
+    letterSpacing: "0.02em"
   body:
     fontFamily: "Inter Tight, Noto Sans TC Variable, PingFang TC, Microsoft JhengHei, system-ui, sans-serif"
     fontSize: "0.9375rem"
@@ -247,7 +247,7 @@ The values above and in the frontmatter describe the default look, 展牆 (galle
 
 **The Hue-Is-Kind Rule.** In 貼紙圖鑑 a hue always means the same kind of block, whatever its position. Hues are never assigned by order or for variety.
 
-**Typefaces.** 手寫筆記 uses Iansui for short text, 貼紙圖鑑 uses Huninn and 機票夾 uses Barlow Semi Condensed. Chips keep Inter Tight for Latin and digits in every style so that rows wrap identically.
+**Typefaces.** 手寫筆記 uses Iansui for short text and Pangolin (one weight, set at 400, Latin subset only) for the Prompt Studio wordmark, 貼紙圖鑑 uses Huninn and 機票夾 uses Barlow Semi Condensed. Chips keep Inter Tight for Latin and digits in every style so that rows wrap identically.
 
 **The Role Rule.** Rules below that name gallery blue, ink fills, square corners or a single typeface describe the gallery look. The roles hold in every style: the accent marks only what the user touched, plus focus and links; `--on` is the one selected fill; danger stays red and distinct from the accent. Text keeps at least 4.5:1 on every ground it is drawn on.
 
@@ -262,7 +262,7 @@ The values above and in the frontmatter describe the default look, 展牆 (galle
 ### Hierarchy
 - **Display** (700, 1.625rem, 1.2, -0.015em, balanced wrap): the page heading on the home and gallery views ("這次想留下什麼回憶？", 配方庫).
 - **Title** (700, 1.125rem, 1.3): the editable recipe name in the editor head and the home page's section heading.
-- **Wordmark** (700, 1rem, -0.01em): the top-bar product name.
+- **Wordmark** (700, 1rem, 0.02em): the top-bar product name.
 - **Body** (400, 0.9375rem, 1.55): interface default, tab labels, inputs.
 - **Plate Title** (500, 0.9375rem, 1.4): the recipe name under a gallery plate.
 - **Label Body** (400, 0.9375rem, 1.75, max 62ch, pre-wrap): the prompt text on the wall label. Generous leading because it is read as a paragraph, not scanned.
