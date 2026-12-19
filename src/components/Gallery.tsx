@@ -20,8 +20,9 @@ function PlateCard({ recipe, occasion, fav, onOpen, onToggleFav }: { recipe: Rec
   return (
     <li className="plate-card">
       <button className="plate-open" onClick={onOpen}>
-        <span className="frame">
-          {recipe.result ? <Result result={recipe.result} spec={spec} label={`「${recipe.title}」的 AI 成果`} /> : <Sketch spec={spec} />}
+        {/* The card's meta line names the canvas, so its picture fills the frame; the editor shows the plate at its shape. */}
+        <span className="frame filled">
+          {recipe.result ? <Result result={recipe.result} label={`「${recipe.title}」的 AI 成果`} /> : <Sketch spec={spec} fill />}
         </span>
         <span className="plate-title">{recipe.title || '未命名配方'}</span>
         <span className="plate-meta">{meta}</span>
