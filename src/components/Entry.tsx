@@ -4,6 +4,7 @@ import { newDraft } from '../core/defaults'
 import { sketchSpec, type SketchSpec } from '../core/sketch'
 import { inOccasion, OCCASIONS, type ShownOccasion } from '../core/taxonomy'
 import type { Recipe } from '../core/types'
+import { Result } from './Result'
 import { Sketch } from './Sketch'
 
 /**
@@ -57,7 +58,7 @@ export function Entry({ recipes, onPick, onNew }: { recipes: Recipe[]; onPick: (
             <li key={o.id}>
               <button className="occasion" onClick={() => onPick(o.id)}>
                 <span className="frame">
-                  <Sketch spec={tileSpec(rep, o.id)} />
+                  {rep.result ? <Result result={rep.result} label={`「${rep.title}」的 AI 成果`} /> : <Sketch spec={tileSpec(rep, o.id)} />}
                 </span>
                 <span className="occasion-name">{o.label}</span>
                 <span className="occasion-hint">
@@ -84,7 +85,7 @@ export function Entry({ recipes, onPick, onNew }: { recipes: Recipe[]; onPick: (
       <button className="all-link" onClick={() => onPick('all')}>
         看全部 {recipes.length} 個配方 <ArrowRight size={14} />
       </button>
-      <p className="entry-note">圖是依積木規則畫出的示意，用來比較版面、配色和筆觸，不是 AI 生成的結果。</p>
+      <p className="entry-note">{[...reps.values()].some((r) => r.result) ? '標「AI 成果」的圖是用該配方實際生成的；其他圖是依積木規則畫出的示意，用來比較版面、配色和筆觸，不是 AI 生成的結果。' : '圖是依積木規則畫出的示意，用來比較版面、配色和筆觸，不是 AI 生成的結果。'}</p>
     </main>
   )
 }

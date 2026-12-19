@@ -87,16 +87,25 @@ export interface VarDef {
   value: string
 }
 
-export type SourcePlatform = 'threads' | 'instagram' | 'civitai' | 'reddit' | 'builtin' | 'import' | 'self'
+export type SourcePlatform = 'threads' | 'instagram' | 'civitai' | 'reddit' | 'x' | 'builtin' | 'import' | 'self'
 
 export interface RecipeSource {
   platform: SourcePlatform
   url?: string
+  /** A library recipe rewritten from someone's prompt into this tool's blocks: credited as 改編自, not as its source. */
+  adapted?: boolean
   author?: string
   /** Thumbnail of the original result, served by the source platform. */
   image?: string
   /** Reaction count at the time the recipe was crawled (Recipe.createdAt). */
   reactions?: number
+}
+
+/** An image made with a recipe's own prompt: a real AI result, never a sketch, and labelled as one. */
+export interface RecipeResult {
+  src: string
+  width: number
+  height: number
 }
 
 export interface Recipe {
@@ -111,6 +120,8 @@ export interface Recipe {
   variables: VarDef[]
   blocks: BlockValue[]
   source: RecipeSource
+  /** A result made with this recipe's prompt, shown in place of its sketch. Library recipes only. */
+  result?: RecipeResult
   createdAt?: string
 }
 

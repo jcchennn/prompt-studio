@@ -4,6 +4,7 @@ import { canvasLabel } from '../core/blocks'
 import { sketchSpec } from '../core/sketch'
 import { LOOKS, MODE_LABEL } from '../core/taxonomy'
 import type { Look, Occasion, Recipe, TaskMode } from '../core/types'
+import { Result } from './Result'
 import { Sketch } from './Sketch'
 
 
@@ -19,7 +20,7 @@ function PlateCard({ recipe, occasion, fav, onOpen, onToggleFav }: { recipe: Rec
     <li className="plate-card">
       <button className="plate-open" onClick={onOpen}>
         <span className="frame">
-          <Sketch spec={spec} />
+          {recipe.result ? <Result result={recipe.result} label={`「${recipe.title}」的 AI 成果`} /> : <Sketch spec={spec} />}
         </span>
         <span className="plate-title">{recipe.title || '未命名配方'}</span>
         <span className="plate-meta">{meta}</span>
@@ -86,7 +87,7 @@ export function Gallery({ head, recipes, occasion, favorites, query, onOpen, onT
               <PlateCard key={r.id} recipe={r} occasion={occasion} fav={favorites.includes(r.id)} onOpen={() => onOpen(r)} onToggleFav={() => onToggleFav(r.id)} />
             ))}
           </ul>
-          <p className="plates-note">圖是依積木規則畫出的示意，用來比較版面、配色和筆觸，不是 AI 生成的結果。</p>
+          <p className="plates-note">{shown.some((r) => r.result) ? '標「AI 成果」的圖是用該配方實際生成的；其他圖是依積木規則畫出的示意，用來比較版面、配色和筆觸，不是 AI 生成的結果。' : '圖是依積木規則畫出的示意，用來比較版面、配色和筆觸，不是 AI 生成的結果。'}</p>
         </>
       )}
     </main>

@@ -5,6 +5,7 @@ import { Editor, type EditorView } from './components/Editor'
 import { Entry } from './components/Entry'
 import { Gallery } from './components/Gallery'
 import { ImportPanel } from './components/ImportPanel'
+import { Result } from './components/Result'
 import { Sketch } from './components/Sketch'
 import { WallLabel } from './components/WallLabel'
 import { assemble, hasCJK, missingVars } from './core/assemble'
@@ -101,6 +102,14 @@ export default function App() {
   const spec = useMemo(() => sketchSpec(working, occasionShown), [working, occasionShown])
   // Remounting on change replays the short redraw fade, so the user sees the plate follow each edit.
   const specKey = useMemo(() => JSON.stringify(spec), [spec])
+  // A library recipe with a result shows that image; the user's own recipes and drafts show their sketch.
+  const result = !isMine && !isDraft ? working.result : undefined
+  const resultCaption = dirty ? 'AI 成果・用原本的配方生成，你調整過，結果會不同' : 'AI 成果・用這份配方實際生成的圖'
+  const plate = result ? (
+    <Result result={result} label={`「${working.title}」的 AI 成果`} />
+  ) : (
+    <Sketch key={specKey} spec={spec} label={`示意圖：${working.title || '未命名配方'}`} />
+  )
 
   const q = query.trim().toLowerCase()
   const matches = (r: Recipe) => !q || searchable(r).includes(q)
@@ -186,7 +195,8 @@ export default function App() {
 
   const saveCopy = () => {
     const title = isDraft ? working.title.trim() || '未命名配方' : `${working.title}（我的版本）`
-    const r: Recipe = { ...clone(working), id: `mine-${Date.now().toString(36)}`, title, createdAt: new Date().toISOString() }
+    // The library's result image belongs to the library recipe: a copy is the user's own, drawn as a sketch.
+    const r: Recipe = { ...clone(working), result: undefined, id: `mine-${Date.now().toString(36)}`, title, createdAt: new Date().toISOString() }
     setMine((m) => [r, ...m])
     setWorking(r)
     flash('已存到「我的配方」')
@@ -296,10 +306,8 @@ export default function App() {
             <ArrowLeft size={14} /> {back}
           </button>
           <figure className="plate-figure mobile-only">
-            <span className="frame">
-              <Sketch key={specKey} spec={spec} label={`示意圖：${working.title || '未命名配方'}`} />
-            </span>
-            <figcaption>示意圖・不是 AI 生成的結果</figcaption>
+            <span className="frame">{plate}</span>
+            <figcaption>{result ? resultCaption : '示意圖・不是 AI 生成的結果'}</figcaption>
           </figure>
           <Editor
             recipe={working}
@@ -332,10 +340,8 @@ export default function App() {
           onTogglePrompt={() => setPromptOpen(!promptOpen)}
           plate={
             <figure className="plate-figure">
-              <span className="frame">
-                <Sketch key={specKey} spec={spec} label={`示意圖：${working.title || '未命名配方'}`} />
-              </span>
-              <figcaption>示意圖・依積木畫出版面、配色和筆觸，不是 AI 生成的結果</figcaption>
+              <span className="frame">{plate}</span>
+              <figcaption>{result ? resultCaption : '示意圖・依積木畫出版面、配色和筆觸，不是 AI 生成的結果'}</figcaption>
             </figure>
           }
           onFormat={setFormat}

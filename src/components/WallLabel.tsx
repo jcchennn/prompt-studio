@@ -11,6 +11,7 @@ const PLATFORM: Record<Recipe['source']['platform'], string> = {
   instagram: 'Instagram',
   civitai: 'Civitai',
   reddit: 'Reddit',
+  x: 'X',
   self: '自己建立',
 }
 
@@ -155,7 +156,7 @@ export function WallLabel(p: Props) {
 
         <footer className="credit">
           <span>
-            Source —{' '}
+            {src.adapted ? '改編自' : 'Source'} —{' '}
             {src.url ? (
               <a href={src.url} target="_blank" rel="noreferrer">
                 {PLATFORM[src.platform]}
