@@ -88,7 +88,7 @@ describe('童趣 and 小塗鴉', () => {
     expect(pairs.has('paper-cutout|collage')).toBe(true)
   })
 
-  it('makes doodles a touch of their own, no longer part of 北歐插畫 (folk-flat)', () => {
+  it('makes doodles a touch of their own, no longer part of 裝飾插畫 (folk-flat)', () => {
     expect(style.options.find((o) => o.id === 'folk-flat')?.text).not.toMatch(/doodle/i)
     expect(style.options.find((o) => o.id === 'doodles')?.group).toBeUndefined()
     expect(spec(['folk-flat']).touches.doodles).toBe(false)

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { assemble } from '../../core/assemble'
 import { BLOCK_BY_KIND, BLOCK_ORDER, conflictsIn } from '../../core/blocks'
 import { missingBlocks, requiredBlocks } from '../../core/structure'
 import { LOOKS, OCCASIONS } from '../../core/taxonomy'
@@ -57,4 +58,12 @@ describe.each(BUILTIN.map((r) => [r.title, r] as const))('built-in recipe %s', (
 
 it('built-in recipe ids are unique', () => {
   expect(new Set(BUILTIN.map((r) => r.id)).size).toBe(BUILTIN.length)
+})
+
+it('assembles 北歐風塗鴉插畫 into the prompt the owner settled on, word for word', () => {
+  const r = BUILTIN.find((x) => x.id === 'folk-doodle')!
+  expect(assemble(r, 'paragraph').text).toBe(
+    'Restyle the uploaded photo as a new artwork in the style described below, transforming the whole scene rather than parts of it. Create one independent result for each uploaded photo. Never combine photos into a collage. Preserve faithfully: pose and expression, original composition and perspective. Decorative style folk flat illustration. Handmade, slightly imperfect feel, as if drawn on a sheet of white paper. Add small hand-drawn doodles around the subject: stars, squiggles, dots and little hearts. Square 1:1 composition. Simplify aggressively; remove unnecessary details while keeping immediate recognition. Cute, childlike and whimsical characters. Bold and playful color palette. Use colors completely different from the original image. No text in the image. Mood: whimsical. Avoid: photorealism, 3D rendering, gradients. Prioritize a handmade, imperfect feel over polish.',
+  )
+  expect(r.result?.src).toBeTruthy()
 })

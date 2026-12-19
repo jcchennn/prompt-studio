@@ -26,7 +26,7 @@ npm run build      # 輸出到 dist/
 | `src/core/parse.ts` | 規則式匯入：大寫標題、`標籤：`、`【變數】` |
 | `src/themes.css` | 各風格的淺色、深色配色；新增風格時同步更新 `src/theme.ts` 的 `STYLES` |
 | `src/skins/` | 各風格的字體與線條細節，例如「手寫筆記」的歪斜線條 |
-| `src/data/recipes.ts` | 內建配方（目前清空，舊配方留在 `src/core/__tests__/fixtures.ts` 當測試資料），格式由 `src/data/__tests__/recipes.test.ts` 檢查 |
+| `src/data/recipes.ts` | 內建配方（依新規則逐一重建中，舊配方留在 `src/core/__tests__/fixtures.ts` 當測試資料），格式由 `src/data/__tests__/recipes.test.ts` 檢查 |
 | `scripts/crawl/` | 靈感爬蟲：`civitai.ts` 抓資料，`filter.ts` 篩選，`digest.ts` 寫成週報 |
 
 畫面有四種，用網址的 `#` 區分，瀏覽器的上一頁可以用：`#/` 選回憶、`#/travel` 等畫廊、`#/edit` 編輯、`#/import` 匯入。

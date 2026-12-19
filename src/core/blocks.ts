@@ -106,7 +106,7 @@ export const BLOCKS: BlockDef[] = [
       // Main styles: few enough to choose at a glance. Those no longer offered (hideIn) still render in saved recipes.
       { id: 'hand-drawn', label: '手繪', text: 'Hand-drawn illustration with natural, visible strokes.', group: 'main-style', modes: ['generate', 'transform'] },
       { id: 'childlike', label: '童趣', text: "Playful, childlike illustration with simple rounded shapes, cheerful colors and a naive, wobbly charm, like a page from a children's book.", group: 'main-style', modes: ['generate', 'transform'] },
-      { id: 'folk-flat', label: '北歐插畫', text: 'Decorative Scandinavian-style folk flat illustration.', group: 'main-style', modes: ['generate', 'transform'] },
+      { id: 'folk-flat', label: '裝飾插畫', text: 'Decorative style folk flat illustration.', group: 'main-style', modes: ['generate', 'transform'] },
       { id: 'paper-cutout', label: '剪紙拼貼', text: 'Layered paper cut-out collage: flat shapes cut from colored paper, stacked with soft shadows and visible paper fibers at the edges.', group: 'main-style', modes: ['generate', 'transform'] },
       { id: 'japanese', label: '日系插畫', text: 'Soft Japanese editorial illustration: gentle muted colors, flat fills and fine, delicate lines, like a magazine or book-cover illustration.', group: 'main-style', modes: ['generate', 'transform'] },
       { id: 'retro-picturebook', label: '復古繪本', text: 'Retro hand-drawn picture-book illustration inspired by 1950s–60s European city picture books.', group: 'main-style', modes: ['generate', 'transform'], hideIn: ['generate', 'transform'] },

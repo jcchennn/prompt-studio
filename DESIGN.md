@@ -363,14 +363,14 @@ A small SVG illustration of the recipe, drawn by rules from its blocks: one stan
 - **Color:** clothes and objects take the recipe's palette; skin, hair, trousers and furniture use fixed neutrals so the palette reads in what matters.
 - **Hands, one per main style:**
 
-  Each mode offers a short list of main styles: 從零生圖 手繪, 童趣, 北歐插畫, 剪紙拼貼, 日系插畫, 孔版印刷, 浮世繪, 黏土, 底片; 轉換照片 the same with 移軸 for 底片; 照片調色 底片, 閃光燈, 雜誌攝影. 復古繪本, 紙本封面, 圖鑑水彩 and 像素 are no longer offered; like every style no longer offered, they still draw in recipes saved with them.
+  Each mode offers a short list of main styles: 從零生圖 手繪, 童趣, 裝飾插畫, 剪紙拼貼, 日系插畫, 孔版印刷, 浮世繪, 黏土, 底片; 轉換照片 the same with 移軸 for 底片; 照片調色 底片, 閃光燈, 雜誌攝影. 復古繪本, 紙本封面, 圖鑑水彩 and 像素 are no longer offered; like every style no longer offered, they still draw in recipes saved with them.
 
 | Main style | Hand |
 |---|---|
 | 童趣 | full, cheerful color inside a thick, rounded, wobbly ink line; cute figures |
 | 剪紙拼貼 | solid pieces of colored paper with no line, each casting a soft shadow on the one below, a pale cut edge, rough paper |
 | 日系插畫 | quiet, low-saturation flat color under a fine, even warm-gray line |
-| 北歐插畫 | flat fills, no line |
+| 裝飾插畫 | flat fills, no line |
 | 復古繪本 (no longer offered) | wobbly ink outline over fills set slightly off it |
 | 紙本封面 | broken, doubled pencil line over faint color, rough paper |
 | 孔版印刷 | two or three spot inks at tints, the second ink off register, heavy grain |
@@ -390,7 +390,7 @@ A small SVG illustration of the recipe, drawn by rules from its blocks: one stan
 
   **Background:** a background color picked in 色彩 becomes the paper the plate is drawn on; on a dark one, lettering turns light.
 
-**The Illustration-Not-Output Rule.** Any page that shows sketch plates carries one Note-size line saying they are rule-drawn illustrations for comparing layout, color and stroke, not AI-generated results. The editor plate carries it as a figcaption (shortened on mobile).
+**The Illustration-Not-Output Rule.** Any page that shows sketch plates carries one Note-size line saying they are rule-drawn illustrations for comparing layout, color and stroke, not AI-generated results. The editor plate carries it as a figcaption (shortened on mobile). A library recipe with a real result (`result`, made by the owner with its prompt) hangs that image in place of its sketch, same frame and border, with an AI 成果 tag in its lower-left corner (an `--on` pill, Note size, chip face); the page note then says which images are results and which are sketches, and the editor caption reads AI 成果・用這份配方實際生成的圖, or, once the recipe is changed, that the result came from the original. A copy saved to 我的配方 drops the result and draws its sketch.
 
 ### Guided Steps
 The editor opens in 一步一步 by default; 全部展開 shows every block at once, as before, for people who know the blocks. The choice sits under the recipe name as a text-filter pair and is remembered between visits.
@@ -430,7 +430,7 @@ Ink rectangle, white 0.8125rem text, centered 32px above the bottom, rising 12px
 - **Do** hang plates in fixed-height frames at their own ratio, vertically centered and left-aligned, with the label below.
 - **Do** keep color inside the plates and mark every page of plates as rule-drawn illustrations, not AI output.
 - **Do** keep rectangles square and reserve the pill for chips.
-- **Do** set the output as a wall label: body, "Avoid —", "Source —" credit, with no title above it.
+- **Do** set the output as a wall label: body, "Avoid —", "Source —" credit, with no title above it. A library recipe rewritten from someone's prompt (`source.adapted`) is credited "改編自 —" instead: the words are partly the tool's, so "Source" would claim too much.
 - **Do** keep the copy action ink-filled at the bottom-right of the right column, one step away at every width and whether the prompt is folded or open.
 - **Do** keep a plate's scene the same across styles and let the main style change the hand completely, so two styles never look like the same drawing with a filter.
 - **Do** keep 新建 one ink button right after the wordmark on every view.

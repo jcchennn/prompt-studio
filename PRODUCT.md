@@ -43,7 +43,7 @@ A recipe belongs to one or more occasions. Choosing an occasion filters recipes;
 
 ## Recipe structure (the consistency rule)
 
-Every built-in recipe carries this metadata (the library is empty for now, while recipes are rewritten to the current rules):
+Every built-in recipe carries this metadata (the library is being rebuilt to the current rules, one recipe at a time):
 
 - **Occasions**: one or more of the occasions above
 - **Look**: one style family, used for filtering (illustration, print, photo, craft)
@@ -88,6 +88,7 @@ All current built-in styles stay, grouped into a few looks so the gallery can be
 - Recipes are shown as a gallery of cards, not a sidebar list.
 - Each card and the editor show a **rule-based sketch preview**: an SVG drawn in code from the recipe's blocks (aspect ratio, layout, palette, line quality, texture, text placement), with a stand-in subject that changes with the style and occasion.
 - The sketch is clearly labelled as an illustration of the recipe, never presented as an AI result. It is not a thumbnail of real output, so it does not break the no-fabrication rule.
+- A library recipe may show, in place of its sketch, a real result the owner made with that recipe's own prompt (`result`). It is tagged AI 成果 wherever it appears, and the editor says when the recipe has been changed since. Never show a result that was not made with the recipe's prompt.
 
 ## Inspiration (crawler)
 
@@ -107,7 +108,7 @@ All current built-in styles stay, grouped into a few looks so the gallery can be
 
 - Three real saved prompts in `sample/` (local only, not committed): a one-paragraph photo restyle, a sectioned editorial poster, and a Chinese travel picture book template with placeholders. All three are reusable templates, which is the model for every recipe.
 - The first Civitai crawl (11 prompts, formerly `src/data/community.json`) showed that popular prompts there describe one specific artwork rather than a reusable style. That is why the crawler was demoted to inspiration.
-- No real thumbnails, users or usage data exist yet; do not fabricate any.
+- No users or usage data exist yet, and the only real results are the owner's own (`result` on a library recipe); do not fabricate any.
 
 ## Product Principles
 
