@@ -8,6 +8,7 @@ const lines = (kind: keyof typeof BLOCK_BY_KIND, mode: 'generate' | 'transform' 
 describe('option lines', () => {
   it('name every exclusive group', () => {
     for (const def of BLOCKS) for (const o of def.options) if (o.group) expect(GROUP_LABEL[o.group], `${def.kind}/${o.group}`).toBeTruthy()
+    for (const def of BLOCKS) for (const o of def.options) if (o.line) expect(GROUP_LABEL[o.line], `${def.kind}/${o.line}`).toBeTruthy()
   })
 
   it('never mix choose-one options with options that stack', () => {
@@ -86,5 +87,20 @@ describe('option lines', () => {
   it('keep a block of stacking options on one plain line', () => {
     expect(lines('mood', 'generate')).toHaveLength(1)
     expect(lines('mood', 'generate')[0][1]).toBe(false)
+  })
+})
+
+describe('lines of options that stack', () => {
+  it('split 保留原貌 by what it keeps, none of them choose-one', () => {
+    expect(lines('preserve', 'transform')).toEqual([
+      ['人物', false, ['identity', 'pose', 'proportions', 'clothing', 'makeup']],
+      ['畫面', false, ['composition', 'objects', 'lettering']],
+      ['光影色調', false, ['lighting', 'color-mood']],
+    ])
+  })
+
+  it('keep options without a line under 其他 once a block has named lines', () => {
+    const def = { ...BLOCK_BY_KIND.preserve, options: [...BLOCK_BY_KIND.preserve.options, { id: 'x', label: 'x', text: 'x' }] }
+    expect(optionLines(def, def.options).map((l) => l.label)).toEqual(['人物', '畫面', '光影色調', '其他'])
   })
 })

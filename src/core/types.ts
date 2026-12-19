@@ -42,6 +42,8 @@ export interface OptionDef {
   modes?: TaskMode[]
   /** Options sharing a group exclude each other, e.g. aspect ratios. */
   group?: string
+  /** Lines up options that stack under one label (a GROUP_LABEL key), for display only: unlike `group`, they never exclude each other. */
+  line?: string
   /** Picking this clears every other option in the block, and picking another clears this, e.g. "no text". */
   alone?: boolean
   /** Not offered as a chip in these modes, because another block does the job there; still rendered when already selected. */

@@ -63,16 +63,17 @@ export const BLOCKS: BlockDef[] = [
     // 照片調色 keeps everything through its fixed rules (MODE_RULES), so it has nothing to choose here.
     modes: ['transform'],
     options: [
-      { id: 'identity', label: '五官長相', text: 'identity and facial features' },
-      { id: 'pose', label: '姿勢表情', text: 'pose and expression' },
-      { id: 'proportions', label: '身形', text: 'body proportions' },
-      { id: 'clothing', label: '服裝', text: 'clothing' },
-      { id: 'composition', label: '構圖視角', text: 'original composition and perspective' },
-      { id: 'lighting', label: '光影', text: 'lighting and shadows' },
-      { id: 'color-mood', label: '色調', text: 'original color mood' },
-      { id: 'objects', label: '物件位置', text: 'objects and spatial relationships' },
-      { id: 'makeup', label: '妝容', text: 'makeup' },
-      { id: 'lettering', label: '原有文字', text: 'real lettering on objects, copied exactly and never invented' },
+      // Lined up by what they keep (`line`); the array order stays, since it is the order they are said in.
+      { id: 'identity', label: '五官長相', text: 'identity and facial features', line: 'keep-person' },
+      { id: 'pose', label: '姿勢表情', text: 'pose and expression', line: 'keep-person' },
+      { id: 'proportions', label: '身形', text: 'body proportions', line: 'keep-person' },
+      { id: 'clothing', label: '服裝', text: 'clothing', line: 'keep-person' },
+      { id: 'composition', label: '構圖視角', text: 'original composition and perspective', line: 'keep-scene' },
+      { id: 'lighting', label: '光影', text: 'lighting and shadows', line: 'keep-light' },
+      { id: 'color-mood', label: '色調', text: 'original color mood', line: 'keep-light' },
+      { id: 'objects', label: '物件位置', text: 'objects and spatial relationships', line: 'keep-scene' },
+      { id: 'makeup', label: '妝容', text: 'makeup', line: 'keep-person' },
+      { id: 'lettering', label: '原有文字', text: 'real lettering on objects, copied exactly and never invented', line: 'keep-scene' },
     ],
   },
   {
@@ -575,7 +576,7 @@ export function toggleOption(def: BlockDef | undefined, selected: string[], id: 
   return [...selected.filter((x) => !clash(x)), id].sort((a, b) => order(a) - order(b))
 }
 
-/** Names of the exclusive option groups, shown in front of each group's line of chips. */
+/** Names of the exclusive option groups and of the lines of stacking options, shown in front of each line of chips. */
 export const GROUP_LABEL: Record<string, string> = {
   job: '主任務',
   orient: '方向',
@@ -593,6 +594,10 @@ export const GROUP_LABEL: Record<string, string> = {
   scale: '主體大小',
   palette: '主色調',
   text: '文字樣式',
+  // Lines of options that stack (`line`), not choose-one groups.
+  'keep-person': '人物',
+  'keep-scene': '畫面',
+  'keep-light': '光影色調',
 }
 
 export interface OptionLine {
@@ -629,14 +634,17 @@ function fold(group: string | undefined, options: OptionDef[]): Pick<OptionLine,
 
 /**
  * Splits a block's chips into lines so choose-one options never sit among options that stack:
- * one line per exclusive group, in library order, then a line of options that can be combined.
+ * one line per exclusive group, in library order, then one line per `line` of stacking options,
+ * then the other options that can be combined (可多選, or 其他 after named lines).
  * A block whose options all exclude each other (single, or one group plus alone options) stays one line.
  */
 export function optionLines(def: BlockDef, options: OptionDef[]): OptionLine[] {
   const groups = [...new Set(options.flatMap((o) => (o.group ? [o.group] : [])))]
   const free = options.filter((o) => !o.group && !o.alone)
+  const named = [...new Set(free.flatMap((o) => (o.line ? [o.line] : [])))]
+  const loose = free.filter((o) => !o.line)
   if (def.single || (groups.length <= 1 && free.length === 0)) return [{ label: '', exclusive: options.length > 1, ...fold(groups.length === 1 ? groups[0] : undefined, options) }]
-  if (groups.length === 0) return [{ label: '', exclusive: false, options, more: [] }]
+  if (groups.length === 0 && named.length <= 1) return [{ label: '', exclusive: false, options, more: [] }]
   const alone = options.filter((o) => o.alone)
   const lines: OptionLine[] = groups.map((g, i) => ({
     label: GROUP_LABEL[g] ?? g,
@@ -645,7 +653,8 @@ export function optionLines(def: BlockDef, options: OptionDef[]): OptionLine[] {
     // An option that clears the whole block reads as one more choice in the first line.
     ...fold(g, [...(i === 0 ? alone : []), ...options.filter((o) => o.group === g)]),
   }))
-  if (free.length) lines.push({ label: '可多選', exclusive: false, options: free, more: [] })
+  for (const n of named) lines.push({ label: GROUP_LABEL[n] ?? n, exclusive: false, options: free.filter((o) => o.line === n), more: [] })
+  if (loose.length) lines.push({ label: named.length ? '其他' : '可多選', exclusive: false, options: loose, more: [] })
   return lines
 }
 
