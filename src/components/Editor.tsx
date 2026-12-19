@@ -3,7 +3,7 @@ import { useRef, useState, type ReactNode } from 'react'
 import { blockApplies, optionsFor, switchMode } from '../core/assemble'
 import { BLOCK_BY_KIND, BLOCK_ORDER, BLOCKS, blockLabel, conflictsIn, contradicted, MODE_RULES, optionLines, toggleOption } from '../core/blocks'
 import { isLockedPick, settle, withDefaults } from '../core/defaults'
-import { stepDone, stepKinds, stepsFor } from '../core/steps'
+import { libraryKinds, settledIn, stepDone, stepKinds, stepsFor } from '../core/steps'
 import { MODES } from '../core/taxonomy'
 import { missingBlocks, requiredBlocks } from '../core/structure'
 import type { BlockDef, BlockKind, BlockValue, OptionDef, Recipe, TaskMode, VarDef } from '../core/types'
@@ -98,6 +98,8 @@ export function Editor({ recipe, isMine, isDraft, dirty, missing, linkedBlock, o
   /** What the last pick took back elsewhere, shown under the block it was picked in. */
   const [notice, setNotice] = useState<{ block: number; text: string } | null>(null)
   const stepperRef = useRef<HTMLOListElement>(null)
+  /** A recipe from the library (not the user's own, not a new draft): its mode is fixed. */
+  const library = !isMine && !isDraft
   /** The subject field typed into before its block existed: it keeps the focus once the block is added. */
   const [typedInto, setTypedInto] = useState<Field | undefined>()
 
@@ -157,13 +159,16 @@ export function Editor({ recipe, isMine, isDraft, dirty, missing, linkedBlock, o
   }
 
   const setMode = (mode: TaskMode) => {
-    if (mode === recipe.mode) return
+    if (mode === recipe.mode || library) return
     setNotice(null)
     onChange(withDefaults(switchMode(recipe, mode)))
   }
 
   const present = new Set(recipe.blocks.map((b) => b.kind))
-  const addable = BLOCKS.filter((d) => !present.has(d.kind) && (!d.modes || d.modes.includes(recipe.mode)))
+  // A library recipe in 從零生圖 or 轉換照片 opens to its canvas and layout only; the rest is settled.
+  const settled = settledIn(recipe, library)
+  const changeable = (kind: BlockKind) => !settled || libraryKinds(recipe.mode).includes(kind)
+  const addable = BLOCKS.filter((d) => !present.has(d.kind) && (!d.modes || d.modes.includes(recipe.mode)) && changeable(d.kind))
   const needed = new Set(missingBlocks(recipe))
   const requiredAddable = addable.filter((d) => needed.has(d.kind))
   const optional = addable.filter((d) => !needed.has(d.kind))
@@ -180,7 +185,8 @@ export function Editor({ recipe, isMine, isDraft, dirty, missing, linkedBlock, o
     const def = kind === 'custom' ? undefined : BLOCK_BY_KIND[kind]
     const lines = def ? optionLines(def, opts) : []
     const oneOf = lines.length === 1 && lines[0].exclusive
-    const parts = [guided && required.has(kind) ? '必選' : '', oneOf ? '單選' : def?.hint ?? '']
+    // A library recipe shows only a few blocks, so the optional ones say so too.
+    const parts = [guided && required.has(kind) ? '必選' : guided && settled ? '選填' : '', oneOf ? '單選' : def?.hint ?? '']
     return parts.filter(Boolean).join('・')
   }
 
@@ -367,13 +373,16 @@ export function Editor({ recipe, isMine, isDraft, dirty, missing, linkedBlock, o
   ) : null
 
   const modeSwitch = (
-    <div className="segmented" role="group" aria-label="任務類型" style={{ marginBottom: 'var(--s4)' }}>
-      {MODES.map((m) => (
-        <button key={m.id} aria-pressed={recipe.mode === m.id} onClick={() => setMode(m.id)}>
-          {m.label}
-        </button>
-      ))}
-    </div>
+    <>
+      <div className="segmented" role="group" aria-label="任務類型" style={{ marginBottom: library ? 'var(--s2)' : 'var(--s4)' }}>
+        {MODES.map((m) => (
+          <button key={m.id} aria-pressed={recipe.mode === m.id} disabled={library && m.id !== recipe.mode} onClick={() => setMode(m.id)}>
+            {m.label}
+          </button>
+        ))}
+      </div>
+      {library && <p className="mode-lock">配方庫的配方固定是「{MODES.find((m) => m.id === recipe.mode)?.label}」。想換模式，先存成我的配方。</p>}
+    </>
   )
 
   const vars = recipe.variables.length > 0 && (
@@ -395,7 +404,7 @@ export function Editor({ recipe, isMine, isDraft, dirty, missing, linkedBlock, o
 
   let content: ReactNode
   if (guided) {
-    const steps = stepsFor(recipe)
+    const steps = stepsFor(recipe, library)
     const at = Math.min(step, steps.length - 1)
     const current = steps[at]
     const indexOf = (kind: BlockKind) => steps.findIndex((x) => x.kinds.includes(kind))
@@ -403,7 +412,7 @@ export function Editor({ recipe, isMine, isDraft, dirty, missing, linkedBlock, o
       (k) => stepKinds(current, recipe.mode).includes(k) || recipe.blocks.some((b) => b.kind === k && blockApplies(b, recipe.mode)),
     )
     const last = at === steps.length - 1
-    const stillMissing = missingBlocks(recipe)
+    const stillMissing = missingBlocks(recipe).filter((k) => indexOf(k) >= 0)
     content = (
       <>
         <ol className="stepper" ref={stepperRef} aria-label="步驟">
@@ -429,7 +438,7 @@ export function Editor({ recipe, isMine, isDraft, dirty, missing, linkedBlock, o
         </div>
         {current.id === 'job' && modeSwitch}
         {current.id === 'job' && !kinds.includes('task') && rulesRow}
-        {current.id === 'content' && vars}
+        {(current.id === 'content' || current.id === 'params') && vars}
         {kinds.flatMap((kind) => {
           const present = recipe.blocks.map((b, i) => [b, i] as const).filter(([b]) => b.kind === kind && blockApplies(b, recipe.mode))
           if (kind === 'custom') return present.map(([b, i]) => row(b, i))
@@ -480,7 +489,7 @@ export function Editor({ recipe, isMine, isDraft, dirty, missing, linkedBlock, o
         {modeSwitch}
         {vars}
         {!recipe.blocks.some((b) => b.kind === 'task' && blockApplies(b, recipe.mode)) && rulesRow}
-        {recipe.blocks.flatMap((b, i) => (!blockApplies(b, recipe.mode) ? [] : b.kind === 'task' && rulesRow ? [row(b, i), rulesRow] : [row(b, i)]))}
+        {recipe.blocks.flatMap((b, i) => (!blockApplies(b, recipe.mode) || !changeable(b.kind) ? [] : b.kind === 'task' && rulesRow ? [row(b, i), rulesRow] : [row(b, i)]))}
 
         {recipe.blocks.length === 0 && (
           <p className="start-hint">
@@ -500,17 +509,21 @@ export function Editor({ recipe, isMine, isDraft, dirty, missing, linkedBlock, o
         )}
         {emptyRequired.length > 0 && <p className="start-hint">「{emptyRequired.join('」、「')}」還沒選任何選項。</p>}
 
-        <div className="addblock">
-          <span>{requiredAddable.length ? '其他積木' : '加入積木'}</span>
-          {optional.map((d) => (
-            <button key={d.kind} className="chip add" onClick={() => addBlock(d.kind)}>
-              <Plus size={12} style={{ verticalAlign: '-1px' }} /> {d.label}
-            </button>
-          ))}
-          <button className="chip add" onClick={() => addBlock('custom')}>
-            <Plus size={12} style={{ verticalAlign: '-1px' }} /> 自訂段落
-          </button>
-        </div>
+        {(!settled || optional.length > 0) && (
+          <div className="addblock">
+            <span>{requiredAddable.length ? '其他積木' : '加入積木'}</span>
+            {optional.map((d) => (
+              <button key={d.kind} className="chip add" onClick={() => addBlock(d.kind)}>
+                <Plus size={12} style={{ verticalAlign: '-1px' }} /> {d.label}
+              </button>
+            ))}
+            {!settled && (
+              <button className="chip add" onClick={() => addBlock('custom')}>
+                <Plus size={12} style={{ verticalAlign: '-1px' }} /> 自訂段落
+              </button>
+            )}
+          </div>
+        )}
       </>
     )
   }

@@ -10,7 +10,7 @@ import { blockFilled, missingBlocks } from './structure'
  * keeps the recipe's own block order.
  */
 export interface Step {
-  id: 'job' | 'content' | 'look' | 'layout' | 'finish'
+  id: 'params' | 'job' | 'content' | 'look' | 'layout' | 'finish'
   label: string
   hint: string
   kinds: BlockKind[]
@@ -47,12 +47,39 @@ export function stepDone(step: Step, recipe: Recipe): boolean {
   const missing = new Set(missingBlocks(recipe))
   if (step.kinds.some((k) => missing.has(k))) return false
   const filled = recipe.blocks.some((b) => step.kinds.includes(b.kind) && blockFilled(b))
-  const vars = step.id === 'content' && recipe.variables.length > 0 && recipe.variables.every((v) => v.value.trim())
+  const vars = (step.id === 'content' || step.id === 'params') && recipe.variables.length > 0 && recipe.variables.every((v) => v.value.trim())
   return filled || vars
 }
 
+/** 做什麼 in a library recipe: its mode and task are fixed, so the step is only about the canvas. */
+const SETTLED_JOB: Partial<Record<TaskMode, string>> = {
+  generate: '定畫布的方向和比例。',
+  transform: '定畫布的方向和比例；想要的話，再把原照放在旁邊。',
+}
+
+/** A library recipe's steps: 做什麼 without the task (it would change the settled style), and 怎麼排. */
+const SETTLED: Step[] = STEPS.filter((s) => s.id === 'job' || s.id === 'layout').map((s) => (s.id === 'job' ? { ...s, kinds: s.kinds.filter((k) => k !== 'task') } : s))
+
+/** A library recipe's first step: the values its variables ask for. It holds no blocks. */
+export const PARAMS_STEP: Step = { id: 'params', label: '填寫必要參數', hint: '填入這份配方需要的內容，例如城市或主角；其他都已經配好了。', kinds: [] }
+
+/**
+ * Whether a recipe is edited as a library recipe: its look is settled, so 從零生圖 and 轉換照片 offer only
+ * its parameters, the canvas (做什麼) and the layout (怎麼排). 照片調色 has no layout, so it keeps its steps.
+ */
+export const settledIn = (recipe: Recipe, library: boolean) => library && recipe.mode !== 'grade'
+
+/** The block kinds a library recipe can still change. */
+export function libraryKinds(mode: TaskMode): BlockKind[] {
+  return SETTLED.flatMap((s) => stepKinds(s, mode))
+}
+
 /** The steps that have something to decide in the recipe's mode; 照片調色 has no layout step. */
-export function stepsFor(recipe: Recipe): Step[] {
+export function stepsFor(recipe: Recipe, library = false): Step[] {
+  if (settledIn(recipe, library)) {
+    const steps = SETTLED.map((s) => ({ ...s, ...s.in?.[recipe.mode], ...(s.id === 'job' && { hint: SETTLED_JOB[recipe.mode] }) }))
+    return recipe.variables.length ? [PARAMS_STEP, ...steps] : steps
+  }
   return STEPS.filter(
     (s) => s.id === 'finish' || stepKinds(s, recipe.mode).length > 0 || recipe.blocks.some((b) => s.kinds.includes(b.kind) && blockApplies(b, recipe.mode)),
   ).map((s) => ({ ...s, ...s.in?.[recipe.mode] }))
