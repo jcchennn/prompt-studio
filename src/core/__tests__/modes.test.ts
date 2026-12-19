@@ -76,13 +76,13 @@ describe('contradictions', () => {
     const picked = [{ ...blocks[0], options: ['one-street'] }, blocks[1]]
     const { blocks: next, dropped } = dropConflicts([{ ...picked[0], options: ['negative-space', 'one-street'] }, picked[1]], 'one-street')
     expect(next[0].options).toEqual(['one-street'])
-    expect(dropped).toEqual(['留白'])
+    expect(dropped).toEqual(['大量留白'])
     expect(dropConflicts(blocks, 'symmetry').dropped).toEqual(['主次地標'])
   })
 
   it('name the pick an option would take back', () => {
     const map = contradicted(blocks)
-    expect(map.get('one-street')).toBe('留白')
+    expect(map.get('one-street')).toBe('大量留白')
     expect(map.get('symmetry')).toBe('主次地標')
     expect(map.has('eye-level')).toBe(false)
   })

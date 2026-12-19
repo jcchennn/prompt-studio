@@ -30,7 +30,7 @@ describe('option lines', () => {
 
   it('split the subject into who is in it, the pet and the rest', () => {
     expect(lines('subject', 'generate').map(([label, , ids]) => [label, ids])).toEqual([
-      ['範圍', ['landmark-set', 'single-subject']],
+      ['主體安排', ['landmark-set', 'single-subject']],
       ['人物', ['no-people', 'solo', 'pair', 'people-group']],
       ['寵物', ['with-pet', 'pet-lead']],
       ['關係', ['family', 'friends', 'couple']],
@@ -78,7 +78,7 @@ describe('option lines', () => {
   })
 
   it('give each original-photo choice its own line', () => {
-    expect(lines('original', 'transform').map((l) => l[0])).toEqual(['位置', '比例', '原照調色', '可多選'])
+    expect(lines('original', 'transform').map((l) => l[0])).toEqual(['原照位置', '原照占比', '原照調色', '可多選'])
     // 轉換照片 has no task to choose (its fixed rules restyle); 照片調色 chooses 調色 or 修光 and may add 修正畫質.
     expect(lines('task', 'grade').map((l) => l[0])).toEqual(['主任務', '可多選'])
   })
