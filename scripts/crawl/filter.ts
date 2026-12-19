@@ -1,5 +1,4 @@
-import { detectMode } from '../../src/core/parse.ts'
-import type { BlockValue, Recipe, RecipeSource } from '../../src/core/types.ts'
+import type { RecipeSource } from '../../src/core/types.ts'
 
 /** A post from any source, before filtering. Add a new platform by producing these. */
 export interface RawPost {
@@ -21,7 +20,7 @@ const REJECT: [string, RegExp][] = [
   ['不適合公開', /\b(nsfw|nude|naked|nudity|topless|lingerie|cleavage|busty|breasts?|erotic|sexy|seductive|gore|corpses?|bloody|bodies)\b/i],
 ]
 
-/** Why a prompt is not usable as a recipe, or null when it is. */
+/** Why a prompt is not worth reading as inspiration, or null when it is. */
 export function rejectReason(raw: string): string | null {
   const text = normalize(raw)
   if (text.length < MIN_LENGTH) return '太短'
@@ -42,32 +41,6 @@ export function similarity(a: string, b: string): number {
   const y = wordSet(b)
   const shared = [...x].filter((w) => y.has(w)).length
   return shared / (x.size + y.size - shared || 1)
-}
-
-const SENTENCE_KIND: [RegExp, BlockValue['kind'], string?][] = [
-  [/\b(palette|colou?r scheme|colou?rs|hues|monochrom\w*)\b/i, 'color'],
-  [/\b(lighting|lit by|backlit|sunlight|moonlight|rim light|highlights|shadows)\b/i, 'custom', 'LIGHTING'],
-  [/\b(composition|camera|angle|close-up|framing|framed|foreground|background|perspective|depth of field|viewpoint|negative space)\b/i, 'composition'],
-  [/\b(style|aesthetic|illustration|painting|photograph\w*|linework|brush\w*|texture[sd]?|render\w*|grain|shading)\b/i, 'style'],
-]
-
-/**
- * Sorts sentences into blocks without rewording or reordering them: joining the
- * blocks back together always gives the original prompt.
- */
-export function splitBlocks(raw: string): BlockValue[] {
-  const blocks: BlockValue[] = []
-  normalize(raw)
-    .split(/(?<=[.!?])\s(?=["“]?[A-Z])/)
-    .forEach((sentence, i) => {
-      const hit = SENTENCE_KIND.find(([re]) => re.test(sentence))
-      const kind = i === 0 ? 'task' : (hit?.[1] ?? 'subject')
-      const heading = i === 0 ? undefined : hit?.[2]
-      const last = blocks[blocks.length - 1]
-      if (i > 0 && last.kind === kind) last.text += ` ${sentence}`
-      else blocks.push({ kind, ...(heading && { heading }), options: [], text: sentence })
-    })
-  return blocks
 }
 
 const TAGS: [RegExp, string][] = [
@@ -102,56 +75,27 @@ export function titleFor(raw: string): string {
   return title.charAt(0).toUpperCase() + title.slice(1)
 }
 
-export function toRecipe(post: RawPost, now: string): Recipe {
-  return {
-    id: post.id,
-    title: titleFor(post.prompt),
-    mode: detectMode(post.prompt),
-    tags: tagsFor(post.prompt),
-    variables: [],
-    blocks: splitBlocks(post.prompt),
-    source: post.source,
-    createdAt: now,
-  }
-}
-
-const fullText = (r: Recipe) => r.blocks.map((b) => b.text ?? '').join(' ')
-
 export interface Selection {
-  added: Recipe[]
+  picked: RawPost[]
   rejected: Record<string, number>
 }
 
-/** Most-reacted posts first; skips unusable, already known, near-duplicate and over-represented authors. */
-export function select(
-  posts: RawPost[],
-  existing: Recipe[],
-  opts: { limit: number; minReactions: number; perAuthor: number; now: string },
-): Selection {
-  const added: Recipe[] = []
+/** Most-reacted posts first; skips unusable, near-duplicate and over-represented authors. */
+export function select(posts: RawPost[], opts: { limit: number; minReactions: number; perAuthor: number }): Selection {
+  const picked: RawPost[] = []
   const rejected: Record<string, number> = {}
   const reject = (why: string) => (rejected[why] = (rejected[why] ?? 0) + 1)
-  const texts = existing.map(fullText)
-  const ids = new Set(existing.map((r) => r.id))
 
   for (const post of [...posts].sort((a, b) => b.source.reactions - a.source.reactions)) {
-    if (added.length >= opts.limit) break
+    if (picked.length >= opts.limit) break
     const why =
       post.source.reactions < opts.minReactions
         ? '熱度不足'
-        : ids.has(post.id)
-          ? '已經收錄'
-          : (rejectReason(post.prompt) ??
-            (texts.some((t) => similarity(t, post.prompt) > 0.6) ? '內容重複' : null) ??
-            (added.filter((r) => r.source.author === post.source.author).length >= opts.perAuthor ? '同作者已達上限' : null))
-    if (why) {
-      reject(why)
-      continue
-    }
-    const recipe = toRecipe(post, opts.now)
-    added.push(recipe)
-    texts.push(fullText(recipe))
-    ids.add(recipe.id)
+        : (rejectReason(post.prompt) ??
+          (picked.some((p) => similarity(p.prompt, post.prompt) > 0.6) ? '內容重複' : null) ??
+          (picked.filter((p) => p.source.author === post.source.author).length >= opts.perAuthor ? '同作者已達上限' : null))
+    if (why) reject(why)
+    else picked.push(post)
   }
-  return { added, rejected }
+  return { picked, rejected }
 }

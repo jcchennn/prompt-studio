@@ -1,4 +1,4 @@
-import type { RawPost } from './recipe.ts'
+import type { RawPost } from './filter.ts'
 
 /** The parts of GET /api/v1/images this crawler reads. */
 export interface CivitaiImage {
