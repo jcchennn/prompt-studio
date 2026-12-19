@@ -2,11 +2,13 @@ import { ArrowLeft, ArrowRight, Check, Lock, Plus, RotateCcw, Save, Trash2, X } 
 import { useRef, useState, type ReactNode } from 'react'
 import { blockApplies, optionsFor, switchMode } from '../core/assemble'
 import { BLOCK_BY_KIND, BLOCK_ORDER, BLOCKS, blockLabel, conflictsIn, contradicted, MODE_RULES, optionLines, toggleOption } from '../core/blocks'
+import { credited } from '../core/credit'
 import { isLockedPick, settle, withDefaults } from '../core/defaults'
 import { libraryKinds, settledIn, stepDone, stepKinds, stepsFor } from '../core/steps'
 import { MODES } from '../core/taxonomy'
 import { missingBlocks, requiredBlocks } from '../core/structure'
 import type { BlockDef, BlockKind, BlockValue, OptionDef, Recipe, TaskMode, VarDef } from '../core/types'
+import { Credit } from './Credit'
 
 interface Props {
   recipe: Recipe
@@ -531,20 +533,23 @@ export function Editor({ recipe, isMine, isDraft, dirty, missing, linkedBlock, o
   return (
     <main className="editor" id="editor">
       <div className="ed-head">
-        {editableTitle ? (
-          <label className="vh" htmlFor="title">配方名稱</label>
-        ) : (
-          <h1>{recipe.title}</h1>
-        )}
-        {editableTitle && (
-          <input
-            id="title"
-            className="title-input"
-            value={recipe.title}
-            placeholder="幫這個配方取個名字"
-            onChange={(e) => onChange({ ...recipe, title: e.target.value })}
-          />
-        )}
+        <div className="ed-title">
+          {editableTitle ? (
+            <>
+              <label className="vh" htmlFor="title">配方名稱</label>
+              <input
+                id="title"
+                className="title-input"
+                value={recipe.title}
+                placeholder="幫這個配方取個名字"
+                onChange={(e) => onChange({ ...recipe, title: e.target.value })}
+              />
+            </>
+          ) : (
+            <h1>{recipe.title}</h1>
+          )}
+          {credited(recipe.source) && <Credit source={recipe.source} />}
+        </div>
         <div className="ed-actions">
           {dirty && !isMine && (
             <button className="btn ghost" onClick={onReset}>

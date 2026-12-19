@@ -1,19 +1,8 @@
-import { Check, ChevronDown, ChevronUp, Copy, ExternalLink } from 'lucide-react'
+import { Check, ChevronDown, ChevronUp, Copy } from 'lucide-react'
 import { Fragment, useState, type ReactNode } from 'react'
 import { hasCJK, type Assembled } from '../core/assemble'
 import { canTranslate } from '../translate'
 import type { OutputFormat, Recipe, VarDef } from '../core/types'
-
-const PLATFORM: Record<Recipe['source']['platform'], string> = {
-  builtin: '內建配方',
-  import: '自己匯入',
-  threads: 'Threads',
-  instagram: 'Instagram',
-  civitai: 'Civitai',
-  reddit: 'Reddit',
-  x: 'X',
-  self: '自己建立',
-}
 
 const FORMATS: { id: OutputFormat; label: string }[] = [
   { id: 'paragraph', label: '段落' },
@@ -154,19 +143,8 @@ export function WallLabel(p: Props) {
             <p className="lang-note warn">Midjourney 看不太懂中文，這個瀏覽器又不能自動翻譯：請把中文改寫成英文，或改用 Chrome 複製。</p>
           ))}
 
+        {/* The source is credited under the recipe's name in the editor, where it is seen first. */}
         <footer className="credit">
-          <span>
-            {src.adapted ? '改編自' : 'Source'} —{' '}
-            {src.url ? (
-              <a href={src.url} target="_blank" rel="noreferrer">
-                {PLATFORM[src.platform]}
-                {src.author ? ` · ${src.author}` : ''}
-                <ExternalLink size={12} />
-              </a>
-            ) : (
-              PLATFORM[src.platform]
-            )}
-          </span>
           <span className="count">{assembled.text.length.toLocaleString()} 字元</span>
         </footer>
       </article>
