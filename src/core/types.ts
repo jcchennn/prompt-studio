@@ -3,10 +3,11 @@ export type TaskMode = 'generate' | 'transform' | 'grade'
 
 /** What memory the image keeps. Labels live in core/taxonomy.ts. */
 /**
- * Occasion ids are persisted. Only travel (風景), people (肖像) and general (通用) are offered;
- * pet, everyday and milestone are kept so recipes saved with them still load (see OCCASION_OF).
+ * Occasion ids are persisted. Only travel (風景), people (肖像) and object (物品) are offered. general (通用, any
+ * photo) is retired: a recipe that suits any photo carries all three. general, pet, everyday and milestone are kept so
+ * recipes saved with them still load (see OCCASION_OF).
  */
-export type Occasion = 'travel' | 'people' | 'general' | 'pet' | 'everyday' | 'milestone'
+export type Occasion = 'travel' | 'people' | 'object' | 'general' | 'pet' | 'everyday' | 'milestone'
 
 /** Style family, for filtering the gallery. */
 export type Look = 'illustration' | 'print' | 'photo' | 'craft'

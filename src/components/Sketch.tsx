@@ -639,7 +639,7 @@ function mountains(s: SketchSpec): Shape[] {
   return out
 }
 
-/** 通用, an everyday desk: a window and its plant, someone at a laptop, a mug, a sleeping cat. */
+/** 物品, an everyday desk: a window and its plant, someone at a laptop, a mug, a sleeping cat. */
 function desk(s: SketchSpec): Shape[] {
   const out: Shape[] = [S(rr(8, 12, 24, 27, 1), 3, 0.9), S(rect(19.4, 12, 1.2, 27), 'paper'), S(rect(8, 25.4, 24, 1.2), 'paper'), S(rr(6, 39, 28, 1.8, 0.6), 'light')]
   out.push(...plant(25, 39, 10, 4, 2), S(rect(0, 79.6, 100, 0.8), 'ground'))
@@ -660,7 +660,7 @@ function desk(s: SketchSpec): Shape[] {
   return out
 }
 
-/** 通用, a celebration: bunting, balloons, a cake on a table, and the party in hats. */
+/** 物品 as a poster (and the retired 紀念日), a celebration: bunting, balloons, a cake on a table, and the party in hats. */
 function party(s: SketchSpec): Shape[] {
   const out: Shape[] = []
   const wire = sag([4, 9], [96, 9], 6, 24)

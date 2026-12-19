@@ -12,7 +12,7 @@ import { assemble, hasCJK, missingVars } from './core/assemble'
 import { newDraft } from './core/defaults'
 import { BLOCK_BY_KIND } from './core/blocks'
 import { resultCropped, sceneOf, sketchSpec } from './core/sketch'
-import { inOccasion, isOccasion, OCCASION_OF, OCCASIONS, type ShownOccasion } from './core/taxonomy'
+import { inOccasion, isOccasion, OCCASION_OF, occasionsOf, OCCASIONS, type ShownOccasion } from './core/taxonomy'
 import type { OutputFormat, Recipe } from './core/types'
 import { ALL_RECIPES } from './data/recipes'
 import { copyText, useStored } from './store'
@@ -31,8 +31,8 @@ type View =
 function parseHash(hash: string): View {
   const key = hash.replace(/^#\/?/, '')
   if (key === 'all') return { name: 'gallery', occasion: 'all' }
-  // A link to a retired occasion (#/pet, #/everyday, #/milestone) opens the one it folded into.
-  if (isOccasion(key)) return { name: 'gallery', occasion: OCCASION_OF[key] }
+  // A link to a retired occasion (#/pet, #/everyday, #/milestone) opens the one it folded into; #/general, every recipe.
+  if (isOccasion(key)) return { name: 'gallery', occasion: OCCASION_OF[key] === 'any' ? 'all' : (OCCASION_OF[key] as ShownOccasion) }
   if (key === 'favorites' || key === 'mine' || key === 'import' || key === 'edit') return { name: key }
   return { name: 'start' }
 }
@@ -71,7 +71,7 @@ function searchable(r: Recipe) {
     const def = b.kind === 'custom' ? undefined : BLOCK_BY_KIND[b.kind]
     return [b.text ?? '', ...b.options.map((id) => def?.options.find((o) => o.id === id)?.label ?? '')]
   })
-  const occasions = (r.occasions ?? []).map((id) => OCCASIONS.find((o) => o.id === OCCASION_OF[id])?.label)
+  const occasions = occasionsOf(r).map((id) => OCCASIONS.find((o) => o.id === id)?.label)
   return [r.title, r.summary, r.source.author, ...r.tags, ...occasions, ...parts].join(' ').toLowerCase()
 }
 

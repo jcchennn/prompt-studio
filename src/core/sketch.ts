@@ -295,8 +295,8 @@ function textKind(recipe: Recipe): SketchText | undefined {
 }
 
 /** The offered occasion whose scene a plate draws: the editor's scene switch marks it. */
-export function sceneOf(spec: Pick<SketchSpec, 'motif'>): 'travel' | 'people' | 'general' {
-  return spec.motif === 'street' || spec.motif === 'landscape' ? 'travel' : spec.motif === 'people' || spec.motif === 'pet' ? 'people' : 'general'
+export function sceneOf(spec: Pick<SketchSpec, 'motif'>): 'travel' | 'people' | 'object' {
+  return spec.motif === 'street' || spec.motif === 'landscape' ? 'travel' : spec.motif === 'people' || spec.motif === 'pet' ? 'people' : 'object'
 }
 
 /** Whether a plate shows a result other than as it was made: another shape, or sharing the canvas with the photo. */
@@ -369,13 +369,13 @@ export function sketchSpec(recipe: Recipe, occasion?: Occasion): SketchSpec {
         : 'scene'
 
   // Retired occasions (pet, milestone, everyday) keep their own scenes for recipes saved with them.
-  const occ = occasion ?? recipe.occasions?.[0] ?? (subject.includes('real-landmarks') ? 'travel' : 'general')
+  const occ = occasion ?? recipe.occasions?.[0] ?? (subject.includes('real-landmarks') ? 'travel' : 'object')
   const motif: Motif =
     occ === 'travel'
       ? technique === 'carved' ? 'landscape' : 'street'
       : occ === 'people' ? 'people'
         : occ === 'pet' ? 'pet'
-          : occ === 'milestone' || (occ === 'general' && framing === 'poster') ? 'cake'
+          : occ === 'milestone' || ((occ === 'object' || occ === 'general') && framing === 'poster') ? 'cake'
             : 'still'
 
   return {

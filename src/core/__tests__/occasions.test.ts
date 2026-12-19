@@ -1,34 +1,43 @@
 import { describe, expect, it } from 'vitest'
 import { RECIPES as BUILTIN } from './fixtures'
 import { landmarkOf, sketchSpec } from '../sketch'
-import { inOccasion, OCCASION_OF, OCCASIONS } from '../taxonomy'
+import { BUILTIN as LIBRARY } from '../../data/recipes'
+import { inOccasion, OCCASION_OF, occasionsOf, OCCASIONS } from '../taxonomy'
 import type { Recipe } from '../types'
 
 const saved = (occasions: Recipe['occasions']): Recipe => ({ ...BUILTIN[0], id: 'mine-x', occasions })
 
 describe('occasions', () => {
-  it('offers 風景, 肖像 and 通用', () => {
-    expect(OCCASIONS.map((o) => o.label)).toEqual(['風景', '肖像', '通用'])
+  it('offers 風景, 肖像 and 物品', () => {
+    expect(OCCASIONS.map((o) => o.label)).toEqual(['風景', '肖像', '物品'])
   })
 
-  it('folds retired ids into an offered occasion', () => {
+  it('folds retired ids into an offered occasion, and lists 通用 under every one', () => {
     const offered = OCCASIONS.map((o) => o.id) as string[]
-    for (const to of Object.values(OCCASION_OF)) expect(offered).toContain(to)
+    for (const to of Object.values(OCCASION_OF)) expect([...offered, 'any']).toContain(to)
     expect(inOccasion(saved(['pet']), 'people')).toBe(true)
     expect(inOccasion(saved(['milestone']), 'people')).toBe(true)
-    expect(inOccasion(saved(['everyday']), 'general')).toBe(true)
+    expect(inOccasion(saved(['everyday']), 'object')).toBe(true)
     expect(inOccasion(saved(['everyday']), 'people')).toBe(false)
-    expect(inOccasion(saved(undefined), 'general')).toBe(false)
+    expect(occasionsOf(saved(['general']))).toEqual(['travel', 'people', 'object'])
+    expect(occasionsOf(saved(undefined))).toEqual([])
+  })
+
+  it('tags a built-in recipe that suits any photo with every occasion, never with the retired 通用', () => {
+    for (const r of LIBRARY) expect(r.occasions, r.id).not.toContain('general')
+    expect(LIBRARY.find((r) => r.id === 'watercolor-tiles')?.occasions).toEqual(expect.arrayContaining(['travel', 'people', 'object']))
   })
 
   it('lists every offered occasion with at least two built-in recipes', () => {
     for (const o of OCCASIONS) expect(BUILTIN.filter((r) => inOccasion(r, o.id)).length).toBeGreaterThanOrEqual(2)
   })
 
-  it('draws a poster under 通用 as an event, other recipes as a still life', () => {
+  it('draws a poster under 物品 as an event, other recipes as a still life', () => {
     const get = (id: string) => BUILTIN.find((r) => r.id === id)!
+    expect(sketchSpec(get('riso-poster'), 'object').motif).toBe('cake')
+    expect(sketchSpec(get('folk-doodle'), 'object').motif).toBe('still')
+    // A recipe saved with 通用 keeps drawing as before.
     expect(sketchSpec(get('riso-poster'), 'general').motif).toBe('cake')
-    expect(sketchSpec(get('folk-doodle'), 'general').motif).toBe('still')
   })
 })
 

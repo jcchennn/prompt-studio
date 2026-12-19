@@ -15,7 +15,8 @@ export const BUILTIN: Recipe[] = [
     title: '北歐風塗鴉插畫',
     summary: '把整張照片變成可愛、手作感的扁平插畫，加上小塗鴉',
     mode: 'transform',
-    occasions: ['people', 'general'],
+    // A whole-photo restyle suits any photo.
+    occasions: ['people', 'travel', 'object'],
     look: 'illustration',
     tags: ['插畫', '可愛', '扁平', '塗鴉'],
     variables: [],
@@ -41,7 +42,8 @@ export const BUILTIN: Recipe[] = [
     title: '水彩方格拼貼',
     summary: '上半留原照，下半用上百片水彩紙方格重組同一個畫面，邊緣慢慢散開',
     mode: 'transform',
-    occasions: ['general'],
+    // Suits any photo; its result is a landscape, so its sketch is one too.
+    occasions: ['travel', 'people', 'object'],
     look: 'illustration',
     tags: ['拼貼', '水彩', '方格', '原照並排'],
     // The two colors the original prompt names, offered as pickers: the paper and the handwriting.
