@@ -123,7 +123,7 @@ export const BLOCKS: BlockDef[] = [
       { id: 'film-35mm', label: '底片攝影', text: 'Shot on 35mm film with natural grain, soft highlight roll-off and slight halation.', group: 'main-style', hideIn: ['transform'] },
       { id: 'compact-flash', label: '閃光燈', text: 'Natural, subtle on-camera flash look, as if shot on a compact camera: an evenly lit subject with true-to-camera texture.', group: 'main-style', hideIn: ['generate', 'transform'] },
       { id: 'editorial-photo', label: '雜誌攝影', text: 'High-end editorial photography with subtle premium color grading.', group: 'main-style', hideIn: ['generate', 'transform'] },
-      { id: 'tilt-shift', label: '移軸微縮', text: 'Tilt-shift miniature effect with a narrow band of focus.', group: 'main-style', modes: ['generate', 'transform'], hideIn: ['generate'] },
+      { id: 'tilt-shift', label: '微縮模型', text: 'Tilt-shift miniature effect with a narrow band of focus.', group: 'main-style', modes: ['generate', 'transform'], hideIn: ['generate'] },
       { id: 'watercolor-botanical', label: '圖鑑水彩', text: 'Botanical field-guide watercolor with precise outlines and soft washes.', group: 'main-style', modes: ['generate', 'transform'], hideIn: ['generate', 'transform'] },
       { id: 'pixel', label: '像素', text: 'Clean pixel art with a limited palette and crisp edges.', group: 'main-style', modes: ['generate', 'transform'], hideIn: ['generate', 'transform'] },
       // 畫材: how a hand-drawn style is made. Pairs with any drawn main style, not with photos, pixels, clay or prints.

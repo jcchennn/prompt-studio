@@ -354,7 +354,7 @@ A small SVG illustration of the recipe, drawn by rules from its blocks: one stan
 - **Color:** clothes and objects take the recipe's palette; skin, hair, trousers and furniture use fixed neutrals so the palette reads in what matters.
 - **Hands, one per main style:**
 
-  The main-style line shows six common styles per mode: 從零生圖 手繪筆觸, 童書插畫, 日系插畫, 裝飾插畫, 剪紙拼貼, 底片攝影; 轉換照片 the same with 黏土動畫 for 底片攝影. The rest (孔版印刷, 浮世繪, 方格拼貼, 黏土動畫 or 移軸微縮) fold behind a dashed 展開 N 個 chip at the end of the line, which turns into 收合; a folded style that is picked stays shown. 照片調色 offers only 底片攝影, 閃光燈, 雜誌攝影, unfolded. 復古繪本, 紙本封面, 圖鑑水彩 and 像素 are no longer offered; like every style no longer offered, they still draw in recipes saved with them.
+  The main-style line shows six common styles per mode: 從零生圖 手繪筆觸, 童書插畫, 日系插畫, 裝飾插畫, 剪紙拼貼, 底片攝影; 轉換照片 the same with 黏土動畫 for 底片攝影. The rest (孔版印刷, 浮世繪, 方格拼貼, 黏土動畫 or 微縮模型) fold behind a dashed 展開 N 個 chip at the end of the line, which turns into 收合; a folded style that is picked stays shown. 照片調色 offers only 底片攝影, 閃光燈, 雜誌攝影, unfolded. 復古繪本, 紙本封面, 圖鑑水彩 and 像素 are no longer offered; like every style no longer offered, they still draw in recipes saved with them.
 
 | Main style | Hand |
 |---|---|
@@ -373,7 +373,7 @@ A small SVG illustration of the recipe, drawn by rules from its blocks: one stan
 | 底片攝影 | a soft photograph, warm and faded, with grain, vignette and a light leak |
 | 閃光燈 | a sharper subject, a hard shadow behind it and a background that falls into dark |
 | 雜誌攝影 | a soft photograph on a clean seamless backdrop with a cool grade |
-| 移軸微縮 | a saturated photograph blurred in bands above and below |
+| 微縮模型 | a saturated photograph blurred in bands above and below |
 | 手繪筆觸 | flat color laid a little off a sketchy pencil line gone over twice |
 
   A photo with no main style (a grading recipe, the photo half of a split) is a plain soft snapshot; an empty draft is traced in dashed ink on white. The 可多選 touches stack on any hand: 炭筆線條 draws a rough charcoal line, 壓克力色塊 makes fills opaque with irregular edges, 手作感 adds wobble, 小塗鴉 scatters little stars, squiggles, hearts, sparkles and dots in the margins (never counted when a plate is fitted to its scene). 邊緣消散 is drawn only by 方格拼貼.
