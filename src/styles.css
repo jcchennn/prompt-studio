@@ -245,12 +245,6 @@ a { color: var(--accent); text-underline-offset: 3px; text-decoration-thickness:
 .row.locked .rules svg { flex: none; color: var(--mute); transform: translateY(1px); }
 .swap-note { margin-top: 6px; font-size: var(--fs-sm); color: var(--ink-2); }
 .mode-switch { margin-bottom: var(--s4); }
-.mode-switch .swap-note { margin-top: var(--s2); }
-.swap-note .undo {
-  margin-left: var(--s2); padding: 0; background: none; border: 0; font-size: inherit; color: var(--ink);
-  text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px;
-}
-.swap-note .undo:hover { text-decoration-color: currentColor; }
 
 /* ---------- editor ---------- */
 .editor { padding: var(--s5) var(--s7); overflow-y: auto; min-height: 0; }
@@ -410,6 +404,13 @@ a { color: var(--accent); text-underline-offset: 3px; text-decoration-thickness:
   transition: opacity 200ms var(--ease), transform 200ms var(--ease); z-index: 50;
 }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
+.toast.has-action { display: flex; align-items: baseline; gap: var(--s4); pointer-events: auto; }
+.toast { width: max-content; max-width: calc(100vw - 2 * var(--s4)); }
+.toast-action {
+  flex: none; padding: 0; background: none; border: 0; font: inherit; font-weight: 600; color: inherit;
+  text-decoration: underline; text-decoration-color: currentColor; text-underline-offset: 3px;
+}
+.toast-action:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
 
 /* ---------- appearance menu ---------- */
 .appearance-btn { flex: none; background: none; border: 0; padding: 6px; margin-right: -6px; color: var(--bar-mute); display: inline-flex; border-radius: var(--r-box); }
@@ -502,6 +503,8 @@ a { color: var(--accent); text-underline-offset: 3px; text-decoration-thickness:
   .copy { padding: 11px 18px; min-width: 128px; }
   .status { padding: 0 var(--s4) 4px; }
   .sheet-toggle { position: absolute; top: 6px; right: var(--s3); background: none; border: 0; padding: 6px; color: var(--mute); display: inline-flex; }
+  /* The prompt sheet holds the bottom, so toasts drop in under the top bar instead. */
+  .toast { top: calc(var(--topbar) + var(--s3)); bottom: auto; transform: translate(-50%, -12px); }
 }
 
 @media (prefers-reduced-motion: reduce) {

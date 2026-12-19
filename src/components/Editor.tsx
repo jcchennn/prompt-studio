@@ -1,5 +1,5 @@
 import { ArrowLeft, ArrowRight, Check, Lock, Plus, RotateCcw, Save, Trash2, X } from 'lucide-react'
-import { useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { blockApplies, optionsFor } from '../core/assemble'
 import { BLOCK_BY_KIND, BLOCK_ORDER, BLOCKS, blockLabel, conflictsIn, contradicted, GROUP_LABEL, MODE_RULES, optionLines, toggleOption, waiting, type OptionLine } from '../core/blocks'
 import { credited } from '../core/credit'
@@ -28,6 +28,14 @@ interface Props {
   onView: (v: EditorView) => void
   /** The last step's button: unfold the prompt beside the plate. */
   onFinish: () => void
+  /** Show a toast that closes by itself; an empty message takes it down. */
+  onToast: (text: string, action?: ToastAction) => void
+}
+
+/** A toast's one button, like 復原. */
+export interface ToastAction {
+  label: string
+  run: () => void
 }
 
 export type EditorView = 'steps' | 'all'
@@ -105,7 +113,7 @@ function SubjectFields({ topic, place, focus, onFocused, onChange }: { topic?: s
   )
 }
 
-export function Editor({ recipe, isMine, isDraft, dirty, missing, linkedBlock, onHoverBlock, onChange, onReset, onSaveCopy, onDelete, view, onView, onFinish }: Props) {
+export function Editor({ recipe, isMine, isDraft, dirty, missing, linkedBlock, onHoverBlock, onChange, onReset, onSaveCopy, onDelete, view, onView, onFinish, onToast }: Props) {
   const [openText, setOpenText] = useState<Set<number>>(new Set())
   // Folding lines the user opened with 展開, by block kind and line label.
   const [unfolded, setUnfolded] = useState<Set<string>>(new Set())
@@ -178,17 +186,38 @@ export function Editor({ recipe, isMine, isDraft, dirty, missing, linkedBlock, o
     onChange({ ...recipe, variables }, changed >= 0 ? changed : undefined)
   }
 
-  /** The recipe as it was before a mode switch reset it, and what the switch made: 復原 shows while nothing else has changed. */
-  const [beforeSwitch, setBeforeSwitch] = useState<{ before: Recipe; after: Recipe } | null>(null)
+  /** The recipe as it was before a mode switch reset it, and what the switch made: 復原 works while nothing else has changed. */
+  const switched = useRef<{ before: Recipe; after: Recipe } | null>(null)
   const setMode = (mode: TaskMode) => {
     if (mode === recipe.mode || library) return
     setNotice(null)
     // Every setting after the mode starts over; the user's own recipe saves on change, so the switch can be undone.
     const after = restartIn(recipe, mode)
-    setBeforeSwitch({ before: recipe, after })
+    const shift = { before: recipe, after }
+    switched.current = shift
     onChange(after)
+    onToast(`已換成「${MODES.find((m) => m.id === mode)?.label}」，後面的設定都重設了。`, {
+      label: '復原',
+      run: () => {
+        if (switched.current !== shift) return
+        switched.current = null
+        onChange(shift.before)
+      },
+    })
   }
-  const undoSwitch = beforeSwitch?.after === recipe ? beforeSwitch.before : undefined
+  // The next change, another recipe or leaving the editor takes the toast and its 復原 away.
+  useEffect(() => {
+    if (switched.current && switched.current.after !== recipe) {
+      switched.current = null
+      onToast('')
+    }
+  }, [recipe, onToast])
+  useEffect(
+    () => () => {
+      if (switched.current) onToast('')
+    },
+    [onToast],
+  )
 
   const present = new Set(recipe.blocks.map((b) => b.kind))
   // A library recipe in 從零生圖 or 轉換照片 opens to its canvas and layout only; the rest is settled.
@@ -469,14 +498,6 @@ export function Editor({ recipe, isMine, isDraft, dirty, missing, linkedBlock, o
           </button>
         ))}
       </div>
-      {undoSwitch && (
-        <p className="swap-note" role="status">
-          已換成「{MODES.find((m) => m.id === recipe.mode)?.label}」，後面的設定都重設了。
-          <button className="undo" onClick={() => onChange(undoSwitch)}>
-            復原
-          </button>
-        </p>
-      )}
     </div>
   )
 
