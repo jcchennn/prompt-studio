@@ -354,14 +354,14 @@ A small SVG illustration of the recipe, drawn by rules from its blocks: one stan
 - **Color:** clothes and objects take the recipe's palette; skin, hair, trousers and furniture use fixed neutrals so the palette reads in what matters.
 - **Hands, one per main style:**
 
-  The main-style line shows six common styles per mode: 從零生圖 手繪筆觸, 童書插畫, 日系插畫, 民俗扁平, 剪紙拼貼, 底片攝影; 轉換照片 the same with 黏土動畫 for 底片攝影. The rest (孔版印刷, 浮世繪, 方格拼貼, 黏土動畫 or 移軸微縮) fold behind a dashed 展開 N 個 chip at the end of the line, which turns into 收合; a folded style that is picked stays shown. 照片調色 offers only 底片攝影, 閃光燈, 雜誌攝影, unfolded. 復古繪本, 紙本封面, 圖鑑水彩 and 像素 are no longer offered; like every style no longer offered, they still draw in recipes saved with them.
+  The main-style line shows six common styles per mode: 從零生圖 手繪筆觸, 童書插畫, 日系插畫, 裝飾插畫, 剪紙拼貼, 底片攝影; 轉換照片 the same with 黏土動畫 for 底片攝影. The rest (孔版印刷, 浮世繪, 方格拼貼, 黏土動畫 or 移軸微縮) fold behind a dashed 展開 N 個 chip at the end of the line, which turns into 收合; a folded style that is picked stays shown. 照片調色 offers only 底片攝影, 閃光燈, 雜誌攝影, unfolded. 復古繪本, 紙本封面, 圖鑑水彩 and 像素 are no longer offered; like every style no longer offered, they still draw in recipes saved with them.
 
 | Main style | Hand |
 |---|---|
 | 童書插畫 | full, cheerful color inside a thick, rounded, wobbly ink line; cute figures |
 | 剪紙拼貼 | solid pieces of colored paper with no line, each casting a soft shadow on the one below, a pale cut edge, rough paper |
 | 日系插畫 | quiet, low-saturation flat color under a fine, even warm-gray line |
-| 民俗扁平 | flat fills, no line |
+| 裝飾插畫 | flat fills, no line |
 | 復古繪本 (no longer offered) | wobbly ink outline over fills set slightly off it |
 | 紙本封面 | broken, doubled pencil line over faint color, rough paper |
 | 孔版印刷 | two or three spot inks at tints, the second ink off register, heavy grain |
