@@ -35,10 +35,10 @@ function tileSpec(r: Recipe, o: ShownOccasion): SketchSpec {
   return { ...spec, text: spec.text && { ...spec.text, value: '' } }
 }
 
-/** With no recipe for an occasion yet, its tile draws a new recipe's plate in that scene, on the tile's 4:5. */
+/** With no recipe for an occasion yet, its tile draws a new recipe's plate in that scene, square like the tile it fills. */
 function standIn(o: ShownOccasion): Recipe {
   const draft = newDraft([o], 'generate')
-  const blocks = draft.blocks.map((b) => (b.kind === 'format' ? { ...b, options: ['orient-portrait', 'r-4-5'] } : b))
+  const blocks = draft.blocks.map((b) => (b.kind === 'format' ? { ...b, options: ['r-1-1'] } : b))
   return { ...draft, id: `tile-${o}`, blocks }
 }
 
@@ -57,8 +57,9 @@ export function Entry({ recipes, onPick, onNew }: { recipes: Recipe[]; onPick: (
           return (
             <li key={o.id}>
               <button className="occasion" onClick={() => onPick(o.id)}>
-                <span className="frame">
-                  {rep.result ? <Result result={rep.result} label={`「${rep.title}」的 AI 成果`} /> : <Sketch spec={tileSpec(rep, o.id)} />}
+                {/* A tile stands for an occasion, not a layout, so its picture fills the frame whatever the recipe's canvas. */}
+                <span className="frame filled">
+                  {rep.result ? <Result result={rep.result} label={`「${rep.title}」的 AI 成果`} /> : <Sketch spec={tileSpec(rep, o.id)} fill />}
                 </span>
                 <span className="occasion-name">{o.label}</span>
                 <span className="occasion-hint">
@@ -72,7 +73,7 @@ export function Entry({ recipes, onPick, onNew }: { recipes: Recipe[]; onPick: (
         })}
         <li>
           <button className="occasion new" onClick={onNew}>
-            <span className="frame">
+            <span className="frame filled">
               <span className="new-plate">
                 <Plus size={36} strokeWidth={1.25} />
               </span>

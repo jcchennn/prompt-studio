@@ -1,12 +1,33 @@
 import type { CSSProperties } from 'react'
+import { plateParts, type SketchSpec } from '../core/sketch'
 import type { RecipeResult } from '../core/types'
+import { Sketch } from './Sketch'
 
-/** A real AI result made with a recipe's prompt, hung like a plate and tagged, so it is never taken for a sketch. */
-export function Result({ result, label }: { result: RecipeResult; label: string }) {
+/**
+ * A real AI result made with a recipe's prompt, tagged so it is never taken for a sketch.
+ * With `spec` it is cropped to the recipe's canvas, and with 原照並排 the original-photo part stays a drawn
+ * stand-in, tagged as one. Without, it fills whatever holds it (an entry tile, which stands for an occasion, not a layout).
+ */
+export function Result({ result, spec, label }: { result: RecipeResult; spec?: SketchSpec; label: string }) {
+  if (!spec)
+    return (
+      <span className="result fill">
+        <img src={result.src} width={result.width} height={result.height} alt={label} loading="lazy" decoding="async" />
+        <span className="result-tag">AI 成果</span>
+      </span>
+    )
+  const tagAt = (p: { x: number; y: number; h: number }): CSSProperties => ({
+    left: `calc(${(p.x / spec.w) * 100}% + 6px)`,
+    bottom: `calc(${100 - ((p.y + p.h) / spec.h) * 100}% + 6px)`,
+  })
   return (
-    <span className="result" style={{ '--rw': result.width, '--rh': result.height } as CSSProperties}>
-      <img src={result.src} width={result.width} height={result.height} alt={label} loading="lazy" decoding="async" />
-      <span className="result-tag">AI 成果</span>
+    <span className="result" style={{ '--rw': spec.w, '--rh': spec.h } as CSSProperties}>
+      <Sketch spec={spec} art={result.src} label={label} />
+      {plateParts(spec).map((p) => (
+        <span key={p.kind} className={`result-tag${p.kind === 'photo' ? ' drawn' : ''}`} style={tagAt(p)}>
+          {p.kind === 'photo' ? '原照・示意' : 'AI 成果'}
+        </span>
+      ))}
     </span>
   )
 }

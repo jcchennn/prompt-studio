@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { RECIPES as BUILTIN } from './fixtures'
-import { sketchSpec } from '../sketch'
+import { plateParts, resultCropped, sketchSpec } from '../sketch'
 import { missingBlocks } from '../structure'
 import type { Recipe } from '../types'
 
@@ -34,6 +34,22 @@ describe('sketchSpec', () => {
     const moved: Recipe = { ...r, blocks: r.blocks.map((b) => (b.kind === 'original' ? { ...b, options: ['orig-right', 'orig-third'] } : b)) }
     expect(sketchSpec(moved).split).toEqual({ dir: 'v', first: 'art', share: 1 / 3 })
     expect(sketchSpec(get('folk-doodle')).split).toBeUndefined()
+  })
+
+  it('lays out the photo and artwork parts, and tells when a result is cropped', () => {
+    expect(plateParts({ w: 100, h: 125 })).toEqual([{ kind: 'art', x: 0, y: 0, w: 100, h: 125 }])
+    expect(plateParts({ w: 90, h: 120, split: { dir: 'v', first: 'art', share: 1 / 3 } })).toEqual([
+      { kind: 'art', x: 0, y: 0, w: 60, h: 120 },
+      { kind: 'photo', x: 60, y: 0, w: 30, h: 120 },
+    ])
+    expect(plateParts({ w: 100, h: 160, split: { dir: 'h', first: 'photo', share: 0.5 } }).map((p) => [p.kind, p.y, p.h])).toEqual([
+      ['photo', 0, 80],
+      ['art', 80, 80],
+    ])
+    const square = { src: '', width: 800, height: 800 }
+    expect(resultCropped(square, { w: 100, h: 100 } as never)).toBe(false)
+    expect(resultCropped(square, { w: 90, h: 160 } as never)).toBe(true)
+    expect(resultCropped(square, { w: 100, h: 100, split: { dir: 'h', first: 'photo', share: 0.5 } } as never)).toBe(true)
   })
 
   it('draws posters, characters and woodblock landscapes', () => {

@@ -11,7 +11,7 @@ import { WallLabel } from './components/WallLabel'
 import { assemble, hasCJK, missingVars } from './core/assemble'
 import { newDraft } from './core/defaults'
 import { BLOCK_BY_KIND } from './core/blocks'
-import { sketchSpec } from './core/sketch'
+import { resultCropped, sketchSpec } from './core/sketch'
 import { inOccasion, isOccasion, OCCASION_OF, OCCASIONS, type ShownOccasion } from './core/taxonomy'
 import type { OutputFormat, Recipe } from './core/types'
 import { ALL_RECIPES } from './data/recipes'
@@ -104,9 +104,11 @@ export default function App() {
   const specKey = useMemo(() => JSON.stringify(spec), [spec])
   // A library recipe with a result shows that image; the user's own recipes and drafts show their sketch.
   const result = !isMine && !isDraft ? working.result : undefined
-  const resultCaption = dirty ? 'AI 成果・用原本的配方生成，你調整過，結果會不同' : 'AI 成果・用這份配方實際生成的圖'
+  const resultCaption =
+    (dirty ? 'AI 成果・用原本的配方生成，你調整過，結果會不同' : 'AI 成果・用這份配方實際生成的圖') +
+    (result && resultCropped(result, spec) ? '；依版面裁切' : '')
   const plate = result ? (
-    <Result result={result} label={`「${working.title}」的 AI 成果`} />
+    <Result key={specKey} result={result} spec={spec} label={`「${working.title}」的 AI 成果`} />
   ) : (
     <Sketch key={specKey} spec={spec} label={`示意圖：${working.title || '未命名配方'}`} />
   )

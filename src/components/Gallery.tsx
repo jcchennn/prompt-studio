@@ -1,6 +1,7 @@
 import { Star } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
 import { canvasLabel } from '../core/blocks'
+import { credited, creditText } from '../core/credit'
 import { sketchSpec } from '../core/sketch'
 import { LOOKS, MODE_LABEL } from '../core/taxonomy'
 import type { Look, Occasion, Recipe, TaskMode } from '../core/types'
@@ -20,10 +21,11 @@ function PlateCard({ recipe, occasion, fav, onOpen, onToggleFav }: { recipe: Rec
     <li className="plate-card">
       <button className="plate-open" onClick={onOpen}>
         <span className="frame">
-          {recipe.result ? <Result result={recipe.result} label={`「${recipe.title}」的 AI 成果`} /> : <Sketch spec={spec} />}
+          {recipe.result ? <Result result={recipe.result} spec={spec} label={`「${recipe.title}」的 AI 成果`} /> : <Sketch spec={spec} />}
         </span>
         <span className="plate-title">{recipe.title || '未命名配方'}</span>
         <span className="plate-meta">{meta}</span>
+        {credited(recipe.source) && <span className="plate-credit">{creditText(recipe.source)}</span>}
         {recipe.summary && <span className="plate-sum">{recipe.summary}</span>}
       </button>
       <button className="star" aria-pressed={fav} aria-label={fav ? `取消收藏「${recipe.title}」` : `收藏「${recipe.title}」`} onClick={onToggleFav}>

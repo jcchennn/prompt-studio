@@ -1,6 +1,6 @@
 import { isHex } from './colorName'
 import { BLOCK_BY_KIND, canvasOf } from './blocks'
-import type { Occasion, Recipe } from './types'
+import type { Occasion, Recipe, RecipeResult } from './types'
 
 /**
  * Turns a recipe into a description of its sketch preview: ratio, layout, palette,
@@ -270,6 +270,30 @@ function textOf(recipe: Recipe): SketchText | undefined {
   if (b.options.includes('editorial-minimal')) return { kind: 'editorial', value: firstVar }
   if (written.trim()) return { kind: 'editorial', value: quoted || firstVar }
   return undefined
+}
+
+/** Whether a plate shows a result other than as it was made: another shape, or sharing the canvas with the photo. */
+export function resultCropped(result: RecipeResult, spec: SketchSpec) {
+  return !!spec.split || Math.abs(result.width / result.height - spec.w / spec.h) > 0.01
+}
+
+export interface PlatePart {
+  kind: 'photo' | 'art'
+  x: number
+  y: number
+  w: number
+  h: number
+}
+
+/** Where the original photo and the artwork sit on the plate, in plate units; one art part when the plate is not split. */
+export function plateParts({ w, h, split }: Pick<SketchSpec, 'w' | 'h' | 'split'>): PlatePart[] {
+  if (!split) return [{ kind: 'art', x: 0, y: 0, w, h }]
+  const along = split.dir === 'h' ? h : w
+  const firstSize = split.first === 'photo' ? along * split.share : along - along * split.share
+  const second = split.first === 'photo' ? 'art' : 'photo'
+  return split.dir === 'h'
+    ? [{ kind: split.first, x: 0, y: 0, w, h: firstSize }, { kind: second, x: 0, y: firstSize, w, h: h - firstSize }]
+    : [{ kind: split.first, x: 0, y: 0, w: firstSize, h }, { kind: second, x: firstSize, y: 0, w: w - firstSize, h }]
 }
 
 function splitOf(original: string[], format: string[]): Split | undefined {

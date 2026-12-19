@@ -1,5 +1,5 @@
 import { useId, useMemo, type ReactElement } from 'react'
-import type { Cast, Framing, Landmark, Look, Medium, Motif, Palette, SketchSpec, SketchText } from '../core/sketch'
+import { plateParts, type Cast, type Framing, type Landmark, type Look, type Medium, type Motif, type Palette, type SketchSpec, type SketchText } from '../core/sketch'
 
 /*
  * Draws a SketchSpec as an SVG plate in a flat-vignette manner: a small scene of rounded, outline-free
@@ -1295,45 +1295,47 @@ function Lettering({ text, spec }: { text: SketchText; spec: SketchSpec }) {
 /** Grain left on top, per style; film looks get at least 0.2. */
 const GRAIN: Record<Look, number> = { riso: 0.32, film: 0.3, snapshot: 0.2, cover: 0.2, tilt: 0.15, ukiyoe: 0.16, botanical: 0.14, picturebook: 0.12, flash: 0.12, clay: 0.08, editorial: 0.06, folk: 0.05, hand: 0.12, kids: 0.06, cutout: 0.14, japanese: 0.06, pixel: 0, blank: 0 }
 
-export function Sketch({ spec, label }: { spec: SketchSpec; label?: string }) {
+/**
+ * @param art a real result made with the recipe's prompt: drawn in place of the artwork, cropped to the
+ * recipe's canvas, while an original-photo part stays a drawn stand-in. Overlays that would fake the
+ * result (lettering, tilt-shift, vignette, grain) are left off it.
+ */
+export function Sketch({ spec, label, art, fill }: { spec: SketchSpec; label?: string; art?: string; fill?: boolean }) {
   const raw = useId()
   const uid = `sk${raw.replace(/[^a-zA-Z0-9]/g, '')}`
   const { w, h, split } = spec
   const body = useMemo(() => {
-    if (!split) return <Region spec={spec} look={spec.look} framing={spec.framing} w={w} h={h} uid={uid} />
+    if (!split && !art) return <Region spec={spec} look={spec.look} framing={spec.framing} w={w} h={h} uid={uid} />
     // Photo part and artwork part, each drawn in its own viewport.
-    const along = split.dir === 'h' ? h : w
-    const photo = along * split.share
-    const firstSize = split.first === 'photo' ? photo : along - photo
-    const parts = [
-      { kind: split.first, at: 0, size: firstSize },
-      { kind: split.first === 'photo' ? 'art' : 'photo', at: firstSize, size: along - firstSize },
-    ]
+    const parts = plateParts(spec)
     return (
       <>
-        {parts.map((p) => {
-          const pw = split.dir === 'h' ? w : p.size
-          const ph = split.dir === 'h' ? p.size : h
-          return (
-            <svg key={p.kind} x={split.dir === 'v' ? p.at : 0} y={split.dir === 'h' ? p.at : 0} width={pw} height={ph} viewBox={`0 0 ${pw} ${ph}`}>
-              <Region spec={spec} look={p.kind === 'photo' ? 'snapshot' : spec.look} framing={p.kind === 'photo' ? 'scene' : spec.framing} w={pw} h={ph} uid={uid} />
-            </svg>
-          )
-        })}
-        {split.dir === 'h' ? (
-          <line x1={0} x2={w} y1={firstSize} y2={firstSize} stroke={spec.palette.ink} strokeWidth={0.3} opacity={0.4} />
-        ) : (
-          <line y1={0} y2={h} x1={firstSize} x2={firstSize} stroke={spec.palette.ink} strokeWidth={0.3} opacity={0.4} />
-        )}
+        {parts.map((p) => (
+          <svg key={p.kind} x={p.x} y={p.y} width={p.w} height={p.h} viewBox={`0 0 ${p.w} ${p.h}`}>
+            {p.kind === 'art' && art ? (
+              <image href={art} width={p.w} height={p.h} preserveAspectRatio="xMidYMid slice" />
+            ) : (
+              <Region spec={spec} look={p.kind === 'photo' ? 'snapshot' : spec.look} framing={p.kind === 'photo' ? 'scene' : spec.framing} w={p.w} h={p.h} uid={uid} />
+            )}
+          </svg>
+        ))}
+        {parts.length > 1 &&
+          (split?.dir === 'h' ? (
+            <line x1={0} x2={w} y1={parts[1].y} y2={parts[1].y} stroke={spec.palette.ink} strokeWidth={0.3} opacity={0.4} />
+          ) : (
+            <line y1={0} y2={h} x1={parts[1].x} x2={parts[1].x} stroke={spec.palette.ink} strokeWidth={0.3} opacity={0.4} />
+          ))}
       </>
     )
-  }, [spec, split, uid, w, h])
+  }, [spec, split, uid, w, h, art])
   const grain = spec.look === 'blank' || spec.look === 'pixel' ? 0 : Math.max(spec.grain ? 0.2 : 0, GRAIN[spec.look])
 
   return (
     <svg
       className="sketch"
       viewBox={`0 0 ${w} ${h}`}
+      // Filling a frame of another shape crops the plate around its center.
+      preserveAspectRatio={fill ? 'xMidYMid slice' : undefined}
       role={label ? 'img' : undefined}
       aria-label={label}
       aria-hidden={label ? undefined : true}
@@ -1366,14 +1368,14 @@ export function Sketch({ spec, label }: { spec: SketchSpec; label?: string }) {
       </defs>
       <g clipPath={`url(#${uid}-clip)`}>
         {body}
-        {spec.tiltShift && (
+        {spec.tiltShift && !art && (
           <g mask={`url(#${uid}-bands)`} filter={`url(#${uid}-tilt)`}>
             {body}
           </g>
         )}
-        {spec.text && <Lettering text={spec.text} spec={spec} />}
-        {spec.vignette && <rect width={w} height={h} fill={`url(#${uid}-vig)`} />}
-        {grain > 0 && <rect width={w} height={h} filter={`url(#${uid}-grain)`} opacity={grain} style={{ mixBlendMode: 'multiply' }} />}
+        {spec.text && !art && <Lettering text={spec.text} spec={spec} />}
+        {spec.vignette && !art && <rect width={w} height={h} fill={`url(#${uid}-vig)`} />}
+        {grain > 0 && !art && <rect width={w} height={h} filter={`url(#${uid}-grain)`} opacity={grain} style={{ mixBlendMode: 'multiply' }} />}
       </g>
     </svg>
   )
