@@ -1,26 +1,76 @@
-import type { BlockDef, BlockKind } from './types'
+import type { BlockDef, BlockKind, BlockValue, OptionDef, TaskMode } from './types'
 
 /**
  * The block library. Every chip maps a Traditional Chinese label to the English
  * fragment it contributes to the final prompt. Order here is the canonical
- * assembly order: constraints first, the summary line last.
+ * assembly order, front-loaded for image models: what to make, what to keep
+ * (photo edits), the subject and the style come first, because models weigh the
+ * opening most (Midjourney and CLIP-based models especially). Details follow,
+ * negatives come late, and the priority line closes as a recap.
+ * Built-in recipes must follow it (recipes.test.ts); saved recipes keep their own order.
  */
 export const BLOCKS: BlockDef[] = [
   {
     kind: 'task',
     label: '任務',
     heading: 'TASK',
+    // 轉換照片 has one job, restyling, so it says it in its fixed rules (MODE_RULES) and has nothing to choose here.
+    modes: ['generate', 'grade'],
     render: 'sentences',
-    single: true,
     options: [
-      { id: 'gen-illustration', label: '插畫', text: 'Create a single illustration.', modes: ['generate'] },
-      { id: 'gen-photo', label: '寫實照片', text: 'Create a single photorealistic image.', modes: ['generate'] },
-      { id: 'gen-poster', label: '海報', text: 'Create a single poster design.', modes: ['generate'] },
-      { id: 'gen-character', label: '角色設計', text: 'Create a single character design.', modes: ['generate'] },
-      { id: 'tf-restyle', label: '整張轉風格', text: 'Transform the entire uploaded image into a single new artwork in the style described below.', modes: ['transform'] },
-      { id: 'tf-grade', label: '只調色調光', text: 'Retouch the uploaded photo: adjust only color, light and tone, keeping every subject and detail exactly as it is.', modes: ['transform'] },
-      { id: 'tf-each', label: '每張各做一張', text: 'Create one independent result for each uploaded photo. Never combine photos into a collage.', modes: ['transform'] },
-      { id: 'tf-bg', label: '只換背景', text: 'Replace only the background of the uploaded photo; keep the main subject untouched.', modes: ['transform'] },
+      { id: 'gen-illustration', label: '插畫', text: 'Create a single illustration.', modes: ['generate'], group: 'job' },
+      { id: 'gen-photo', label: '照片', text: 'Create a single photorealistic image.', modes: ['generate'], group: 'job' },
+      { id: 'gen-poster', label: '海報', text: 'Create a single poster design.', modes: ['generate'], group: 'job' },
+      { id: 'gen-character', label: '角色設計', text: 'Create a single character design.', modes: ['generate'], group: 'job' },
+      // 轉換照片's tasks, retired: the mode always restyles (its fixed rules say so). Kept so saved recipes still parse.
+      { id: 'tf-restyle', label: '轉風格', text: 'Restyle the uploaded photo as a new artwork in the style described below, transforming the whole scene rather than parts of it.', modes: ['transform'], group: 'job' },
+      { id: 'tf-bg', label: '換背景', text: 'Replace only the background of the uploaded photo; keep the main subject untouched.', modes: ['transform'], group: 'job' },
+      // 照片調色: choose how to fix the light, and stack 修正畫質 on either.
+      { id: 'tf-grade', label: '調色', text: 'Retouch the uploaded photo: adjust only color, light and tone, keeping every subject and detail exactly as it is.', modes: ['grade'], group: 'job' },
+      { id: 'tf-relight', label: '修光', text: 'Fix the light of the uploaded photo: correct the exposure and white balance, recover blown highlights and lift dark shadows, keeping every subject and detail exactly as it is.', modes: ['grade'], group: 'job' },
+      { id: 'tf-enhance', label: '修正畫質', text: 'Improve the image quality: reduce noise, blur and compression artifacts for clean, crisp detail, without inventing new details or changing any face.', modes: ['grade'] },
+      // Every photo mode says this in its fixed rules (MODE_RULES); kept so saved recipes still parse, rendered nowhere.
+      { id: 'tf-each', label: '每張各一', text: 'Create one independent result for each uploaded photo. Never combine photos into a collage.', modes: [] },
+    ],
+  },
+  {
+    kind: 'original',
+    label: '原照並排',
+    heading: 'ORIGINAL PHOTO',
+    render: 'sentences',
+    modes: ['transform'],
+    options: [
+      { id: 'orig-top', label: '上方', text: 'Keep the original photo itself in the top part of the canvas and place the new artwork in the bottom part. The two parts should read as one connected design.', group: 'orig-pos' },
+      { id: 'orig-bottom', label: '下方', text: 'Keep the original photo itself in the bottom part of the canvas and place the new artwork in the top part. The two parts should read as one connected design.', group: 'orig-pos' },
+      { id: 'orig-left', label: '左邊', text: 'Keep the original photo itself in the left part of the canvas and place the new artwork in the right part. The two parts should read as one connected design.', group: 'orig-pos' },
+      { id: 'orig-right', label: '右邊', text: 'Keep the original photo itself in the right part of the canvas and place the new artwork in the left part. The two parts should read as one connected design.', group: 'orig-pos' },
+      { id: 'orig-half', label: '一半', text: 'The photo and the artwork each take exactly half of the canvas.', group: 'orig-share' },
+      { id: 'orig-third', label: '1/3', text: 'The photo takes exactly one third of the canvas and the artwork the other two thirds.', group: 'orig-share' },
+      { id: 'orig-two-thirds', label: '2/3', text: 'The photo takes exactly two thirds of the canvas and the artwork the remaining third.', group: 'orig-share' },
+      { id: 'orig-untouched', label: '不調色', text: 'Leave the photo part completely untouched: no retouching, filters or color grading.', group: 'orig-grade' },
+      { id: 'orig-graded', label: '微調色', text: 'Allow only subtle, premium color grading on the photo part so it matches the artwork; keep it fully photorealistic.', group: 'orig-grade' },
+      { id: 'orig-story', label: '同一個故事', text: 'Both parts tell the same visual story with a strong contrast: an authentic editorial photograph on one side, a small handmade visual poem derived from it on the other.' },
+    ],
+  },
+  {
+    kind: 'preserve',
+    label: '保留原貌',
+    heading: 'PRESERVE',
+    render: 'list',
+    lead: 'Preserve faithfully:',
+    sectionJoin: ', ',
+    // 照片調色 keeps everything through its fixed rules (MODE_RULES), so it has nothing to choose here.
+    modes: ['transform'],
+    options: [
+      { id: 'identity', label: '臉', text: 'identity and facial features' },
+      { id: 'pose', label: '姿勢表情', text: 'pose and expression' },
+      { id: 'proportions', label: '身形', text: 'body proportions' },
+      { id: 'clothing', label: '服裝', text: 'clothing' },
+      { id: 'composition', label: '構圖', text: 'original composition and perspective' },
+      { id: 'lighting', label: '光影', text: 'lighting and shadows' },
+      { id: 'color-mood', label: '色調', text: 'original color mood' },
+      { id: 'objects', label: '物件位置', text: 'objects and spatial relationships' },
+      { id: 'makeup', label: '妝容', text: 'makeup' },
     ],
   },
   {
@@ -31,47 +81,20 @@ export const BLOCKS: BlockDef[] = [
     modes: ['generate'],
     options: [
       { id: 'real-landmarks', label: '真實地標', text: 'Use real, recognizable landmarks.' },
-      { id: 'landmark-set', label: '主地標＋次地標', text: 'Include one main landmark slightly off-center, one secondary landmark, and one small distant scene half-hidden.' },
-      { id: 'local-vehicle', label: '在地交通工具', text: 'Add one local means of transport.' },
-      { id: 'daily-details', label: '日常小細節', text: 'Add 3–5 small everyday details.' },
-      { id: 'locals', label: '5–6 位市民', text: 'Add 5–6 ordinary locals doing everyday chores.' },
-      { id: 'single-subject', label: '單一主體', text: 'Focus on a single subject.' },
-      { id: 'no-people', label: '無人物', text: 'No people in the scene.' },
-    ],
-  },
-  {
-    kind: 'format',
-    label: '版面',
-    heading: 'FORMAT',
-    render: 'sentences',
-    options: [
-      { id: 'r-1-1', label: '1:1', text: 'Square 1:1 composition.', mj: '--ar 1:1' },
-      { id: 'r-4-5', label: '4:5 直式', text: 'Vertical 4:5 composition.', mj: '--ar 4:5' },
-      { id: 'r-3-4', label: '3:4 直式', text: 'Strict 3:4 vertical composition.', mj: '--ar 3:4' },
-      { id: 'r-2-3', label: '2:3 直式', text: 'Vertical 2:3 composition.', mj: '--ar 2:3' },
-      { id: 'r-9-16', label: '9:16 限動', text: 'Vertical 9:16 composition for stories.', mj: '--ar 9:16' },
-      { id: 'r-16-9', label: '16:9 橫式', text: 'Horizontal 16:9 composition.', mj: '--ar 16:9' },
-      { id: 'split-h', label: '上下對半', text: 'Divide the canvas horizontally into two exactly equal halves that feel connected as one design.' },
-      { id: 'extend-bg', label: '補背景到比例', text: 'If needed, naturally extend the background to fit the ratio. Never stretch or distort the subject.', modes: ['transform'] },
-    ],
-  },
-  {
-    kind: 'preserve',
-    label: '保留原貌',
-    heading: 'PRESERVE',
-    render: 'list',
-    lead: 'Preserve faithfully:',
-    sectionJoin: ', ',
-    modes: ['transform'],
-    options: [
-      { id: 'identity', label: '臉部與身分', text: 'identity and facial features' },
-      { id: 'pose', label: '姿勢表情', text: 'pose and expression' },
-      { id: 'proportions', label: '身形比例', text: 'body proportions' },
-      { id: 'clothing', label: '服裝', text: 'clothing' },
-      { id: 'composition', label: '原構圖', text: 'original composition and perspective' },
-      { id: 'lighting', label: '光影', text: 'lighting and shadows' },
-      { id: 'color-mood', label: '原色調', text: 'original color mood' },
-      { id: 'objects', label: '物件位置', text: 'objects and spatial relationships' },
+      { id: 'landmark-set', label: '主次地標', text: 'Include one main landmark slightly off-center, one secondary landmark, and one small distant scene half-hidden.', group: 'scope' },
+      { id: 'local-vehicle', label: '在地交通', text: 'Add one local means of transport.' },
+      { id: 'daily-details', label: '生活細節', text: 'Add 3–5 small everyday details.' },
+      { id: 'locals', label: '街上有路人', text: 'Add 5–6 ordinary locals doing everyday chores.' },
+      { id: 'single-subject', label: '單一主體', text: 'Focus on a single subject.', group: 'scope' },
+      { id: 'no-people', label: '無人物', text: 'No people in the scene.', group: 'people' },
+      { id: 'solo', label: '單人', text: 'One person as the subject.', group: 'people' },
+      { id: 'pair', label: '雙人', text: 'Two people together, close and interacting.', group: 'people' },
+      { id: 'people-group', label: '多人', text: 'A small group of three to five people, close together like a family photo.', group: 'people' },
+      { id: 'with-pet', label: '帶寵物', text: 'Include a pet with the people.', group: 'pet' },
+      { id: 'pet-lead', label: '動物主角', text: 'The animal is the main subject; any people stay secondary or partly out of frame.', group: 'pet' },
+      { id: 'family', label: '家人', text: 'They are family: warm, relaxed closeness across generations.', group: 'bond' },
+      { id: 'friends', label: '朋友', text: 'They are friends: playful, easy closeness, like a day out together.', group: 'bond' },
+      { id: 'couple', label: '情侶', text: 'They are a couple: tender, quiet closeness between two people.', group: 'bond' },
     ],
   },
   {
@@ -80,19 +103,64 @@ export const BLOCKS: BlockDef[] = [
     heading: 'STYLE',
     render: 'sentences',
     options: [
-      { id: 'folk-flat', label: '民俗扁平插畫', text: 'Decorative folk flat illustration with doodle elements.' },
-      { id: 'retro-picturebook', label: '50–60 年代繪本', text: 'Retro hand-drawn picture-book illustration inspired by 1950s–60s European city picture books.' },
-      { id: 'charcoal-line', label: '鬆散炭筆線', text: 'Loose charcoal and navy ink lines, wobbly outlines, as few lines as possible.' },
-      { id: 'paper-cover', label: '手繪紙本封面', text: 'Minimal hand-drawn paper-cover illustration with delicate imperfect lines and rough paper texture.' },
-      { id: 'risograph', label: '孔版印刷', text: 'Risograph print look with two or three spot inks, visible grain and slight misregistration.' },
-      { id: 'ukiyoe', label: '浮世繪木刻', text: 'Japanese ukiyo-e woodblock print style with flat color areas and carved outlines.' },
-      { id: 'claymation', label: '黏土定格', text: 'Handmade claymation look with visible fingerprints and soft studio lighting.' },
-      { id: 'film-35mm', label: '35mm 底片', text: 'Shot on 35mm film with natural grain, soft highlight roll-off and slight halation.' },
-      { id: 'editorial-photo', label: '雜誌編輯攝影', text: 'High-end editorial photography with subtle premium color grading.' },
-      { id: 'tilt-shift', label: '微縮移軸', text: 'Tilt-shift miniature effect with a narrow band of focus.' },
-      { id: 'watercolor-botanical', label: '植物圖鑑水彩', text: 'Botanical field-guide watercolor with precise outlines and soft washes.' },
-      { id: 'pixel', label: '像素風', text: 'Clean pixel art with a limited palette and crisp edges.' },
-      { id: 'handmade', label: '手作不完美感', text: 'Handmade, slightly imperfect feel, as if drawn on a sheet of white paper.' },
+      // Main styles: few enough to choose at a glance. Those no longer offered (hideIn) still render in saved recipes.
+      { id: 'hand-drawn', label: '手繪', text: 'Hand-drawn illustration with natural, visible strokes.', group: 'main-style', modes: ['generate', 'transform'] },
+      { id: 'childlike', label: '童趣', text: "Playful, childlike illustration with simple rounded shapes, cheerful colors and a naive, wobbly charm, like a page from a children's book.", group: 'main-style', modes: ['generate', 'transform'] },
+      { id: 'folk-flat', label: '北歐插畫', text: 'Decorative Scandinavian-style folk flat illustration.', group: 'main-style', modes: ['generate', 'transform'] },
+      { id: 'paper-cutout', label: '剪紙拼貼', text: 'Layered paper cut-out collage: flat shapes cut from colored paper, stacked with soft shadows and visible paper fibers at the edges.', group: 'main-style', modes: ['generate', 'transform'] },
+      { id: 'japanese', label: '日系插畫', text: 'Soft Japanese editorial illustration: gentle muted colors, flat fills and fine, delicate lines, like a magazine or book-cover illustration.', group: 'main-style', modes: ['generate', 'transform'] },
+      { id: 'retro-picturebook', label: '復古繪本', text: 'Retro hand-drawn picture-book illustration inspired by 1950s–60s European city picture books.', group: 'main-style', modes: ['generate', 'transform'], hideIn: ['generate', 'transform'] },
+      { id: 'charcoal-line', label: '炭筆線', text: 'Loose charcoal and navy ink lines, wobbly outlines, as few lines as possible.', modes: ['generate', 'transform'] },
+      { id: 'paper-cover', label: '紙本封面', text: 'Minimal hand-drawn paper-cover illustration with delicate imperfect lines and rough paper texture.', group: 'main-style', modes: ['generate', 'transform'], hideIn: ['generate', 'transform'] },
+      { id: 'acrylic-handmade', label: '壓克力色塊', text: 'A few bold, clearly defined acrylic-style flat color shapes with visible handmade brush marks and slightly irregular, organic edges.', modes: ['generate', 'transform'] },
+      { id: 'risograph', label: '孔版印刷', text: 'Risograph print look with two or three spot inks and visible grain.', group: 'main-style', modes: ['generate', 'transform'] },
+      { id: 'ukiyoe', label: '浮世繪', text: 'Japanese ukiyo-e woodblock print style with flat color areas and carved outlines.', group: 'main-style', modes: ['generate', 'transform'] },
+      { id: 'claymation', label: '黏土', text: 'Handmade claymation look with visible fingerprints and soft studio lighting.', group: 'main-style', modes: ['generate', 'transform'] },
+      { id: 'film-35mm', label: '底片', text: 'Shot on 35mm film with natural grain, soft highlight roll-off and slight halation.', group: 'main-style', hideIn: ['transform'] },
+      { id: 'compact-flash', label: '閃光燈', text: 'Natural, subtle on-camera flash look, as if shot on a compact camera: an evenly lit subject with true-to-camera texture.', group: 'main-style', hideIn: ['generate', 'transform'] },
+      { id: 'editorial-photo', label: '雜誌攝影', text: 'High-end editorial photography with subtle premium color grading.', group: 'main-style', hideIn: ['generate', 'transform'] },
+      { id: 'tilt-shift', label: '移軸', text: 'Tilt-shift miniature effect with a narrow band of focus.', group: 'main-style', modes: ['generate', 'transform'], hideIn: ['generate'] },
+      { id: 'watercolor-botanical', label: '圖鑑水彩', text: 'Botanical field-guide watercolor with precise outlines and soft washes.', group: 'main-style', modes: ['generate', 'transform'], hideIn: ['generate', 'transform'] },
+      { id: 'pixel', label: '像素', text: 'Clean pixel art with a limited palette and crisp edges.', group: 'main-style', modes: ['generate', 'transform'], hideIn: ['generate', 'transform'] },
+      // 畫材: how a hand-drawn style is made. Pairs with any drawn main style, not with photos, pixels, clay or prints.
+      { id: 'm-watercolor', label: '水彩', text: 'Painted in transparent watercolor: soft washes, wet edges and paper showing through.', group: 'medium', modes: ['generate', 'transform'] },
+      { id: 'm-colored-pencil', label: '色鉛筆', text: 'Drawn in colored pencil: fine hatched strokes layered softly over visible paper grain.', group: 'medium', modes: ['generate', 'transform'] },
+      { id: 'm-crayon', label: '蠟筆', text: 'Drawn in wax crayon: thick, waxy strokes that skip over the paper tooth.', group: 'medium', modes: ['generate', 'transform'] },
+      { id: 'm-oil', label: '油畫', text: 'Painted in oil: thick, visible brushstrokes and rich, blended color.', group: 'medium', modes: ['generate', 'transform'] },
+      { id: 'm-graphite', label: '鉛筆', text: 'Drawn in graphite pencil: soft gray shading and hatching, almost no color.', group: 'medium', modes: ['generate', 'transform'] },
+      { id: 'm-marker', label: '麥克筆', text: 'Drawn with alcohol markers: bold, flat strokes with visible streaks where they overlap.', group: 'medium', modes: ['generate', 'transform'] },
+      { id: 'handmade', label: '手作感', text: 'Handmade, slightly imperfect feel, as if drawn on a sheet of white paper.', modes: ['generate', 'transform'] },
+      { id: 'doodles', label: '小塗鴉', text: 'Add small hand-drawn doodles around the subject: stars, squiggles, dots and little hearts.', modes: ['generate', 'transform'] },
+    ],
+  },
+  {
+    kind: 'format',
+    label: '版面',
+    heading: 'FORMAT',
+    render: 'sentences',
+    modes: ['generate', 'transform'],
+    options: [
+      // Orientation turns the ratio below it; with no ratio picked it stands as its own sentence.
+      { id: 'orient-portrait', label: '直式', text: 'Vertical (portrait) orientation.', orient: 'portrait', group: 'orient' },
+      { id: 'orient-landscape', label: '橫式', text: 'Horizontal (landscape) orientation.', orient: 'landscape', group: 'orient' },
+      { id: 'r-1-1', label: '1:1', text: 'Square 1:1 composition.', ratio: [1, 1], group: 'ratio' },
+      { id: 'r-4-5', label: '4:5', text: 'Vertical 4:5 composition.', turned: 'Horizontal 5:4 composition.', ratio: [4, 5], group: 'ratio' },
+      { id: 'r-3-4', label: '3:4', text: 'Strict 3:4 vertical composition.', turned: 'Strict 4:3 horizontal composition.', ratio: [3, 4], group: 'ratio' },
+      { id: 'r-2-3', label: '2:3', text: 'Vertical 2:3 composition.', turned: 'Horizontal 3:2 composition.', ratio: [2, 3], group: 'ratio' },
+      { id: 'r-9-16', label: '9:16', text: 'Vertical 9:16 composition for stories.', turned: 'Horizontal 16:9 composition.', ratio: [9, 16], group: 'ratio' },
+      {
+        id: 'r-postcard',
+        label: '明信片',
+        text: 'Standard postcard format, 148 × 100 mm (A6), horizontal, with a small safe margin so nothing important touches the edge.',
+        turned: 'Standard postcard format, 100 × 148 mm (A6), vertical, with a small safe margin so nothing important touches the edge.',
+        ratio: [3, 2],
+        group: 'ratio',
+      },
+      // Saved before orientation had its own chips; 9:16 with 橫式 now says the same.
+      { id: 'r-16-9', label: '16:9', text: 'Horizontal 16:9 composition.', turned: 'Vertical 9:16 composition.', ratio: [16, 9], group: 'ratio', hideIn: ['generate', 'transform'] },
+      { id: 'keep-ratio', label: '原比例', text: 'Keep the aspect ratio of the uploaded photo.', modes: ['transform'], group: 'ratio' },
+      { id: 'split-h', label: '上下對半', text: 'Divide the canvas horizontally into two exactly equal halves that feel connected as one design.', hideIn: ['transform'] },
+      { id: 'extend-bg', label: '補背景', text: 'If needed, naturally extend the background to fit the ratio. Never stretch or distort the subject.', modes: ['transform'] },
     ],
   },
   {
@@ -100,13 +168,31 @@ export const BLOCKS: BlockDef[] = [
     label: '構圖',
     heading: 'COMPOSITION',
     render: 'sentences',
+    modes: ['generate', 'transform'],
     options: [
-      { id: 'negative-space', label: '大量留白', text: 'Keep the subject small and centered, surrounded by large negative space.' },
-      { id: 'one-street', label: '壓進一條街', text: 'Press everything into one imagined street.' },
-      { id: 'eye-level', label: '平視角度', text: 'Eye-level viewpoint.' },
-      { id: 'close-up', label: '近距離特寫', text: 'Close-up framing.' },
-      { id: 'symmetry', label: '對稱構圖', text: 'Symmetrical, centered composition.' },
-      { id: 'simplify', label: '大膽簡化', text: 'Simplify aggressively; remove unnecessary details while keeping immediate recognition.' },
+      { id: 'negative-space', label: '留白', text: 'Keep the subject small and centered, surrounded by large negative space.', group: 'scale' },
+      { id: 'subject-small', label: '主體很小', text: 'The main subject occupies only about 10–20% of the artwork area.' },
+      { id: 'one-street', label: '一條街', text: 'Press everything into one imagined street.' },
+      { id: 'eye-level', label: '平視', text: 'Eye-level viewpoint.' },
+      { id: 'close-up', label: '特寫', text: 'Close-up framing.', group: 'scale' },
+      { id: 'symmetry', label: '對稱', text: 'Symmetrical, centered composition.' },
+      { id: 'simplify', label: '簡化', text: 'Simplify aggressively; remove unnecessary details while keeping immediate recognition.' },
+      { id: 'hint-surroundings', label: '環境簡筆', text: 'Suggest the surroundings with only a few lines or small color shapes.' },
+      { id: 'half-length', label: '半身', text: 'Half-length framing, from the waist up.', group: 'crop' },
+      { id: 'full-length', label: '全身', text: 'Full-length framing, showing the whole body from head to feet.', group: 'crop' },
+    ],
+  },
+  {
+    kind: 'characters',
+    label: '人物',
+    heading: 'CHARACTERS',
+    render: 'sentences',
+    modes: ['generate', 'transform'],
+    options: [
+      { id: 'big-head', label: '大頭細腿', text: 'Big heads, thin legs, narrow bodies, small faces.' },
+      { id: 'clumsy', label: '笨拙', text: 'Clumsy but readable gestures, accessories worn slightly askew.' },
+      { id: 'ordinary', label: '在地人', text: 'Ordinary local people, no celebrity clichés.' },
+      { id: 'cute', label: '可愛', text: 'Cute, childlike and whimsical characters.' },
     ],
   },
   {
@@ -115,27 +201,22 @@ export const BLOCKS: BlockDef[] = [
     heading: 'COLOR',
     render: 'sentences',
     options: [
-      { id: 'bold-playful', label: '大膽活潑', text: 'Bold and playful color palette.' },
-      { id: 'different-from-original', label: '跟原圖完全不同', text: 'Use colors completely different from the original image.', modes: ['transform'] },
-      { id: 'extract-4', label: '從原圖取 ≤4 色', text: 'Extract the dominant colors from the original photo and reduce them to no more than 4 harmonious colors.', modes: ['transform'] },
-      { id: 'restrained-7', label: '克制 6–7 色', text: 'Restrained palette of 6–7 colors matching the place.' },
-      { id: 'gouache', label: '霧面水粉平塗', text: 'Matte gouache flat fills with uneven edges and small white gaps.' },
-      { id: 'misregister', label: '輕微套印錯位', text: 'Slight print misregistration.' },
-      { id: 'unpainted-sky', label: '天空留白', text: 'Leave the large sky area as unpainted paper.' },
-      { id: 'pastel', label: '柔和粉彩', text: 'Soft pastel palette.' },
-      { id: 'mono', label: '單色', text: 'Monochrome palette.' },
-    ],
-  },
-  {
-    kind: 'characters',
-    label: '人物',
-    heading: 'CHARACTERS',
-    render: 'sentences',
-    options: [
-      { id: 'big-head', label: '大頭細腿', text: 'Big heads, thin legs, narrow bodies, small faces.' },
-      { id: 'clumsy', label: '動作笨拙', text: 'Clumsy but readable gestures, accessories worn slightly askew.' },
-      { id: 'ordinary', label: '普通在地人', text: 'Ordinary local people, no celebrity clichés.' },
-      { id: 'cute', label: '可愛童趣', text: 'Cute, childlike and whimsical characters.' },
+      { id: 'bold-playful', label: '活潑', text: 'Bold and playful color palette.', group: 'palette' },
+      { id: 'different-from-original', label: '換掉原色', text: 'Use colors completely different from the original image.', modes: ['transform'] },
+      { id: 'extract-4', label: '取原圖 4 色', text: 'Extract the dominant colors from the original photo and reduce them to no more than 4 harmonious colors.', modes: ['transform'], group: 'palette' },
+      { id: 'restrained-7', label: '6–7 色', text: 'Restrained palette of 6–7 colors matching the place.', group: 'palette', modes: ['generate', 'transform'] },
+      { id: 'gouache', label: '水粉平塗', text: 'Matte gouache flat fills with uneven edges and small white gaps.', modes: ['generate', 'transform'] },
+      { id: 'misregister', label: '套印錯位', text: 'Slight print misregistration.', modes: ['generate', 'transform'] },
+      { id: 'unpainted-sky', label: '天空留白', text: 'Leave the large sky area as unpainted paper.', modes: ['generate', 'transform'] },
+      { id: 'pastel', label: '粉彩', text: 'Soft pastel palette.', group: 'palette' },
+      { id: 'mono', label: '單色', text: 'Monochrome palette.', group: 'palette' },
+      { id: 'film-warm', label: '暖調底片', text: 'Warm, slightly faded film colors with gentle contrast and soft blacks.', group: 'palette' },
+      { id: 'cool-blue', label: '藍調', text: 'Cool blue-hour tones with deep, clean shadows.', group: 'palette' },
+      { id: 'soft-contrast', label: '低對比', text: 'Soft, low contrast with gently lifted blacks.' },
+      { id: 'true-skin', label: '自然膚色', text: 'Keep skin tones natural and true to life.' },
+      { id: 'clear-skin', label: '白皙透亮', text: 'Bright, fair and clear skin with even, flattering light on the face.' },
+      { id: 'dehaze', label: '去灰霧', text: 'Remove haze and dullness while keeping a natural rosy glow.' },
+      { id: 'hair-sheen', label: '髮絲光澤', text: 'Smooth, glossy hair with a soft sheen.' },
     ],
   },
   {
@@ -143,10 +224,12 @@ export const BLOCKS: BlockDef[] = [
     label: '文字',
     heading: 'TYPOGRAPHY',
     render: 'sentences',
+    modes: ['generate', 'transform'],
     options: [
-      { id: 'none', label: '不要文字', text: 'No text in the image.' },
-      { id: 'handwritten-bottom', label: '底部手寫小字', text: 'Small handwritten text at the bottom.' },
-      { id: 'editorial-minimal', label: '極簡編輯字', text: 'Optional minimal editorial text: a short title, place, year or phrase, placed naturally in the negative space. Do not force text if it does not fit.' },
+      { id: 'none', label: '無文字', text: 'No text in the image.', alone: true },
+      { id: 'handwritten-bottom', label: '底部手寫', text: 'Small handwritten text at the bottom.', group: 'text' },
+      { id: 'editorial-minimal', label: '編輯小字', text: 'Optional minimal editorial text: a short title, place, year or phrase, placed naturally in the negative space. Do not force text if it does not fit.', group: 'text' },
+      { id: 'centered-hand', label: '置中手寫', text: 'Optional small handwritten text centered in the empty space below the artwork: a few lowercase keywords, a short phrase and a year, widely letter-spaced. Leave it out if it does not fit.', group: 'text' },
     ],
   },
   {
@@ -161,12 +244,16 @@ export const BLOCKS: BlockDef[] = [
       { id: 'poetic', label: '詩意', text: 'poetic' },
       { id: 'refined', label: '精緻', text: 'refined' },
       { id: 'minimal', label: '極簡', text: 'minimal' },
+      { id: 'innocent', label: '純真', text: 'innocent' },
+      { id: 'relaxed', label: '放鬆', text: 'relaxed' },
+      { id: 'thoughtful', label: '沉思', text: 'thoughtful' },
       { id: 'warm', label: '溫暖', text: 'warm' },
       { id: 'humorous', label: '幽默', text: 'humorous' },
       { id: 'whimsical', label: '異想', text: 'whimsical' },
       { id: 'nostalgic', label: '懷舊', text: 'nostalgic' },
       { id: 'cinematic', label: '電影感', text: 'cinematic' },
       { id: 'premium', label: '高級', text: 'premium' },
+      { id: 'fresh', label: '清新', text: 'fresh' },
     ],
   },
   {
@@ -177,18 +264,28 @@ export const BLOCKS: BlockDef[] = [
     lead: 'Avoid:',
     sectionJoin: ', ',
     options: [
-      { id: 'photoreal', label: '照片寫實', text: 'photorealism' },
-      { id: 'birdseye', label: '鳥瞰', text: "bird's-eye view" },
-      { id: 'gradient', label: '漸層', text: 'gradients' },
-      { id: '3d', label: '3D 算圖', text: '3D rendering' },
-      { id: 'vector', label: '精修向量', text: 'polished vector art' },
-      { id: 'glossy', label: '光滑質感', text: 'glossy textures' },
-      { id: 'aged-paper', label: '做舊紙', text: 'aged paper effects' },
-      { id: 'watercolor-bleed', label: '水彩暈染', text: 'watercolor bleeding' },
-      { id: 'busy', label: '畫面太滿', text: 'busy composition' },
-      { id: 'text-heavy', label: '過多文字', text: 'excessive typography' },
-      { id: 'collage', label: '拼貼', text: 'collage' },
+      { id: 'photoreal', label: '照片寫實', text: 'photorealism', modes: ['generate', 'transform'] },
+      { id: 'birdseye', label: '鳥瞰', text: "bird's-eye view", modes: ['generate', 'transform'] },
+      { id: 'gradient', label: '漸層', text: 'gradients', modes: ['generate', 'transform'] },
+      { id: '3d', label: '3D', text: '3D rendering', modes: ['generate', 'transform'] },
+      { id: 'vector', label: '向量感', text: 'polished vector art', modes: ['generate', 'transform'] },
+      { id: 'glossy', label: '光滑', text: 'glossy textures' },
+      { id: 'aged-paper', label: '做舊紙', text: 'aged paper effects', modes: ['generate', 'transform'] },
+      { id: 'watercolor-bleed', label: '暈染', text: 'watercolor bleeding', modes: ['generate', 'transform'] },
+      { id: 'busy', label: '太滿', text: 'busy composition', modes: ['generate', 'transform'] },
+      { id: 'text-heavy', label: '字太多', text: 'excessive typography', modes: ['generate', 'transform'] },
+      { id: 'collage', label: '拼貼', text: 'collage', modes: ['generate', 'transform'] },
       { id: 'over-retouch', label: '過度修圖', text: 'over-retouching' },
+      { id: 'pencil-crayon', label: '色鉛蠟筆', text: 'colored-pencil or crayon textures', modes: ['generate', 'transform'] },
+      { id: 'oil-paint', label: '油畫感', text: 'heavy oil-painting effects', modes: ['generate', 'transform'] },
+      { id: 'commercial-cartoon', label: '商業卡通', text: 'commercial cartoon or cute mascot character design', modes: ['generate', 'transform'] },
+      { id: 'ad-template', label: '廣告感', text: 'e-commerce advertising looks or generic poster templates', modes: ['generate', 'transform'] },
+      { id: 'over-decorated', label: '過度裝飾', text: 'excessive decorative elements', modes: ['generate', 'transform'] },
+      { id: 'oversaturated', label: '過度飽和', text: 'oversaturated colors' },
+      { id: 'hdr', label: 'HDR', text: 'HDR halos' },
+      { id: 'plastic-skin', label: '塑膠皮', text: 'plastic, over-smoothed skin' },
+      { id: 'over-sharpen', label: '過度銳化', text: 'over-sharpening' },
+      { id: 'ai-look', label: 'AI 感', text: 'a fake, AI-generated look' },
     ],
   },
   {
@@ -198,10 +295,10 @@ export const BLOCKS: BlockDef[] = [
     render: 'sentences',
     single: true,
     options: [
-      { id: 'restraint', label: '克制與留白', text: 'Prioritize recognition, restraint, negative space and material texture over decorative complexity.' },
-      { id: 'faithful', label: '忠於原圖', text: 'Above all, keep the original subject recognizable and unaltered.', modes: ['transform'] },
-      { id: 'memory', label: '溫柔的記憶感', text: 'It should feel like a gently misremembered memory, not a map or a postcard.' },
-      { id: 'handmade-first', label: '手作感優先', text: 'Prioritize a handmade, imperfect feel over polish.' },
+      { id: 'restraint', label: '克制留白', text: 'Prioritize recognition, restraint, negative space and material texture over decorative complexity.', hideIn: ['grade'] },
+      { id: 'faithful', label: '忠於原圖', text: 'Above all, keep the original subject recognizable and unaltered.', modes: ['transform', 'grade'] },
+      { id: 'memory', label: '記憶感', text: 'It should feel like a gently misremembered memory, not a map or a postcard.' },
+      { id: 'handmade-first', label: '手作優先', text: 'Prioritize a handmade, imperfect feel over polish.', modes: ['generate', 'transform'] },
     ],
   },
 ]
@@ -212,6 +309,332 @@ export const BLOCK_BY_KIND = Object.fromEntries(BLOCKS.map((b) => [b.kind, b])) 
 >
 
 export const BLOCK_ORDER: BlockKind[] = [...BLOCKS.map((b) => b.kind), 'custom']
+
+/**
+ * Option pairs that contradict each other across blocks (or across groups in one block).
+ * The editor flags them instead of preventing them, since the user may mean it.
+ */
+/** One option against each of several. */
+const against = (id: string, others: string[]) => others.map((o): [string, string] => [id, o])
+
+export const CONFLICTS: [string, string][] = [
+  ['photoreal', 'gen-photo'],
+  ['photoreal', 'film-35mm'],
+  ['photoreal', 'editorial-photo'],
+  ['photoreal', 'tilt-shift'],
+  ['watercolor-bleed', 'watercolor-botanical'],
+  ['3d', 'claymation'],
+  ['different-from-original', 'extract-4'],
+  ['different-from-original', 'color-mood'],
+  ['keep-ratio', 'extend-bg'],
+  ['no-people', 'ordinary'],
+  ['no-people', 'big-head'],
+  ['no-people', 'clumsy'],
+  ['orig-untouched', 'over-retouch'],
+  ['subject-small', 'close-up'],
+  ['negative-space', 'one-street'],
+  ['hint-surroundings', 'one-street'],
+  ['symmetry', 'landmark-set'],
+  ['single-subject', 'locals'],
+  ['cute', 'commercial-cartoon'],
+  ['soft-contrast', 'bold-playful'],
+  ['true-skin', 'clear-skin'],
+  ['oversaturated', 'bold-playful'],
+  ['keep-ratio', 'orient-portrait'],
+  ['keep-ratio', 'orient-landscape'],
+  ['full-length', 'close-up'],
+  ['single-subject', 'pair'],
+  ['single-subject', 'people-group'],
+  ['no-people', 'with-pet'],
+  ['no-people', 'locals'],
+  ['no-people', 'family'],
+  ['no-people', 'friends'],
+  ['no-people', 'couple'],
+  ['couple', 'solo'],
+  ['couple', 'people-group'],
+  ['couple', 'single-subject'],
+  ['childlike', 'gen-photo'],
+  ['japanese', 'gen-photo'],
+  ['paper-cutout', 'gen-photo'],
+  ['paper-cutout', 'collage'],
+  ['doodles', 'gen-photo'],
+  // A drawing medium contradicts photos and styles with a process of their own (pixels, clay, prints).
+  ['m-watercolor', 'gen-photo'],
+  ['m-watercolor', 'film-35mm'],
+  ['m-watercolor', 'compact-flash'],
+  ['m-watercolor', 'editorial-photo'],
+  ['m-watercolor', 'tilt-shift'],
+  ['m-watercolor', 'pixel'],
+  ['m-watercolor', 'claymation'],
+  ['m-watercolor', 'risograph'],
+  ['m-watercolor', 'ukiyoe'],
+  ['m-watercolor', 'paper-cutout'],
+  ['m-colored-pencil', 'gen-photo'],
+  ['m-colored-pencil', 'film-35mm'],
+  ['m-colored-pencil', 'compact-flash'],
+  ['m-colored-pencil', 'editorial-photo'],
+  ['m-colored-pencil', 'tilt-shift'],
+  ['m-colored-pencil', 'pixel'],
+  ['m-colored-pencil', 'claymation'],
+  ['m-colored-pencil', 'risograph'],
+  ['m-colored-pencil', 'ukiyoe'],
+  ['m-colored-pencil', 'paper-cutout'],
+  ['m-crayon', 'gen-photo'],
+  ['m-crayon', 'film-35mm'],
+  ['m-crayon', 'compact-flash'],
+  ['m-crayon', 'editorial-photo'],
+  ['m-crayon', 'tilt-shift'],
+  ['m-crayon', 'pixel'],
+  ['m-crayon', 'claymation'],
+  ['m-crayon', 'risograph'],
+  ['m-crayon', 'ukiyoe'],
+  ['m-crayon', 'paper-cutout'],
+  ['m-oil', 'gen-photo'],
+  ['m-oil', 'film-35mm'],
+  ['m-oil', 'compact-flash'],
+  ['m-oil', 'editorial-photo'],
+  ['m-oil', 'tilt-shift'],
+  ['m-oil', 'pixel'],
+  ['m-oil', 'claymation'],
+  ['m-oil', 'risograph'],
+  ['m-oil', 'ukiyoe'],
+  ['m-oil', 'paper-cutout'],
+  ['m-graphite', 'gen-photo'],
+  ['m-graphite', 'film-35mm'],
+  ['m-graphite', 'compact-flash'],
+  ['m-graphite', 'editorial-photo'],
+  ['m-graphite', 'tilt-shift'],
+  ['m-graphite', 'pixel'],
+  ['m-graphite', 'claymation'],
+  ['m-graphite', 'risograph'],
+  ['m-graphite', 'ukiyoe'],
+  ['m-graphite', 'paper-cutout'],
+  ['m-marker', 'gen-photo'],
+  ['m-marker', 'film-35mm'],
+  ['m-marker', 'compact-flash'],
+  ['m-marker', 'editorial-photo'],
+  ['m-marker', 'tilt-shift'],
+  ['m-marker', 'pixel'],
+  ['m-marker', 'claymation'],
+  ['m-marker', 'risograph'],
+  ['m-marker', 'ukiyoe'],
+  ['m-marker', 'paper-cutout'],
+  ['m-watercolor', 'watercolor-bleed'],
+  ['m-colored-pencil', 'pencil-crayon'],
+  ['m-crayon', 'pencil-crayon'],
+  ['m-oil', 'oil-paint'],
+  ['photoreal', 'compact-flash'],
+  // A photograph is not drawn: drawn styles, painting techniques and sketched surroundings contradict it.
+  ...against('gen-photo', [
+    'hand-drawn', 'folk-flat', 'retro-picturebook', 'charcoal-line', 'paper-cover', 'acrylic-handmade', 'risograph', 'ukiyoe',
+    'claymation', 'watercolor-botanical', 'pixel', 'handmade', 'gouache', 'misregister', 'unpainted-sky', 'hint-surroundings',
+    'handmade-first', 'big-head',
+  ]),
+  // The photo styles, likewise; an illustration or a character sheet is not shot on a camera.
+  ...['film-35mm', 'compact-flash', 'editorial-photo', 'tilt-shift'].flatMap((photo) =>
+    against(photo, [
+      'gen-illustration', 'gen-character', 'charcoal-line', 'acrylic-handmade', 'handmade', 'gouache', 'misregister', 'unpainted-sky',
+      'hint-surroundings', 'handmade-first',
+    ]),
+  ),
+  // Graphite is almost colorless: only 單色 fits it.
+  ...against('m-graphite', ['bold-playful', 'extract-4', 'restrained-7', 'pastel', 'film-warm', 'cool-blue']),
+  // What 保留原貌 keeps cannot be redrawn by another block.
+  ...against('composition', ['negative-space', 'subject-small', 'close-up', 'symmetry', 'one-street', 'eye-level', 'half-length', 'full-length']),
+  ...against('objects', ['one-street', 'simplify']),
+  ...against('color-mood', ['bold-playful', 'pastel', 'mono', 'film-warm', 'cool-blue']),
+  ['proportions', 'big-head'],
+  ['pose', 'clumsy'],
+  // Who is in the picture must add up.
+  ...against('solo', ['family', 'friends']),
+  ...against('single-subject', ['family', 'friends']),
+  ...against('no-people', ['half-length', 'full-length']),
+  ['soft-contrast', 'dehaze'],
+  ['glossy', 'hair-sheen'],
+]
+
+export interface Conflict {
+  /** Index in recipe.blocks of each side. */
+  a: { block: number; id: string; label: string }
+  b: { block: number; id: string; label: string }
+}
+
+/** Contradicting selections in a recipe, each pair once. */
+export function conflictsIn(blocks: BlockValue[]): Conflict[] {
+  const picked = blocks.flatMap((b, block) =>
+    b.kind === 'custom'
+      ? []
+      : b.options.map((id) => ({ block, id, label: BLOCK_BY_KIND[b.kind as Exclude<BlockKind, 'custom'>].options.find((o) => o.id === id)?.label ?? id })),
+  )
+  const out: Conflict[] = []
+  for (const [x, y] of CONFLICTS) {
+    const a = picked.find((p) => p.id === x)
+    const b = picked.find((p) => p.id === y)
+    if (a && b) out.push({ a, b })
+  }
+  return out
+}
+
+export interface ModeRule {
+  /** What the editor shows, in Chinese. */
+  label: string
+  text: string
+}
+
+/**
+ * Sentences a mode always says, right after the task, that no option can change or remove. 照片調色
+ * promises an untouched photo that still looks real, whatever color the user asks for.
+ */
+const RESTYLE: ModeRule = { label: '把整張照片轉成新的風格', text: 'Restyle the uploaded photo as a new artwork in the style described below, transforming the whole scene rather than parts of it.' }
+const EACH_PHOTO: ModeRule = { label: '每張照片各做一張，不合併、不拼貼', text: 'Create one independent result for each uploaded photo. Never combine photos into a collage.' }
+
+export const MODE_RULES: Partial<Record<TaskMode, { heading: string; rules: ModeRule[] }>> = {
+  transform: { heading: 'GROUND RULES', rules: [RESTYLE, EACH_PHOTO] },
+  grade: {
+    heading: 'GROUND RULES',
+    rules: [
+      EACH_PHOTO,
+      { label: '原圖不動：不增減、不移動、不重畫任何東西', text: 'Do not add, remove, move or redraw anything in the photo.' },
+      { label: '五官、臉型、妝容、髮型、服裝和背景維持原樣', text: 'Faces, features, face shape, makeup, hair, clothing and background stay exactly as they are.' },
+      { label: '維持原本的比例和取景，不裁切', text: 'Keep the original aspect ratio and framing; do not crop.' },
+      { label: '要像真的照片：保留皮膚紋理，沒有 AI 假感或繪畫感', text: 'It must still look like a real, unedited camera photo with natural skin texture: no fake AI look, no painterly or illustrated effect.' },
+    ],
+  },
+}
+
+const labelOf = (kind: Exclude<BlockKind, 'custom'>, id: string) => BLOCK_BY_KIND[kind].options.find((o) => o.id === id)?.label ?? id
+
+function partnersOf(id: string): Set<string> {
+  return new Set(CONFLICTS.flatMap(([a, b]) => (a === id ? [b] : b === id ? [a] : [])))
+}
+
+/**
+ * Picking an option takes back whatever contradicts it anywhere in the recipe, the way a group
+ * takes back its other options inside one block. Returns the new blocks and the labels taken back.
+ */
+export function dropConflicts(blocks: BlockValue[], id: string): { blocks: BlockValue[]; dropped: string[] } {
+  const partners = partnersOf(id)
+  const dropped: string[] = []
+  const next = blocks.map((b) => {
+    if (b.kind === 'custom' || !b.options.some((x) => partners.has(x))) return b
+    for (const x of b.options) if (partners.has(x)) dropped.push(labelOf(b.kind, x))
+    return { ...b, options: b.options.filter((x) => !partners.has(x)) }
+  })
+  return { blocks: next, dropped }
+}
+
+/** For every option that contradicts a current selection: the label of the selection it would take back. */
+export function contradicted(blocks: BlockValue[]): Map<string, string> {
+  const out = new Map<string, string>()
+  for (const b of blocks) {
+    if (b.kind === 'custom') continue
+    for (const id of b.options) for (const p of partnersOf(id)) if (!out.has(p)) out.set(p, labelOf(b.kind, id))
+  }
+  return out
+}
+
+/**
+ * The block's selection after clicking option `id`: applies single, group and alone rules, and keeps
+ * the library's option order, so the prompt reads the same whatever order the chips were clicked in.
+ */
+export function toggleOption(def: BlockDef | undefined, selected: string[], id: string): string[] {
+  if (selected.includes(id)) return selected.filter((x) => x !== id)
+  if (!def || def.single) return [id]
+  const opt = def.options.find((o) => o.id === id)
+  if (opt?.alone) return [id]
+  const clash = (other: string) => {
+    const o = def.options.find((x) => x.id === other)
+    return !!o?.alone || (!!opt?.group && o?.group === opt.group)
+  }
+  const order = (x: string) => {
+    const i = def.options.findIndex((o) => o.id === x)
+    return i < 0 ? Infinity : i
+  }
+  return [...selected.filter((x) => !clash(x)), id].sort((a, b) => order(a) - order(b))
+}
+
+/** Names of the exclusive option groups, shown in front of each group's line of chips. */
+export const GROUP_LABEL: Record<string, string> = {
+  job: '主任務',
+  orient: '方向',
+  'orig-pos': '位置',
+  'orig-share': '比例',
+  'orig-grade': '原照調色',
+  scope: '範圍',
+  people: '人物',
+  pet: '寵物',
+  bond: '關係',
+  'main-style': '主要風格',
+  medium: '畫材',
+  crop: '取景',
+  ratio: '比例',
+  scale: '主體大小',
+  palette: '主色調',
+  text: '文字樣式',
+}
+
+export interface OptionLine {
+  /** Shown in front of the line; empty when the block is one line. */
+  label: string
+  /** Picking one option in this line drops the others. */
+  exclusive: boolean
+  options: OptionDef[]
+}
+
+/**
+ * Splits a block's chips into lines so choose-one options never sit among options that stack:
+ * one line per exclusive group, in library order, then a line of options that can be combined.
+ * A block whose options all exclude each other (single, or one group plus alone options) stays one line.
+ */
+export function optionLines(def: BlockDef, options: OptionDef[]): OptionLine[] {
+  const groups = [...new Set(options.flatMap((o) => (o.group ? [o.group] : [])))]
+  const free = options.filter((o) => !o.group && !o.alone)
+  if (def.single || (groups.length <= 1 && free.length === 0)) return [{ label: '', exclusive: options.length > 1, options }]
+  if (groups.length === 0) return [{ label: '', exclusive: false, options }]
+  const alone = options.filter((o) => o.alone)
+  const lines: OptionLine[] = groups.map((g, i) => ({
+    label: GROUP_LABEL[g] ?? g,
+    // A group with one option offered in this mode is an on/off chip, not a choice of one.
+    exclusive: options.filter((o) => o.group === g).length + (i === 0 ? alone.length : 0) > 1,
+    // An option that clears the whole block reads as one more choice in the first line.
+    options: [...(i === 0 ? alone : []), ...options.filter((o) => o.group === g)],
+  }))
+  if (free.length) lines.push({ label: '可多選', exclusive: false, options: free })
+  return lines
+}
+
+export interface Canvas {
+  /** Width and height, after orientation. Undefined when nothing sets a shape. */
+  ar?: [number, number]
+  /** The sentence each selected format option contributes; an orientation folded into a ratio says nothing. */
+  textOf: (o: OptionDef) => string
+}
+
+/** Combines the format block's ratio and orientation chips into one canvas shape. */
+export function canvasOf(selected: OptionDef[]): Canvas {
+  const ratio = selected.find((o) => o.ratio)
+  const orient = selected.find((o) => o.orient)?.orient
+  if (!ratio?.ratio) return { textOf: (o) => o.text }
+  const [w, h] = ratio.ratio
+  const turn = !!orient && w !== h && orient !== (w > h ? 'landscape' : 'portrait')
+  return {
+    ar: turn ? [h, w] : [w, h],
+    textOf: (o) => (o.orient ? '' : o === ratio && turn ? (o.turned ?? o.text) : o.text),
+  }
+}
+
+/** The canvas as the interface names it, e.g. 「4:5 直式」、「明信片 橫式」、「1:1」. */
+export function canvasLabel(formatIds: string[]): string | undefined {
+  const selected = formatIds.map((id) => BLOCK_BY_KIND.format.options.find((o) => o.id === id)).filter((o) => o !== undefined)
+  const ratio = selected.find((o) => o.ratio)
+  const orient = selected.find((o) => o.orient)
+  if (!ratio) return selected.find((o) => o.id === 'keep-ratio')?.label ?? orient?.label
+  const { ar } = canvasOf(selected)
+  const [w, h] = ar!
+  if (w === h) return ratio.label
+  const side = w > h ? '橫式' : '直式'
+  return ratio.id === 'r-postcard' ? `明信片 ${side}` : `${w}:${h} ${side}`
+}
 
 export function blockLabel(kind: BlockKind, heading?: string): string {
   if (kind === 'custom') return heading || '自訂段落'
