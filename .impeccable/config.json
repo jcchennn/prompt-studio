@@ -8,6 +8,12 @@
         "value": "inter",
         "createdAt": "2026-12-01T15:26:10.540Z",
         "reason": "finish reviewer dismissed: Inter Tight is the face in the user-chosen grounded-label sketch; Operate mode workhorse face"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "iansui",
+        "createdAt": "2026-12-19T09:14:54.525Z",
+        "reason": "agent: Iansui is the project's existing handwritten-style face (DESIGN.md Appearance section); in Sketch.tsx it letters the artwork inside a plate, not interface text"
       }
     ]
   }

@@ -24,7 +24,7 @@ export function ImportPanel({ onImported }: Props) {
   }
 
   return (
-    <main className="editor">
+    <main className="page import-page" id="main">
       <div className="ed-head">
         <h1>匯入 prompt</h1>
       </div>

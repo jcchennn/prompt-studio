@@ -11,24 +11,27 @@
 }
 
 /* ---------- handwriting ---------- */
-:root[data-style="handwritten"] :is(.wordmark, .tab, .search input, .lib-head h2, .modefilter, .lib-item .t, .empty, .ed-head h1, .title-input, .btn,
-  .segmented, .var label, .row h3, .addblock, .label h2, .label .meta, .label .medium, .label-empty, .copybar .fmt button, .copy,
+:root[data-style="handwritten"] :is(.tab, .search input, .page-head h1, .back, .textfilter, .plate-title, .intro h1, .intro-section h2, .how-title, .empty, .ed-head h1, .title-input, .btn,
+  .segmented, .var label, .row h3, .addblock, .label-empty, .copybar .fmt button, .copy,
   .field label, .appearance, .style-option, .toast) { font-family: var(--hand); }
 :root[data-style="handwritten"] .n { font-family: var(--font); }
+/* The wordmark is written in Pangolin, which has one weight: drawing it at 400 avoids a faked bold. */
+:root[data-style="handwritten"] .wordmark { font-family: "Pangolin", var(--hand); font-weight: 400; }
 
 /* ---------- pen-drawn rules ---------- */
-:root[data-style="handwritten"] :is(.topbar, .lib-item, .vars, .row, .addblock, .label .credit) { position: relative; border-color: transparent; }
-:root[data-style="handwritten"] :is(.topbar, .lib-item)::after,
-:root[data-style="handwritten"] :is(.vars, .row, .addblock, .label .credit)::before,
+:root[data-style="handwritten"] :is(.topbar, .filters, .vars, .row, .addblock, .start-hint, .label .credit) { position: relative; border-color: transparent; }
+:root[data-style="handwritten"] :is(.topbar, .filters)::after,
+:root[data-style="handwritten"] :is(.vars, .row, .addblock, .start-hint, .label .credit)::before,
 :root[data-style="handwritten"] .tab[aria-current="page"]::after {
   content: ""; position: absolute; left: 0; right: 0; height: 5px; pointer-events: none;
   background: var(--line-strong);
   -webkit-mask: var(--pen-line) 0 0 / 100% 100%; mask: var(--pen-line) 0 0 / 100% 100%;
 }
-:root[data-style="handwritten"] :is(.topbar, .lib-item)::after { bottom: -3px; }
-:root[data-style="handwritten"] :is(.vars, .row, .addblock, .label .credit)::before { top: -3px; }
+:root[data-style="handwritten"] :is(.topbar, .filters)::after { bottom: -3px; }
+:root[data-style="handwritten"] :is(.vars, .row, .addblock, .start-hint, .label .credit)::before { top: -3px; }
 :root[data-style="handwritten"] .tab[aria-current="page"]::after { bottom: 6px; background: var(--ink); transform: rotate(-1.2deg); }
-:root[data-style="handwritten"] .lib-item:nth-child(even)::after { transform: rotate(0.5deg) scaleX(-1); }
+:root[data-style="handwritten"] .sketch { border-color: var(--ink-2); transform: rotate(-0.4deg); }
+:root[data-style="handwritten"] .plate-card:nth-child(even) .sketch { transform: rotate(0.5deg); }
 :root[data-style="handwritten"] .row:nth-of-type(odd)::before { transform: rotate(-0.15deg); }
 :root[data-style="handwritten"] .row:nth-of-type(even)::before { transform: rotate(0.18deg) scaleX(-1); }
 
@@ -44,7 +47,6 @@
 :root[data-style="handwritten"] .copy { transform: rotate(-0.5deg); }
 :root[data-style="handwritten"] .copy:not(.blocked):not(:focus-visible) { outline: 1px solid var(--ink); outline-offset: -1px; }
 :root[data-style="handwritten"] .toast { outline: 1px solid var(--ink); outline-offset: -1px; }
-:root[data-style="handwritten"] .label h2 { transform: rotate(-0.6deg); transform-origin: 0 50%; }
 :root[data-style="handwritten"] .swatch { border-radius: 4px; }
 :root[data-style="handwritten"] .star, :root[data-style="handwritten"] .appearance-btn { border-radius: 4px; }
 

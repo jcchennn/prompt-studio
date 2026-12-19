@@ -1,7 +1,19 @@
-export type TaskMode = 'generate' | 'transform'
+/** generate: draw from words. transform: turn a photo into something new. grade: keep the photo, change only its color and light. */
+export type TaskMode = 'generate' | 'transform' | 'grade'
+
+/** What memory the image keeps. Labels live in core/taxonomy.ts. */
+/**
+ * Occasion ids are persisted. Only travel (風景), people (肖像) and general (通用) are offered;
+ * pet, everyday and milestone are kept so recipes saved with them still load (see OCCASION_OF).
+ */
+export type Occasion = 'travel' | 'people' | 'general' | 'pet' | 'everyday' | 'milestone'
+
+/** Style family, for filtering the gallery. */
+export type Look = 'illustration' | 'print' | 'photo' | 'craft'
 
 export type BlockKind =
   | 'task'
+  | 'original'
   | 'subject'
   | 'format'
   | 'preserve'
@@ -20,9 +32,19 @@ export interface OptionDef {
   id: string
   label: string
   text: string
-  /** Midjourney-style rendering, e.g. "--ar 4:5". Falls back to `text`. */
-  mj?: string
+  /** The canvas shape this option sets, in its own orientation; Midjourney gets it as `--ar`. */
+  ratio?: [number, number]
+  /** The text when the user turns the canvas to the other orientation. */
+  turned?: string
+  /** An orientation chip: turns a ratio option, or stands alone when no ratio is picked. */
+  orient?: 'portrait' | 'landscape'
   modes?: TaskMode[]
+  /** Options sharing a group exclude each other, e.g. aspect ratios. */
+  group?: string
+  /** Picking this clears every other option in the block, and picking another clears this, e.g. "no text". */
+  alone?: boolean
+  /** Not offered as a chip in these modes, because another block does the job there; still rendered when already selected. */
+  hideIn?: TaskMode[]
 }
 
 export interface BlockDef {
@@ -38,6 +60,8 @@ export interface BlockDef {
   sectionJoin?: string
   /** Only one option may be active at a time. */
   single?: boolean
+  /** Short note under the block name in the editor, e.g. which options exclude each other. */
+  hint?: string
   modes?: TaskMode[]
   options: OptionDef[]
 }
@@ -49,6 +73,12 @@ export interface BlockValue {
   options: string[]
   /** Free text written by the user or imported from a source; may contain {{var}}. */
   text?: string
+  /** 色彩 only: the background color picked with the color picker, as #rrggbb. */
+  background?: string
+  /** 主題內容 only: what to draw, in the user's own words (從零生圖 requires it). May hold {{variables}}. */
+  topic?: string
+  /** 主題內容 only: where it takes place, optional. Also picks the sketch's landmark. */
+  place?: string
 }
 
 export interface VarDef {
@@ -57,11 +87,13 @@ export interface VarDef {
   value: string
 }
 
-export type SourcePlatform = 'threads' | 'instagram' | 'civitai' | 'reddit' | 'builtin' | 'import'
+export type SourcePlatform = 'threads' | 'instagram' | 'civitai' | 'reddit' | 'x' | 'builtin' | 'import' | 'self'
 
 export interface RecipeSource {
   platform: SourcePlatform
   url?: string
+  /** A library recipe rewritten from someone's prompt into this tool's blocks: credited as 改編自, not as its source. */
+  adapted?: boolean
   author?: string
   /** Thumbnail of the original result, served by the source platform. */
   image?: string
@@ -69,22 +101,34 @@ export interface RecipeSource {
   reactions?: number
 }
 
+/** An image made with a recipe's own prompt: a real AI result, never a sketch, and labelled as one. */
+export interface RecipeResult {
+  src: string
+  width: number
+  height: number
+}
+
 export interface Recipe {
   id: string
   title: string
   summary?: string
   mode: TaskMode
+  /** Optional so recipes saved before occasions existed still load. Built-in recipes always set it. */
+  occasions?: Occasion[]
+  look?: Look
   tags: string[]
   variables: VarDef[]
   blocks: BlockValue[]
   source: RecipeSource
+  /** A result made with this recipe's prompt, shown in place of its sketch. Library recipes only. */
+  result?: RecipeResult
   createdAt?: string
 }
 
 export type OutputFormat = 'paragraph' | 'sections' | 'midjourney'
 
 export interface Segment {
-  /** Index of the block in recipe.blocks, so the UI can link preview ↔ editor. */
+  /** Index of the block in recipe.blocks, so the UI can link preview ↔ editor; -1 for a mode's fixed rules. */
   blockIndex: number
   kind: BlockKind
   heading: string

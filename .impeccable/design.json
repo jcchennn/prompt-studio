@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-01T15:28:55.154654+00:00",
+  "generatedAt": "2026-12-19T09:41:32.821499+00:00",
   "title": "Design System: Prompt Studio",
   "extensions": {
     "colorMeta": {
@@ -154,6 +154,21 @@
           "#f3f2f2"
         ]
       },
+      "wall-rail": {
+        "role": "neutral",
+        "displayName": "Wall Rail",
+        "canonical": "#f4f3f1",
+        "tonalRamp": [
+          "#282824",
+          "#44443c",
+          "#666657",
+          "#8b8b74",
+          "#a6a697",
+          "#c1c1b8",
+          "#ddddd9",
+          "#f3f3f2"
+        ]
+      },
       "conservator-red": {
         "role": "error",
         "displayName": "Conservator Red",
@@ -203,11 +218,11 @@
     "typographyMeta": {
       "display": {
         "displayName": "Display",
-        "purpose": "Wall-label title only; 1.125rem on mobile."
+        "purpose": "Page headings on entry and gallery views."
       },
       "title": {
         "displayName": "Title",
-        "purpose": "Editable recipe name in the editor head."
+        "purpose": "Editable recipe name in the editor head; occasion names under entry plates."
       },
       "wordmark": {
         "displayName": "Wordmark",
@@ -215,7 +230,11 @@
       },
       "body": {
         "displayName": "Body",
-        "purpose": "Interface default."
+        "purpose": "Interface default, tab labels, inputs."
+      },
+      "plate-title": {
+        "displayName": "Plate Title",
+        "purpose": "Recipe name under a gallery plate."
       },
       "label-body": {
         "displayName": "Label Body",
@@ -223,11 +242,15 @@
       },
       "label": {
         "displayName": "Label",
-        "purpose": "Buttons, chips, row labels, meta, Avoid and credit lines."
+        "purpose": "Buttons, chips, row labels, meta, Avoid and credit lines, occasion hints, plate summaries, text filters, back link."
       },
       "caption": {
         "displayName": "Caption",
-        "purpose": "Column headings, section headings inside the label, counts."
+        "purpose": "Gallery filter group labels and section headings inside the label."
+      },
+      "note": {
+        "displayName": "Note",
+        "purpose": "Plate meta, the 示意 notes and figcaption, tab counts."
       }
     },
     "shadows": [
@@ -266,12 +289,17 @@
       {
         "name": "duration-feedback",
         "value": "200ms",
-        "purpose": "Link tint, changed underline, toast rise and fade."
+        "purpose": "Link tint, changed underline, frame hover tint, toast rise and fade."
       },
       {
         "name": "duration-sheet",
         "value": "250ms",
         "purpose": "Mobile label sheet max-height expand."
+      },
+      {
+        "name": "plate-redraw",
+        "value": "220ms opacity from 0.55, house ease",
+        "purpose": "Editor sketch plate replays this fade each time blocks change the drawing."
       },
       {
         "name": "reduced-motion",
@@ -311,9 +339,9 @@
       "name": "Chips",
       "kind": "chip",
       "refersTo": "chip",
-      "description": "Pill option chips; black when on, dashed for add.",
-      "html": "<div class=\"ds-chips\"><button class=\"ds-chip\" aria-pressed=\"true\">4:5 直式</button><button class=\"ds-chip\" aria-pressed=\"false\">1:1</button><button class=\"ds-chip ds-add\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"><path d=\"M5 12h14\"/><path d=\"M12 5v14\"/></svg> 自訂文字</button></div>",
-      "css": ".ds-chips{--wall:#fafaf9;--panel:#fff;--ink:#111;--ink-2:#44403c;--mute:#6f6964;--line:#e7e5e4;--line-strong:#d6d3d1;--accent:#1f5fbf;--accent-tint:#e8effa;--danger:#b42318;--danger-tint:#fdf0ee;--ok:#1d7a46;display:flex;flex-wrap:wrap;gap:6px} .ds-chip{font-family:'Inter Tight','Noto Sans TC Variable','PingFang TC','Microsoft JhengHei',system-ui,sans-serif;border:1px solid var(--line);border-radius:999px;background:#fff;padding:3px 11px;font-size:13px;line-height:1.5;color:var(--ink-2);cursor:pointer;transition:border-color 150ms cubic-bezier(0.16,1,0.3,1),background-color 150ms cubic-bezier(0.16,1,0.3,1),color 150ms cubic-bezier(0.16,1,0.3,1)} .ds-chip:hover{border-color:var(--ink-2)} .ds-chip:focus-visible{outline:2px solid var(--accent);outline-offset:2px} .ds-chip[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)} .ds-add{color:var(--mute);border-style:dashed}"
+      "description": "Pill option chips; black when on, dashed for add, solid ink-soft outline for a missing required block.",
+      "html": "<div class=\"ds-chips\"><button class=\"ds-chip\" aria-pressed=\"true\">4:5 直式</button><button class=\"ds-chip\" aria-pressed=\"false\">1:1</button><button class=\"ds-chip ds-add\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"><path d=\"M5 12h14\"/><path d=\"M12 5v14\"/></svg> 自訂文字</button><button class=\"ds-chip ds-add ds-need\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"><path d=\"M5 12h14\"/><path d=\"M12 5v14\"/></svg> 風格</button></div>",
+      "css": ".ds-chips{--wall:#fafaf9;--panel:#fff;--ink:#111;--ink-2:#44403c;--mute:#6f6964;--line:#e7e5e4;--line-strong:#d6d3d1;--accent:#1f5fbf;--accent-tint:#e8effa;--danger:#b42318;--danger-tint:#fdf0ee;--ok:#1d7a46;display:flex;flex-wrap:wrap;gap:6px} .ds-chip{font-family:'Inter Tight','Noto Sans TC Variable','PingFang TC','Microsoft JhengHei',system-ui,sans-serif;border:1px solid var(--line);border-radius:999px;background:#fff;padding:3px 11px;font-size:13px;line-height:1.5;color:var(--ink-2);cursor:pointer;transition:border-color 150ms cubic-bezier(0.16,1,0.3,1),background-color 150ms cubic-bezier(0.16,1,0.3,1),color 150ms cubic-bezier(0.16,1,0.3,1)} .ds-chip:hover{border-color:var(--ink-2)} .ds-chip:focus-visible{outline:2px solid var(--accent);outline-offset:2px} .ds-chip[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)} .ds-add{color:var(--mute);border-style:dashed} .ds-need{border-style:solid;border-color:var(--ink-2);color:var(--ink)}"
     },
     {
       "name": "Segmented Control",
@@ -335,9 +363,9 @@
       "name": "Top Bar",
       "kind": "nav",
       "refersTo": "",
-      "description": "White bar: wordmark, text tabs with ink underline, underline search.",
-      "html": "<nav class=\"ds-top\"><span class=\"ds-wm\">Prompt Studio</span><a class=\"ds-tab\" aria-current=\"page\">配方庫 <span class=\"ds-n\">8</span></a><a class=\"ds-tab\">收藏</a><a class=\"ds-tab\">匯入</a><label class=\"ds-search\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><path d=\"m21 21-4.3-4.3\"/></svg><input placeholder=\"搜尋配方、風格、標籤\"></label></nav>",
-      "css": ".ds-top{--wall:#fafaf9;--panel:#fff;--ink:#111;--ink-2:#44403c;--mute:#6f6964;--line:#e7e5e4;--line-strong:#d6d3d1;--accent:#1f5fbf;--accent-tint:#e8effa;--danger:#b42318;--danger-tint:#fdf0ee;--ok:#1d7a46;font-family:'Inter Tight','Noto Sans TC Variable','PingFang TC','Microsoft JhengHei',system-ui,sans-serif;display:flex;align-items:center;gap:24px;height:60px;padding:0 24px;background:#fff;border-bottom:1px solid var(--line)} .ds-wm{font-weight:700;font-size:16px;letter-spacing:-0.01em;color:var(--ink)} .ds-tab{position:relative;height:100%;display:inline-flex;align-items:center;gap:6px;color:var(--mute);font-size:15px;cursor:pointer;text-decoration:none} .ds-tab:hover{color:var(--ink)} .ds-tab[aria-current=page]{color:var(--ink);font-weight:500} .ds-tab[aria-current=page]::after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--ink)} .ds-n{font-size:12px;color:var(--mute)} .ds-search{margin-left:auto;display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--ink);width:240px;padding:4px 0;color:var(--mute)} .ds-search input{font-family:'Inter Tight','Noto Sans TC Variable','PingFang TC','Microsoft JhengHei',system-ui,sans-serif;border:0;background:none;outline:none;width:100%;font-size:13px}"
+      "description": "Wordmark button home, ink 新建 button, text tabs with ink underline, underline search.",
+      "html": "<nav class=\"ds-top\"><button class=\"ds-wm\">Prompt Studio</button><button class=\"ds-new\" aria-label=\"新建配方\"><svg width=\"15\" height=\"15\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"><path d=\"M5 12h14\"/><path d=\"M12 5v14\"/></svg><span>新建</span></button><a class=\"ds-tab\" aria-current=\"page\">配方庫 <span class=\"ds-n\">48</span></a><a class=\"ds-tab\">收藏</a><a class=\"ds-tab\">我的配方</a><a class=\"ds-tab\">匯入</a><label class=\"ds-search\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><path d=\"m21 21-4.3-4.3\"/></svg><input placeholder=\"搜尋配方、風格、回憶\"></label></nav>",
+      "css": ".ds-top{--wall:#fafaf9;--panel:#fff;--ink:#111;--ink-2:#44403c;--mute:#6f6964;--line:#e7e5e4;--line-strong:#d6d3d1;--accent:#1f5fbf;--accent-tint:#e8effa;--danger:#b42318;--danger-tint:#fdf0ee;--ok:#1d7a46;--on:#111;--on-hover:#2a2826;--on-ink:#fff;font-family:'Inter Tight','Noto Sans TC Variable','PingFang TC','Microsoft JhengHei',system-ui,sans-serif;display:flex;align-items:center;gap:24px;height:60px;padding:0 24px;background:#fff;border-bottom:1px solid var(--line)} .ds-wm{background:none;border:0;padding:0;cursor:pointer;font-family:inherit;font-weight:700;font-size:16px;letter-spacing:-0.01em;color:var(--ink)} .ds-tab{position:relative;height:100%;display:inline-flex;align-items:center;gap:6px;color:var(--mute);font-size:15px;cursor:pointer;text-decoration:none} .ds-tab:hover{color:var(--ink)} .ds-tab[aria-current=page]{color:var(--ink);font-weight:500} .ds-tab[aria-current=page]::after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--ink)} .ds-n{font-size:12px;color:var(--mute)} .ds-search{margin-left:auto;display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--ink);width:240px;padding:4px 0;color:var(--mute)} .ds-search input{font-family:'Inter Tight','Noto Sans TC Variable','PingFang TC','Microsoft JhengHei',system-ui,sans-serif;border:0;background:none;outline:none;width:100%;font-size:13px} .ds-new{font-family:'Inter Tight','Noto Sans TC Variable','PingFang TC','Microsoft JhengHei',system-ui,sans-serif;margin-left:-12px;display:inline-flex;align-items:center;gap:6px;background:var(--on);color:var(--on-ink);border:1px solid var(--on);border-radius:0;padding:6px 12px;font-size:13px;line-height:1.4;cursor:pointer;transition:background-color 150ms cubic-bezier(0.16,1,0.3,1)} .ds-new:hover{background:var(--on-hover)} .ds-new:focus-visible,.ds-wm:focus-visible,.ds-tab:focus-visible{outline:2px solid var(--ink);outline-offset:2px}"
     },
     {
       "name": "Wall Label",
@@ -346,16 +374,33 @@
       "description": "The signature output preview typeset as a museum label.",
       "html": "<article class=\"ds-label\"><h2>復古手繪旅行繪本</h2><p class=\"ds-meta\">從零生圖 · 4:5 直式</p><p class=\"ds-medium\">50–60 年代繪本、鬆散炭筆線</p><p class=\"ds-body\">Create a single illustration. The theme is <span class=\"ds-var-mark\">Kyoto</span>. <span class=\"ds-changed\">Loose charcoal and navy ink lines.</span> Restrained palette of 6–7 colors.</p><p class=\"ds-avoid\">Avoid — photorealism, gradients, 3D rendering</p><footer class=\"ds-credit\"><span>Source — <a href=\"#\">Threads</a></span><span>1,275 字元</span></footer></article>",
       "css": ".ds-label{--wall:#fafaf9;--panel:#fff;--ink:#111;--ink-2:#44403c;--mute:#6f6964;--line:#e7e5e4;--line-strong:#d6d3d1;--accent:#1f5fbf;--accent-tint:#e8effa;--danger:#b42318;--danger-tint:#fdf0ee;--ok:#1d7a46;font-family:'Inter Tight','Noto Sans TC Variable','PingFang TC','Microsoft JhengHei',system-ui,sans-serif;background:#fff;border:1px solid var(--line);padding:32px 40px;color:var(--ink);max-width:520px} .ds-label h2{margin:0;font-size:26px;font-weight:700;letter-spacing:-0.015em;line-height:1.2} .ds-meta{margin:6px 0 0;color:var(--mute);font-size:13px} .ds-medium{margin:2px 0 0;color:var(--ink-2);font-size:13px} .ds-body{margin:24px 0 0;font-size:15px;line-height:1.75;max-width:62ch} .ds-var-mark{color:var(--accent);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px} .ds-changed{border-radius:2px;box-shadow:inset 0 -2px 0 var(--accent)} .ds-changed:hover{background:var(--accent-tint);box-shadow:0 0 0 2px var(--accent-tint)} .ds-avoid{margin:12px 0 0;color:var(--ink-2);font-size:13px;line-height:1.6} .ds-credit{margin-top:16px;padding-top:16px;border-top:1px solid var(--line);display:flex;justify-content:space-between;color:var(--mute);font-size:13px;font-variant-numeric:tabular-nums} .ds-credit a{color:var(--accent);text-underline-offset:3px}"
+    },
+    {
+      "name": "Sketch Plate in Frame",
+      "kind": "card",
+      "refersTo": "frame",
+      "description": "Gallery item: a rule-drawn plate hanging at its own ratio in a fixed-height frame, left-aligned and vertically centered, with its label below. Frame tints wall rail on hover.",
+      "html": "<ul class=\"ds-plates\"><li><button class=\"ds-open\"><span class=\"ds-frame\"><svg class=\"ds-sketch\" viewBox=\"0 0 120 150\" style=\"--rw:120;--rh:150\"><rect width=\"120\" height=\"150\" fill=\"#f3ead8\"/><rect y=\"102\" width=\"120\" height=\"48\" fill=\"#9fb58a\"/><path d=\"M0 102 L38 58 L64 86 L88 50 L120 96 L120 102Z\" fill=\"#5d7d9a\" stroke=\"#2b2a33\" stroke-width=\"0.8\" stroke-linejoin=\"round\"/><circle cx=\"92\" cy=\"28\" r=\"9\" fill=\"#e4a24c\" stroke=\"#2b2a33\" stroke-width=\"0.8\"/></svg></span><span class=\"ds-title\">復古手繪旅行繪本</span><span class=\"ds-meta\">從零生圖 · 4:5 · 繪本</span><span class=\"ds-sum\">鬆散炭筆線與限色平塗。</span></button></li><li><button class=\"ds-open\"><span class=\"ds-frame\"><svg class=\"ds-sketch\" viewBox=\"0 0 160 90\" style=\"--rw:160;--rh:90\"><rect width=\"160\" height=\"90\" fill=\"#fbf4ea\"/><rect y=\"62\" width=\"160\" height=\"28\" fill=\"#e9b8a6\"/><rect x=\"58\" y=\"34\" width=\"44\" height=\"28\" fill=\"#f6dfc8\" stroke=\"#3a2b2b\" stroke-width=\"0.8\"/><rect x=\"58\" y=\"30\" width=\"44\" height=\"6\" fill=\"#d9687a\"/></svg></span><span class=\"ds-title\">生日派對邀請卡</span><span class=\"ds-meta\">從零生圖 · 16:9 · 扁平插畫</span></button></li></ul><p class=\"ds-note\">圖是依積木規則畫出的示意，用來比較版面、配色和筆觸，不是 AI 生成的結果。</p>",
+      "css": ".ds-plates{--wall:#fafaf9;--panel:#fff;--ink:#111;--ink-2:#44403c;--mute:#6f6964;--line:#e7e5e4;--line-strong:#d6d3d1;--rail:#f4f3f1;--accent:#1f5fbf;--accent-tint:#e8effa;--danger:#b42318;--danger-tint:#fdf0ee;--ok:#1d7a46;--on:#111;--on-hover:#2a2826;--on-ink:#fff;font-family:'Inter Tight','Noto Sans TC Variable','PingFang TC','Microsoft JhengHei',system-ui,sans-serif;list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:40px 24px;color:var(--ink)} .ds-open{font-family:'Inter Tight','Noto Sans TC Variable','PingFang TC','Microsoft JhengHei',system-ui,sans-serif;width:100%;display:flex;flex-direction:column;text-align:left;background:none;border:0;padding:0;cursor:pointer;color:inherit} .ds-frame{display:grid;place-items:center start;height:260px;padding:16px 16px 16px 0;container-type:size;transition:background-color 200ms cubic-bezier(0.16,1,0.3,1)} .ds-open:hover .ds-frame{background:var(--rail)} .ds-open:focus-visible{outline:2px solid var(--accent);outline-offset:2px} .ds-sketch{display:block;aspect-ratio:var(--rw)/var(--rh);width:min(100cqw,100cqh*var(--rw)/var(--rh));border:1px solid var(--line-strong)} .ds-title{margin-top:12px;font-size:15px;font-weight:500;line-height:1.4} .ds-open:hover .ds-title{text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--line-strong)} .ds-meta{margin-top:2px;font-size:12px;color:var(--mute)} .ds-sum{margin-top:4px;font-size:13px;color:var(--ink-2);line-height:1.5} .ds-note{font-family:'Inter Tight','Noto Sans TC Variable','PingFang TC','Microsoft JhengHei',system-ui,sans-serif;margin-top:40px;font-size:12px;color:var(--mute)}"
+    },
+    {
+      "name": "New Tile",
+      "kind": "button",
+      "refersTo": "new-tile",
+      "description": "The entry grid's ＋ 新建 tile: a 4:5 ink block in a frame, same action as the top-bar 新建 button.",
+      "html": "<button class=\"ds-occ\"><span class=\"ds-frame\"><span class=\"ds-newplate\"><svg width=\"36\" height=\"36\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.25\" stroke-linecap=\"round\"><path d=\"M5 12h14\"/><path d=\"M12 5v14\"/></svg></span></span><span class=\"ds-name\">新建</span><span class=\"ds-hint\">從空白開始堆積木</span></button>",
+      "css": ".ds-occ{--wall:#fafaf9;--panel:#fff;--ink:#111;--ink-2:#44403c;--mute:#6f6964;--line:#e7e5e4;--line-strong:#d6d3d1;--rail:#f4f3f1;--accent:#1f5fbf;--accent-tint:#e8effa;--danger:#b42318;--danger-tint:#fdf0ee;--ok:#1d7a46;--on:#111;--on-hover:#2a2826;--on-ink:#fff;font-family:'Inter Tight','Noto Sans TC Variable','PingFang TC','Microsoft JhengHei',system-ui,sans-serif;width:260px;display:flex;flex-direction:column;text-align:left;background:none;border:0;padding:0;cursor:pointer;color:var(--ink)} .ds-frame{display:grid;place-items:center start;height:260px;padding:16px 16px 16px 0;transition:background-color 200ms cubic-bezier(0.16,1,0.3,1)} .ds-occ:hover .ds-frame{background:var(--rail)} .ds-occ:focus-visible{outline:2px solid var(--accent);outline-offset:2px} .ds-newplate{display:grid;place-items:center;height:100%;aspect-ratio:4/5;max-width:100%;background:var(--on);color:var(--on-ink);transition:background-color 150ms cubic-bezier(0.16,1,0.3,1)} .ds-occ:hover .ds-newplate{background:var(--on-hover)} .ds-name{margin-top:12px;font-size:18px;font-weight:700;line-height:1.3} .ds-hint{color:var(--mute);font-size:13px}"
     }
   ],
   "narrative": {
     "northStar": "The Wall Label",
-    "overview": "The tool is a gallery wall. The assembled prompt is the exhibit's label: a bold title, a mode and ratio line, a medium line, the body text, an \"Avoid —\" note, and a \"Source —\" credit pinned to the foot. Everything around it (the recipe list, the block editor) is hung on the same off-white wall with hairlines instead of boxes, so the white label panel is the one object that reads as a placed thing.\n\nDensity is a working-tool density: three columns at desktop (list 280px, editor fluid, label 420 to 560px), rows separated by single hairlines, labels in a fixed left column, and controls that are mostly text. Color is almost entirely ink on stone. A single gallery blue marks what the user has touched: filled variables, the sentence that just changed, focus, links. Black is the \"on\" state for every choice.\n\nSurfaces are flat. Corners are square on everything rectangular and fully round only on chips. There are no elevation shadows; depth comes from the white label sitting on the off-white wall behind a one-pixel hairline.",
+    "overview": "The tool is a gallery wall. Recipes hang on it as sketch plates, small SVG illustrations drawn by rule in each recipe's own palette and technique, each with a short wall label beneath. Opening a recipe walks up to its plate: the plate fills the right column, and a one-line toggle under it unfolds the assembled prompt, typeset as the exhibit's label (a bold title, a mode and ratio line, a medium line, the body text, an \"Avoid —\" note, and a \"Source —\" credit pinned to the foot). Everything else (the occasion entry, the gallery filters, the block editor) sits on the same off-white wall with hairlines instead of boxes, so the plates and the white label panel are the only objects that read as placed things.\n\nDensity is a working-tool density in the editor (two columns: blocks fluid, plate and label 420 to 560px; rows separated by single hairlines, labels in a fixed left column, controls that are mostly text) and an exhibition density on the entry and gallery pages (plates in equal-height frames with generous gaps). The interface is ink on stone; color lives only inside the plates. A single gallery blue marks what the user has touched: filled variables, the sentence that just changed, focus, links. Black is the \"on\" state for every choice and the fill of the one creative action, 新建.\n\nSurfaces are flat. Corners are square on everything rectangular and fully round only on chips. There are no elevation shadows; depth comes from the white label and the plates hanging on the off-white wall behind a one-pixel rule.",
     "keyCharacteristics": [
       "Off-white wall, white label panel, ink type, warm-gray secondary text.",
+      "Rule-drawn sketch plates as the only place color appears, always marked as illustrations, not AI output; the scene follows the recipe's content and the hand follows its one main style.",
       "One accent (gallery blue) reserved for user-touched content, focus and links.",
       "Black fill as the universal selected state (chips, segmented control, primary action).",
-      "Hairline rules, not cards; square corners except pill chips.",
+      "Hairline rules, not cards; plates hang bare in fixed-height frames; square corners except pill chips.",
       "Wall-label typesetting of the output with \"Avoid —\" and \"Source —\" lines."
     ],
     "rules": [
@@ -370,30 +415,75 @@
         "section": "colors"
       },
       {
+        "name": "The Color-In-Plates Rule",
+        "body": "Color lives only inside sketch plates. The interface around them stays neutral in every style, and a plate keeps its own palette and paper ground in dark mode and under every appearance style; the interface never borrows a plate's colors.",
+        "section": "colors"
+      },
+      {
+        "name": "The Same-Wall Rule",
+        "body": "A style may change color, typeface, corner radius and drawing that takes no space. It never changes size, spacing, position or border width.",
+        "section": "appearance"
+      },
+      {
+        "name": "The Short-Text Rule",
+        "body": "In 手寫筆記 the Iansui handwriting face sets headings, tabs, block names, chips and buttons. The prompt body, the Avoid note, typed input and numbers stay in the regular face because they are read closely.",
+        "section": "appearance"
+      },
+      {
+        "name": "The Pen-Outline Rule",
+        "body": "Highlighter lime is pale on white, so every selected control in 手寫筆記 also takes an ink outline.",
+        "section": "appearance"
+      },
+      {
+        "name": "The Hue-Is-Kind Rule",
+        "body": "In 貼紙圖鑑 a hue always means the same kind of block, whatever its position. Hues are never assigned by order or for variety.",
+        "section": "appearance"
+      },
+      {
+        "name": "The Role Rule",
+        "body": "Rules below that name gallery blue, ink fills, square corners or a single typeface describe the gallery look. The roles hold in every style: the accent marks only what the user touched, plus focus and links; `--on` is the one selected fill; danger stays red and distinct from the accent. Text keeps at least 4.5:1 on every ground it is drawn on.",
+        "section": "appearance"
+      },
+      {
         "name": "The Weight-Not-Face Rule",
-        "body": "Emphasis is a weight change (400 to 500 to 700) inside the one family. The current item in the list is bold, the active tab is 500; nothing switches typeface.",
+        "body": "Emphasis is a weight change (400 to 500 to 700) inside the one family. The active tab, the selected text filter and plate titles are 500; page and occasion headings are 700; nothing switches typeface.",
         "section": "typography"
       },
       {
+        "name": "The Hanging Frame Rule",
+        "body": "A frame is a fixed-height stretch of wall (260px; 168px at 900px and below), not a box. The plate hangs inside it at its own aspect ratio, sized by container query units to the frame's width or height, vertically centered and left-aligned, so every label below starts on the same line whatever the ratio. Frames are never cropped to a shared ratio. In the editor the plate is centered instead, in a frame that fills the right column while the prompt is folded and shrinks to `clamp(140px, 21vh, 220px)` while it is open.",
+        "section": "layout"
+      },
+      {
         "name": "The Hung-Not-Lifted Rule",
-        "body": "Panels hang on the wall; they never float. Use ground color and hairlines for separation, and reserve `box-shadow` for zero-blur tint bleeds and inset rules.",
+        "body": "Panels and plates hang on the wall; they never float. Use ground color and hairlines for separation, and reserve `box-shadow` for zero-blur tint bleeds and inset rules.",
         "section": "elevation"
+      },
+      {
+        "name": "The Illustration-Not-Output Rule",
+        "body": "Any page that shows sketch plates carries one Note-size line saying they are rule-drawn illustrations for comparing layout, color and stroke, not AI-generated results. The editor plate carries it as a figcaption (shortened on mobile).",
+        "section": "components"
       }
     ],
     "dos": [
       "**Do** keep gallery blue for filled variables, the changed sentence, focus, caret, selection and links only.",
       "**Do** show every selected state as an ink fill (chips, segments, copy) or ink text with an underline (text filters).",
-      "**Do** separate regions with 1px hairlines on the off-white wall; box only the wall label.",
+      "**Do** separate regions with 1px hairlines on the off-white wall; box only the wall label, and border only the sketch plates.",
+      "**Do** hang plates in fixed-height frames at their own ratio, vertically centered and left-aligned, with the label below.",
+      "**Do** keep color inside the plates and mark every page of plates as rule-drawn illustrations, not AI output.",
       "**Do** keep rectangles square and reserve the pill for chips.",
       "**Do** set the output as a wall label: title, meta, medium, body, \"Avoid —\", \"Source —\" credit.",
       "**Do** keep the copy action ink-filled at the bottom-right of the label, one step away at every width.",
+      "**Do** keep 新建 one ink button right after the wordmark on every view.",
       "**Do** use the house ease `cubic-bezier(0.16, 1, 0.3, 1)` at 150 to 250ms, and honor reduced motion."
     ],
     "donts": [
       "**Don't** add elevation shadows or blurred drop shadows; `box-shadow` is only for zero-blur tint bleeds and inset rules.",
       "**Don't** use gallery blue as a button fill or a selected-state color.",
       "**Don't** round buttons, inputs or panels.",
-      "**Don't** introduce a second typeface or a mono face for the prompt text."
+      "**Don't** introduce a second typeface or a mono face for the prompt text.",
+      "**Don't** wrap a plate and its label in a card, crop plates to a shared ratio, or give plates a shadow or radius.",
+      "**Don't** tint interface chrome with a plate's palette, or recolor plates for dark mode or an appearance style."
     ]
   }
 }

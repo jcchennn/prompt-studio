@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { assemble } from '../../src/core/assemble'
 import { toPost, type CivitaiImage } from './civitai'
-import { normalize, rejectReason, select, similarity, splitBlocks, titleFor, toRecipe, type RawPost } from './recipe'
+import { digest } from './digest'
+import { rejectReason, select, similarity, titleFor, type RawPost } from './filter'
 
 const GOOD =
   'A quiet harbor town at dawn, drawn as a storybook illustration.  Fishing boats rest beside a stone pier.\nMuted palette of slate blue and ochre. Soft morning sunlight falls across the roofs. Low camera angle with wide negative space.'
@@ -11,7 +11,7 @@ const post = (id: string, prompt: string, reactions = 500, author = id): RawPost
   prompt,
   source: { platform: 'civitai', url: `https://civitai.com/images/${id}`, author, reactions },
 })
-const opts = { limit: 10, minReactions: 300, perAuthor: 2, now: '2026-01-01T00:00:00.000Z' }
+const opts = { limit: 10, minReactions: 300, perAuthor: 2 }
 
 describe('rejectReason', () => {
   it('accepts a natural-language prompt', () => expect(rejectReason(GOOD)).toBeNull())
@@ -31,15 +31,7 @@ describe('rejectReason', () => {
   ])('%s', (reason, text) => expect(rejectReason(text)).toBe(reason))
 })
 
-describe('toRecipe', () => {
-  it('sorts sentences into blocks', () => {
-    expect(splitBlocks(GOOD).map((b) => b.heading ?? b.kind)).toEqual(['task', 'subject', 'color', 'LIGHTING', 'composition'])
-  })
-
-  it('copies back exactly the original wording', () => {
-    expect(assemble(toRecipe(post('1', GOOD), opts.now), 'paragraph').text).toBe(normalize(GOOD))
-  })
-
+describe('titleFor', () => {
   it('cuts long titles at a word', () => {
     expect(titleFor(GOOD)).toBe('Quiet harbor town at dawn, drawn as a…')
   })
@@ -52,20 +44,36 @@ describe('toRecipe', () => {
 describe('select', () => {
   it('takes the most reacted first and respects the limit', () => {
     const other = GOOD.replace(/harbor|dawn|boats|pier|stone/g, 'desert').replace('Fishing', 'Camel')
-    const { added } = select([post('low', other, 400), post('high', GOOD, 900)], [], { ...opts, limit: 1 })
-    expect(added.map((r) => r.id)).toEqual(['high'])
+    const { picked } = select([post('low', other, 400), post('high', GOOD, 900)], { ...opts, limit: 1 })
+    expect(picked.map((p) => p.id)).toEqual(['high'])
   })
 
-  it('skips known ids, near-duplicates and low reactions', () => {
-    const known = toRecipe(post('known', GOOD), opts.now)
-    const { added, rejected } = select([post('known', GOOD), post('repost', `${GOOD} Calm.`), post('quiet', GOOD, 10)], [known], opts)
-    expect(added).toEqual([])
-    expect(rejected).toEqual({ 已經收錄: 1, 內容重複: 1, 熱度不足: 1 })
+  it('skips near-duplicates, low reactions and a third post by the same author', () => {
+    const a = GOOD
+    const b = 'An astronaut repairs a satellite above a glowing planet, drawn as a crisp technical illustration. Muted palette of navy and orange.'
+    const c = 'A tiny bakery on a rainy corner, painted in loose gouache with visible brush marks. Warm window light spills onto the wet street at dusk while a cyclist passes.'
+    const { picked, rejected } = select(
+      [post('1', a, 900, 'x'), post('repost', `${a} Calm.`, 800), post('quiet', b, 10), post('2', b, 700, 'x'), post('3', c, 600, 'x')],
+      opts,
+    )
+    expect(picked.map((p) => p.id)).toEqual(['1', '2'])
+    expect(rejected).toEqual({ 內容重複: 1, 熱度不足: 1, 同作者已達上限: 1 })
   })
 
   it('similarity separates unrelated prompts', () => {
     expect(similarity(GOOD, GOOD)).toBe(1)
     expect(similarity(GOOD, 'An astronaut repairs a satellite above a glowing planet.')).toBeLessThan(0.2)
+  })
+})
+
+describe('digest', () => {
+  it('fences prompts and neutralises markdown in names', () => {
+    const p = post('1', `${GOOD} Signed \`@someone\`.`, 900, '@evil_[x](y)')
+    const body = digest([p], { 太短: 2 }, 5)
+    expect(body).toContain("```text\n")
+    expect(body).not.toMatch(/`@someone/)
+    expect(body).not.toContain('@evil')
+    expect(body).toContain('略過：太短 2')
   })
 })
 

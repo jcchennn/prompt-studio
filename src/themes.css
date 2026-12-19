@@ -63,19 +63,19 @@
   --ok-ink: #141312;
 }
 
-/* ---------- 手寫筆記 handwritten: pen and highlighter on white paper; chalk on slate in dark ---------- */
+/* ---------- 手寫筆記 handwritten: pen and soft-blue highlighter on blue-white paper; chalk on slate in dark ---------- */
 [data-style="handwritten"] {
   color-scheme: light;
-  --wall: #fbfbf9;
+  --wall: #f8f8ff;
   --panel: #ffffff;
-  --rail: #f0f0ec;
+  --rail: #eeeef8;
   --ink: #23263b;
   --ink-2: #41455c;
   --mute: #62667c;
   --line: #d9dae0;
   --line-strong: #a9acba;
-  --on: #cdee5c;
-  --on-hover: #bde047;
+  --on: #bfd6f6;
+  --on-hover: #a9c6ef;
   --on-ink: #23263b;
   --accent: #1d4fd0;
   --accent-tint: #e6edfc;

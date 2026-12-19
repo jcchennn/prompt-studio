@@ -1,12 +1,20 @@
-import { Plus, RotateCcw, Save, Trash2, X } from 'lucide-react'
-import { useState } from 'react'
+import { ArrowLeft, ArrowRight, Check, Lock, Plus, RotateCcw, Save, Trash2, X } from 'lucide-react'
+import { useRef, useState, type ReactNode } from 'react'
 import { blockApplies, optionsFor, switchMode } from '../core/assemble'
-import { BLOCK_BY_KIND, BLOCK_ORDER, BLOCKS, blockLabel } from '../core/blocks'
-import type { BlockKind, BlockValue, Recipe, TaskMode, VarDef } from '../core/types'
+import { BLOCK_BY_KIND, BLOCK_ORDER, BLOCKS, blockLabel, conflictsIn, contradicted, MODE_RULES, optionLines, toggleOption } from '../core/blocks'
+import { credited } from '../core/credit'
+import { isLockedPick, settle, withDefaults } from '../core/defaults'
+import { libraryKinds, settledIn, stepDone, stepKinds, stepsFor } from '../core/steps'
+import { MODES } from '../core/taxonomy'
+import { missingBlocks, requiredBlocks } from '../core/structure'
+import type { BlockDef, BlockKind, BlockValue, OptionDef, Recipe, TaskMode, VarDef } from '../core/types'
+import { Credit } from './Credit'
 
 interface Props {
   recipe: Recipe
   isMine: boolean
+  /** A new recipe from ＋ 新建, not saved yet. */
+  isDraft: boolean
   dirty: boolean
   missing: Set<string>
   linkedBlock: number | null
@@ -15,10 +23,87 @@ interface Props {
   onReset: () => void
   onSaveCopy: () => void
   onDelete: () => void
+  /** Guided steps, or every block at once. */
+  view: EditorView
+  onView: (v: EditorView) => void
+  /** The last step's button: unfold the prompt beside the plate. */
+  onFinish: () => void
 }
 
-export function Editor({ recipe, isMine, dirty, missing, linkedBlock, onHoverBlock, onChange, onReset, onSaveCopy, onDelete }: Props) {
+export type EditorView = 'steps' | 'all'
+
+/** What the picker opens on before a color is chosen: the warm paper most plates are drawn on. */
+const PAPER = '#f3ede1'
+
+/** The 色彩 block's background color: a swatch that opens the system color picker, and a way back to none. */
+function BackgroundPick({ value, onPick, onClear }: { value?: string; onPick: (hex: string) => void; onClear?: () => void }) {
+  return (
+    <div className="optline bg-pick" role="group" aria-label="背景色">
+      <span className="optline-label" aria-hidden>
+        背景色
+      </span>
+      <div className="chips">
+        <label className={`chip bg-swatch${value ? ' set' : ''}`} title="用色票挑背景色">
+          <span className="dot" style={value ? { background: value } : undefined} aria-hidden />
+          {value ? value.toUpperCase() : '選顏色'}
+          <input type="color" value={value ?? PAPER} onChange={(e) => onPick(e.target.value)} aria-label="選背景色" />
+        </label>
+        {value && onClear && (
+          <button className="chip add" onClick={onClear}>
+            不指定
+          </button>
+        )}
+      </div>
+    </div>
+  )
+}
+
+type Field = 'topic' | 'place'
+
+/** 主題內容's own words, over its chips: what to draw (required in 從零生圖) and, optionally, where. */
+function SubjectFields({ topic, place, focus, onFocused, onChange }: { topic?: string; place?: string; focus?: Field; onFocused?: () => void; onChange: (field: Field, value: string) => void }) {
+  return (
+    <div className="optlines subject-fields">
+      <div className="optline">
+        <label className="optline-label" htmlFor="subject-topic">
+          主題<em>必填</em>
+        </label>
+        <input
+          id="subject-topic"
+          value={topic ?? ''}
+          autoFocus={focus === 'topic'}
+          onFocus={onFocused}
+          placeholder="例如：我和家人在海邊散步、巷口的早餐店"
+          onChange={(e) => onChange('topic', e.target.value)}
+        />
+      </div>
+      <div className="optline">
+        <label className="optline-label" htmlFor="subject-place">
+          地點<em>選填</em>
+        </label>
+        <input
+          id="subject-place"
+          value={place ?? ''}
+          autoFocus={focus === 'place'}
+          onFocus={onFocused}
+          placeholder="例如：京都、首爾、紐約"
+          onChange={(e) => onChange('place', e.target.value)}
+        />
+      </div>
+    </div>
+  )
+}
+
+export function Editor({ recipe, isMine, isDraft, dirty, missing, linkedBlock, onHoverBlock, onChange, onReset, onSaveCopy, onDelete, view, onView, onFinish }: Props) {
   const [openText, setOpenText] = useState<Set<number>>(new Set())
+  const [step, setStep] = useState(0)
+  /** What the last pick took back elsewhere, shown under the block it was picked in. */
+  const [notice, setNotice] = useState<{ block: number; text: string } | null>(null)
+  const stepperRef = useRef<HTMLOListElement>(null)
+  /** A recipe from the library (not the user's own, not a new draft): its mode is fixed. */
+  const library = !isMine && !isDraft
+  /** The subject field typed into before its block existed: it keeps the focus once the block is added. */
+  const [typedInto, setTypedInto] = useState<Field | undefined>()
 
   const setBlock = (i: number, next: BlockValue) => {
     const blocks = recipe.blocks.slice()
@@ -26,26 +111,47 @@ export function Editor({ recipe, isMine, dirty, missing, linkedBlock, onHoverBlo
     onChange({ ...recipe, blocks }, i)
   }
 
+  /** Applies a pick: anything that contradicts it elsewhere in the recipe is taken back, and the user is told. */
+  const commit = (blocks: BlockValue[], i: number, id: string, label: string) => {
+    // A required choice the pick took back gets its default again, if one still fits (radio buttons never go empty).
+    const { recipe: filled, dropped, restored } = settle(recipe, blocks, i, id)
+    const swapped = restored.length ? `，改選「${restored.join('」、「')}」` : ''
+    setNotice(dropped.length ? { block: i, text: `選了「${label}」，已取消和它矛盾的「${dropped.join('」、「')}」${swapped}。` } : null)
+    onChange(filled, i)
+  }
+
   const toggle = (i: number, id: string) => {
+    // A required choice is swapped, never cleared: clicking the only pick does nothing.
+    if (isLockedPick(recipe, i, id)) return
     const b = recipe.blocks[i]
     const def = b.kind === 'custom' ? undefined : BLOCK_BY_KIND[b.kind]
-    const on = b.options.includes(id)
-    const options = on ? b.options.filter((x) => x !== id) : def?.single ? [id] : [...b.options, id]
-    setBlock(i, { ...b, options })
+    const blocks = recipe.blocks.slice()
+    blocks[i] = { ...b, options: toggleOption(def, b.options, id) }
+    commit(blocks, i, id, def?.options.find((o) => o.id === id)?.label ?? id)
   }
 
   const removeBlock = (i: number) => {
     onChange({ ...recipe, blocks: recipe.blocks.filter((_, j) => j !== i) })
   }
 
-  const addBlock = (kind: BlockKind) => {
+  /** Inserts a block at its canonical place; the guided view passes the option or text that created it. */
+  const addBlock = (kind: BlockKind, init: { option?: string; text?: string; background?: string; topic?: string; place?: string } = {}) => {
     const blocks = recipe.blocks.slice()
     const order = BLOCK_ORDER.indexOf(kind)
     let at = blocks.findIndex((b) => BLOCK_ORDER.indexOf(b.kind) > order)
     if (at < 0) at = blocks.length
-    blocks.splice(at, 0, { kind, options: [], text: kind === 'custom' ? '' : undefined })
-    if (kind === 'custom') setOpenText(new Set([...openText, at]))
-    onChange({ ...recipe, blocks }, at)
+    const options = init.option ? toggleOption(kind === 'custom' ? undefined : BLOCK_BY_KIND[kind], [], init.option) : []
+    const text = kind === 'custom' ? '' : init.text
+    const extra = { ...(init.background && { background: init.background }), ...(init.topic !== undefined && { topic: init.topic }), ...(init.place !== undefined && { place: init.place }) }
+    blocks.splice(at, 0, { kind, options, text, ...extra })
+    if (text !== undefined) setOpenText(new Set([...[...openText].map((j) => (j >= at ? j + 1 : j)), at]))
+    if (init.option && kind !== 'custom') commit(blocks, at, init.option, BLOCK_BY_KIND[kind].options.find((o) => o.id === init.option)?.label ?? init.option)
+    else onChange({ ...recipe, blocks }, at)
+  }
+
+  const go = (k: number) => {
+    setStep(k)
+    requestAnimationFrame(() => stepperRef.current?.scrollIntoView({ block: 'nearest' }))
   }
 
   const setVar = (key: string, value: string) => {
@@ -55,29 +161,395 @@ export function Editor({ recipe, isMine, dirty, missing, linkedBlock, onHoverBlo
   }
 
   const setMode = (mode: TaskMode) => {
-    if (mode === recipe.mode) return
-    onChange(switchMode(recipe, mode))
+    if (mode === recipe.mode || library) return
+    setNotice(null)
+    onChange(withDefaults(switchMode(recipe, mode)))
   }
 
   const present = new Set(recipe.blocks.map((b) => b.kind))
-  const addable = BLOCKS.filter((d) => !present.has(d.kind) && (!d.modes || d.modes.includes(recipe.mode)))
+  // A library recipe in 從零生圖 or 轉換照片 opens to its canvas and layout only; the rest is settled.
+  const settled = settledIn(recipe, library)
+  const changeable = (kind: BlockKind) => !settled || libraryKinds(recipe.mode).includes(kind)
+  const addable = BLOCKS.filter((d) => !present.has(d.kind) && (!d.modes || d.modes.includes(recipe.mode)) && changeable(d.kind))
+  const needed = new Set(missingBlocks(recipe))
+  const requiredAddable = addable.filter((d) => needed.has(d.kind))
+  const optional = addable.filter((d) => !needed.has(d.kind))
+  const emptyRequired = [...needed].filter((k) => present.has(k)).map((k) => blockLabel(k))
+  const editableTitle = isMine || isDraft
+  const conflicts = conflictsIn(recipe.blocks)
+  const clashing = new Set(conflicts.flatMap((c) => [c.a.id, c.b.id]))
+  const against = contradicted(recipe.blocks)
+
+  const required = new Set(requiredBlocks(recipe.mode))
+  const guided = view === 'steps'
+
+  const hintOf = (kind: BlockKind, opts: OptionDef[]) => {
+    const def = kind === 'custom' ? undefined : BLOCK_BY_KIND[kind]
+    const lines = def ? optionLines(def, opts) : []
+    const oneOf = lines.length === 1 && lines[0].exclusive
+    // A library recipe shows only a few blocks, so the optional ones say so too.
+    const parts = [guided && required.has(kind) ? '必選' : guided && settled ? '選填' : '', oneOf ? '單選' : def?.hint ?? '']
+    return parts.filter(Boolean).join('・')
+  }
+
+  /** Chips for a block, one line per choose-one group plus a line of options that stack. */
+  const chipLines = (def: BlockDef | undefined, opts: OptionDef[], isOn: (id: string) => boolean, pick: (id: string) => void, extra: ReactNode) => {
+    const lines = def ? optionLines(def, opts) : []
+    const chip = (o: OptionDef) => {
+      const on = isOn(o.id)
+      // An option that contradicts a current pick stays offered, quietly: picking it swaps the two.
+      const would = !on ? against.get(o.id) : undefined
+      return (
+        <button
+          key={o.id}
+          className={`chip${on && clashing.has(o.id) ? ' clash' : ''}${would ? ' against' : ''}`}
+          aria-pressed={on}
+          aria-description={would ? `和「${would}」矛盾，選了會取消它` : undefined}
+          onClick={() => pick(o.id)}
+          title={would ? `和「${would}」矛盾，選了會取消「${would}」` : o.text}
+        >
+          {o.label}
+        </button>
+      )
+    }
+    if (lines.length <= 1)
+      return (
+        <div className="chips">
+          {lines[0]?.options.map(chip)}
+          {extra}
+        </div>
+      )
+    return (
+      <div className="optlines">
+        {lines.map((l, k) => (
+          <div key={l.label} className="optline" role="group" aria-label={l.exclusive ? `${l.label}，擇一` : l.label}>
+            <span className="optline-label" aria-hidden>
+              {l.label}
+              {l.exclusive && <em>擇一</em>}
+            </span>
+            <div className="chips">
+              {l.options.map(chip)}
+              {k === lines.length - 1 && extra}
+            </div>
+          </div>
+        ))}
+      </div>
+    )
+  }
+
+  const row = (b: BlockValue, i: number) => {
+    const def = b.kind === 'custom' ? undefined : BLOCK_BY_KIND[b.kind]
+    // Options hidden in this mode stay visible while selected, so they can be turned off.
+    const opts = def ? optionsFor(def, recipe.mode).filter((o) => !o.hideIn?.includes(recipe.mode) || b.options.includes(o.id)) : []
+    const notes = conflicts.filter((c) => c.a.block === i || c.b.block === i)
+    const textOpen = b.text !== undefined && (b.text !== '' || openText.has(i) || b.kind === 'custom')
+    const hint = hintOf(b.kind, opts)
+    return (
+      <section
+        key={`${b.kind}-${i}`}
+        data-kind={b.kind}
+        className={`row${linkedBlock === i ? ' linked' : ''}`}
+        onMouseEnter={() => onHoverBlock(i)}
+        onMouseLeave={() => onHoverBlock(null)}
+        aria-label={blockLabel(b.kind, b.heading)}
+      >
+        <h3>
+          {blockLabel(b.kind, b.heading)}
+          {hint && <span className="hint">{hint}</span>}
+        </h3>
+        <div>
+          {b.kind === 'subject' && (
+            <SubjectFields topic={b.topic} place={b.place} focus={typedInto} onFocused={() => setTypedInto(undefined)} onChange={(field, value) => setBlock(i, { ...b, [field]: value })} />
+          )}
+          {chipLines(
+            def,
+            opts,
+            (id) => b.options.includes(id),
+            (id) => toggle(i, id),
+            !textOpen && (
+              <button
+                className="chip add"
+                onClick={() => {
+                  setOpenText(new Set([...openText, i]))
+                  setBlock(i, { ...b, text: b.text ?? '' })
+                }}
+              >
+                <Plus size={12} style={{ verticalAlign: '-1px' }} /> 自訂文字
+              </button>
+            ),
+          )}
+          {b.kind === 'color' && recipe.mode !== 'grade' && (
+            <BackgroundPick
+              value={b.background}
+              onPick={(hex) => setBlock(i, { ...b, background: hex })}
+              onClear={() => setBlock(i, { kind: b.kind, options: b.options, ...(b.heading !== undefined && { heading: b.heading }), ...(b.text !== undefined && { text: b.text }) })}
+            />
+          )}
+          {notice?.block === i && <p className="swap-note">{notice.text}</p>}
+          {notes.map((c) => (
+            <p key={`${c.a.id}-${c.b.id}`} className="clash-note">
+              「{c.a.label}」和「{c.b.label}」互相矛盾，留一個就好。
+            </p>
+          ))}
+          {textOpen && (
+            <textarea
+              className="custom"
+              aria-label={`${blockLabel(b.kind, b.heading)}的自訂文字`}
+              placeholder="寫一句補充，中文或英文都可以，可以用 {{變數}}"
+              value={b.text ?? ''}
+              onChange={(e) => setBlock(i, { ...b, text: e.target.value })}
+            />
+          )}
+        </div>
+        {/* A required block stays: its choices are swapped, not removed. */}
+        {!required.has(b.kind) ? (
+          <button className="remove" aria-label={`移除「${blockLabel(b.kind, b.heading)}」積木`} onClick={() => removeBlock(i)}>
+            <X size={15} />
+          </button>
+        ) : (
+          <span />
+        )}
+      </section>
+    )
+  }
+
+  /** A block the recipe does not have yet, offered in the guided view: picking an option adds it. */
+  const emptyRow = (kind: Exclude<BlockKind, 'custom'>) => {
+    const def = BLOCK_BY_KIND[kind]
+    const opts = optionsFor(def, recipe.mode).filter((o) => !o.hideIn?.includes(recipe.mode))
+    const hint = hintOf(kind, opts)
+    return (
+      <section key={`${kind}-empty`} data-kind={kind} className="row" aria-label={def.label}>
+        <h3>
+          {def.label}
+          {hint && <span className="hint">{hint}</span>}
+        </h3>
+        <div>
+          {kind === 'subject' && (
+            <SubjectFields
+              onChange={(field, value) => {
+                setTypedInto(field)
+                addBlock('subject', { [field]: value })
+              }}
+            />
+          )}
+          {chipLines(
+            def,
+            opts,
+            () => false,
+            (id) => addBlock(kind, { option: id }),
+            <button className="chip add" onClick={() => addBlock(kind, { text: '' })}>
+              <Plus size={12} style={{ verticalAlign: '-1px' }} /> 自訂文字
+            </button>,
+          )}
+          {kind === 'color' && recipe.mode !== 'grade' && <BackgroundPick onPick={(hex) => addBlock('color', { background: hex })} />}
+        </div>
+      </section>
+    )
+  }
+
+  /** The mode's fixed rules, shown locked under the task: they are always in the prompt and cannot be changed. */
+  const modeRules = MODE_RULES[recipe.mode]
+  const rulesRow = modeRules ? (
+    <section
+      key="mode-rules"
+      className={`row locked${linkedBlock === -1 ? ' linked' : ''}`}
+      onMouseEnter={() => onHoverBlock(-1)}
+      onMouseLeave={() => onHoverBlock(null)}
+      aria-label="固定規則"
+    >
+      <h3>
+        固定規則
+        <span className="hint">一定會加，不能改</span>
+      </h3>
+      <ul className="rules">
+        {modeRules.rules.map((r) => (
+          <li key={r.text}>
+            <Lock size={12} aria-hidden />
+            {r.label}
+          </li>
+        ))}
+      </ul>
+      <span />
+    </section>
+  ) : null
+
+  const modeSwitch = (
+    <>
+      <div className="segmented" role="group" aria-label="任務類型" style={{ marginBottom: library ? 'var(--s2)' : 'var(--s4)' }}>
+        {MODES.map((m) => (
+          <button key={m.id} aria-pressed={recipe.mode === m.id} disabled={library && m.id !== recipe.mode} onClick={() => setMode(m.id)}>
+            {m.label}
+          </button>
+        ))}
+      </div>
+      {library && <p className="mode-lock">配方庫的配方固定是「{MODES.find((m) => m.id === recipe.mode)?.label}」。想換模式，先存成我的配方。</p>}
+    </>
+  )
+
+  const vars = recipe.variables.length > 0 && (
+    <div className="vars">
+      {recipe.variables.map((v) => (
+        <div key={v.key} className={`var${missing.has(v.key) ? ' missing' : ''}`}>
+          <label htmlFor={`var-${v.key}`}>{v.label}</label>
+          <input
+            id={`var-${v.key}`}
+            value={v.value}
+            placeholder={`輸入${v.label}`}
+            aria-invalid={missing.has(v.key) || undefined}
+            onChange={(e) => setVar(v.key, e.target.value)}
+          />
+        </div>
+      ))}
+    </div>
+  )
+
+  let content: ReactNode
+  if (guided) {
+    const steps = stepsFor(recipe, library)
+    const at = Math.min(step, steps.length - 1)
+    const current = steps[at]
+    const indexOf = (kind: BlockKind) => steps.findIndex((x) => x.kinds.includes(kind))
+    const kinds = current.kinds.filter(
+      (k) => stepKinds(current, recipe.mode).includes(k) || recipe.blocks.some((b) => b.kind === k && blockApplies(b, recipe.mode)),
+    )
+    const last = at === steps.length - 1
+    const stillMissing = missingBlocks(recipe).filter((k) => indexOf(k) >= 0)
+    content = (
+      <>
+        <ol className="stepper" ref={stepperRef} aria-label="步驟">
+          {steps.map((s, k) => {
+            const done = k !== at && stepDone(s, recipe)
+            return (
+              <li key={s.id} className={`${k === at ? 'current' : ''}${done ? ' done' : ''}`}>
+                <button aria-current={k === at ? 'step' : undefined} onClick={() => go(k)}>
+                  <span className="step-no" aria-hidden>{done ? <Check size={12} strokeWidth={2.5} /> : k + 1}</span>
+                  <span className="step-label">{s.label}</span>
+                  {done && <span className="vh">（已完成）</span>}
+                </button>
+              </li>
+            )
+          })}
+        </ol>
+        <div className="step-head">
+          <h2>
+            <span className="step-count">{at + 1} / {steps.length}</span>
+            {current.label}
+          </h2>
+          <p>{current.hint}</p>
+        </div>
+        {current.id === 'job' && modeSwitch}
+        {current.id === 'job' && !kinds.includes('task') && rulesRow}
+        {(current.id === 'content' || current.id === 'params') && vars}
+        {kinds.flatMap((kind) => {
+          const present = recipe.blocks.map((b, i) => [b, i] as const).filter(([b]) => b.kind === kind && blockApplies(b, recipe.mode))
+          if (kind === 'custom') return present.map(([b, i]) => row(b, i))
+          const rows = present.length ? present.map(([b, i]) => row(b, i)) : [emptyRow(kind)]
+          return kind === 'task' && rulesRow ? [...rows, rulesRow] : rows
+        })}
+        {current.id === 'finish' && (
+          <div className="addblock">
+            <span>還想補充</span>
+            <button className="chip add" onClick={() => addBlock('custom')}>
+              <Plus size={12} style={{ verticalAlign: '-1px' }} /> 自訂段落
+            </button>
+          </div>
+        )}
+        {last && stillMissing.length > 0 && (
+          <div className="addblock needed">
+            <span>還沒選的必選積木</span>
+            {stillMissing.map((k) => (
+              <button key={k} className="chip add need" onClick={() => go(indexOf(k))}>
+                {blockLabel(k)}・{steps[indexOf(k)].label}
+              </button>
+            ))}
+          </div>
+        )}
+        <div className="step-nav">
+          {at > 0 ? (
+            <button className="btn ghost" onClick={() => go(at - 1)}>
+              <ArrowLeft size={14} /> 上一步
+            </button>
+          ) : (
+            <span />
+          )}
+          {last ? (
+            <button className="btn step-finish" onClick={onFinish}>
+              看完整 Prompt <ArrowRight size={14} />
+            </button>
+          ) : (
+            <button className="btn" onClick={() => go(at + 1)}>
+              下一步：{steps[at + 1].label} <ArrowRight size={14} />
+            </button>
+          )}
+        </div>
+      </>
+    )
+  } else {
+    content = (
+      <>
+        {modeSwitch}
+        {vars}
+        {!recipe.blocks.some((b) => b.kind === 'task' && blockApplies(b, recipe.mode)) && rulesRow}
+        {recipe.blocks.flatMap((b, i) => (!blockApplies(b, recipe.mode) || !changeable(b.kind) ? [] : b.kind === 'task' && rulesRow ? [row(b, i), rulesRow] : [row(b, i)]))}
+
+        {recipe.blocks.length === 0 && (
+          <p className="start-hint">
+            從空白開始：依序加入下面的積木，排越前面的，AI 越重視。先選「任務」說清楚要做什麼，再加風格和配色。
+          </p>
+        )}
+
+        {requiredAddable.length > 0 && (
+          <div className="addblock needed">
+            <span>還缺的必要積木</span>
+            {requiredAddable.map((d) => (
+              <button key={d.kind} className="chip add need" onClick={() => addBlock(d.kind)}>
+                <Plus size={12} style={{ verticalAlign: '-1px' }} /> {d.label}
+              </button>
+            ))}
+          </div>
+        )}
+        {emptyRequired.length > 0 && <p className="start-hint">「{emptyRequired.join('」、「')}」還沒選任何選項。</p>}
+
+        {(!settled || optional.length > 0) && (
+          <div className="addblock">
+            <span>{requiredAddable.length ? '其他積木' : '加入積木'}</span>
+            {optional.map((d) => (
+              <button key={d.kind} className="chip add" onClick={() => addBlock(d.kind)}>
+                <Plus size={12} style={{ verticalAlign: '-1px' }} /> {d.label}
+              </button>
+            ))}
+            {!settled && (
+              <button className="chip add" onClick={() => addBlock('custom')}>
+                <Plus size={12} style={{ verticalAlign: '-1px' }} /> 自訂段落
+              </button>
+            )}
+          </div>
+        )}
+      </>
+    )
+  }
 
   return (
     <main className="editor" id="editor">
       <div className="ed-head">
-        {isMine ? (
-          <label className="vh" htmlFor="title">配方名稱</label>
-        ) : (
-          <h1>編輯積木</h1>
-        )}
-        {isMine && (
-          <input
-            id="title"
-            className="title-input"
-            value={recipe.title}
-            onChange={(e) => onChange({ ...recipe, title: e.target.value })}
-          />
-        )}
+        <div className="ed-title">
+          {editableTitle ? (
+            <>
+              <label className="vh" htmlFor="title">配方名稱</label>
+              <input
+                id="title"
+                className="title-input"
+                value={recipe.title}
+                placeholder="幫這個配方取個名字"
+                onChange={(e) => onChange({ ...recipe, title: e.target.value })}
+              />
+            </>
+          ) : (
+            <h1>{recipe.title}</h1>
+          )}
+          {credited(recipe.source) && <Credit source={recipe.source} />}
+        </div>
         <div className="ed-actions">
           {dirty && !isMine && (
             <button className="btn ghost" onClick={onReset}>
@@ -89,100 +561,19 @@ export function Editor({ recipe, isMine, dirty, missing, linkedBlock, onHoverBlo
               <Trash2 size={14} /> 刪除
             </button>
           ) : (
-            <button className="btn" onClick={onSaveCopy}>
-              <Save size={14} /> 另存為我的配方
+            <button className={`btn${isDraft ? ' primary' : ''}`} onClick={onSaveCopy}>
+              <Save size={14} /> {isDraft ? '存成我的配方' : '另存為我的配方'}
             </button>
           )}
         </div>
       </div>
 
-      <div className="segmented" role="group" aria-label="任務類型" style={{ marginBottom: 'var(--s4)' }}>
-        <button aria-pressed={recipe.mode === 'generate'} onClick={() => setMode('generate')}>從零生圖</button>
-        <button aria-pressed={recipe.mode === 'transform'} onClick={() => setMode('transform')}>轉換照片</button>
+      <div className="textfilter view-switch" role="group" aria-label="編輯方式">
+        <button aria-pressed={guided} onClick={() => onView('steps')}>一步一步</button>
+        <button aria-pressed={!guided} onClick={() => onView('all')}>全部展開</button>
       </div>
 
-      {recipe.variables.length > 0 && (
-        <div className="vars">
-          {recipe.variables.map((v) => (
-            <div key={v.key} className={`var${missing.has(v.key) ? ' missing' : ''}`}>
-              <label htmlFor={`var-${v.key}`}>{v.label}</label>
-              <input
-                id={`var-${v.key}`}
-                value={v.value}
-                placeholder={`輸入${v.label}`}
-                aria-invalid={missing.has(v.key) || undefined}
-                onChange={(e) => setVar(v.key, e.target.value)}
-              />
-            </div>
-          ))}
-        </div>
-      )}
-
-      {recipe.blocks.map((b, i) => {
-        if (!blockApplies(b, recipe.mode)) return null
-        const def = b.kind === 'custom' ? undefined : BLOCK_BY_KIND[b.kind]
-        const opts = def ? optionsFor(def, recipe.mode) : []
-        const textOpen = b.text !== undefined && (b.text !== '' || openText.has(i) || b.kind === 'custom')
-        return (
-          <section
-            key={`${b.kind}-${i}`}
-            data-kind={b.kind}
-            className={`row${linkedBlock === i ? ' linked' : ''}`}
-            onMouseEnter={() => onHoverBlock(i)}
-            onMouseLeave={() => onHoverBlock(null)}
-            aria-label={blockLabel(b.kind, b.heading)}
-          >
-            <h3>
-              {blockLabel(b.kind, b.heading)}
-              {def?.single && <span className="hint">單選</span>}
-            </h3>
-            <div>
-              <div className="chips">
-                {opts.map((o) => (
-                  <button key={o.id} className="chip" aria-pressed={b.options.includes(o.id)} onClick={() => toggle(i, o.id)} title={o.text}>
-                    {o.label}
-                  </button>
-                ))}
-                {!textOpen && (
-                  <button
-                    className="chip add"
-                    onClick={() => {
-                      setOpenText(new Set([...openText, i]))
-                      setBlock(i, { ...b, text: b.text ?? '' })
-                    }}
-                  >
-                    <Plus size={12} style={{ verticalAlign: '-1px' }} /> 自訂文字
-                  </button>
-                )}
-              </div>
-              {textOpen && (
-                <textarea
-                  className="custom"
-                  aria-label={`${blockLabel(b.kind, b.heading)}的自訂文字`}
-                  placeholder="用英文寫一句補充，可以用 {{變數}}"
-                  value={b.text ?? ''}
-                  onChange={(e) => setBlock(i, { ...b, text: e.target.value })}
-                />
-              )}
-            </div>
-            <button className="remove" aria-label={`移除「${blockLabel(b.kind, b.heading)}」積木`} onClick={() => removeBlock(i)}>
-              <X size={15} />
-            </button>
-          </section>
-        )
-      })}
-
-      <div className="addblock">
-        <span>加入積木</span>
-        {addable.map((d) => (
-          <button key={d.kind} className="chip add" onClick={() => addBlock(d.kind)}>
-            <Plus size={12} style={{ verticalAlign: '-1px' }} /> {d.label}
-          </button>
-        ))}
-        <button className="chip add" onClick={() => addBlock('custom')}>
-          <Plus size={12} style={{ verticalAlign: '-1px' }} /> 自訂段落
-        </button>
-      </div>
+      {content}
     </main>
   )
 }

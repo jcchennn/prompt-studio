@@ -1,5 +1,6 @@
-import { BLOCK_BY_KIND, blockHeading } from './blocks'
-import type { BlockDef, BlockValue, OutputFormat, Recipe, Segment, TaskMode, VarDef } from './types'
+import { BLOCK_BY_KIND, blockHeading, canvasOf, MODE_RULES } from './blocks'
+import { colorName, isHex } from './colorName'
+import type { BlockDef, BlockValue, OptionDef, OutputFormat, Recipe, Segment, TaskMode, VarDef } from './types'
 
 const VAR_RE = /\{\{\s*([\w-]+)\s*\}\}/g
 
@@ -30,21 +31,38 @@ export function blockApplies(value: Pick<BlockValue, 'kind' | 'text'>, mode: Tas
 }
 
 /**
- * Task options are mode-specific, so a task without one for the new mode gets that mode's first option.
- * The old option stays in the list (it is ignored in the other mode), so switching back restores it.
+ * Each mode has its own main tasks, so a task without a main task for the new mode gets that mode's first.
+ * The old one stays in the list (it is ignored in the other mode), so switching back restores it.
+ * 轉換照片 has no task to choose: its fixed rules restyle, and the task block is not rendered there.
  * A task that is only free text (imported or crawled) is left alone.
  */
 export function switchMode(recipe: Recipe, mode: TaskMode): Recipe {
-  const available = optionsFor(BLOCK_BY_KIND.task, mode)
+  const def = BLOCK_BY_KIND.task
+  const offered = optionsFor(def, mode).filter((o) => !o.hideIn?.includes(mode))
   const blocks = recipe.blocks.map((b) => {
     if (b.kind !== 'task' || (b.text?.trim() && !b.options.length)) return b
-    if (available.some((o) => b.options.includes(o.id))) return b
-    return { ...b, options: [...b.options, available[0].id] }
+    // Picks from other modes stay, unseen, for the way back; a mode with no task to choose (轉換照片) adds none.
+    if (!offered.length || offered.some((o) => o.group === 'job' && b.options.includes(o.id))) return b
+    const first = offered.find((o) => o.group === 'job') ?? offered[0]
+    return { ...b, options: [...b.options, first.id] }
   })
   return { ...recipe, mode, blocks }
 }
 
 const stripEnd = (s: string) => s.trim().replace(/[.。]+$/, '')
+
+/** Chinese, Japanese or Korean characters: the user wrote this part in their own language. */
+export const hasCJK = (s: string) => /[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/.test(s)
+
+/** A Chinese sentence typed without an ending gets a 。, so it does not run into the English that follows. */
+const closeCJK = (s: string) => (hasCJK(s.slice(-1)) ? `${s}。` : s)
+
+/** The picked background as a sentence: a plain color name, then the exact code. Grading never repaints a background. */
+function backgroundOf(value: BlockValue, mode: TaskMode, format: OutputFormat): string {
+  if (value.kind !== 'color' || mode === 'grade' || !isHex(value.background)) return ''
+  const hex = value.background.toLowerCase()
+  return format === 'midjourney' ? `${colorName(hex).replace(/^an? /, '')} background ${hex}` : `Background color: ${colorName(hex)} (${hex}).`
+}
 
 function selected(def: BlockDef | undefined, value: BlockValue, mode: TaskMode) {
   if (!def) return []
@@ -52,14 +70,28 @@ function selected(def: BlockDef | undefined, value: BlockValue, mode: TaskMode) 
   return value.options.map((id) => opts.find((o) => o.id === id)).filter((o) => o !== undefined)
 }
 
+/** A phrase the user typed, closed as a sentence: 。 after Chinese, a period after anything else. */
+const sentence = (s: string) => (hasCJK(s.slice(-1)) ? `${s}。` : /[.!?。！？]$/.test(s) ? s : `${s}.`)
+
+/** 主題內容's topic and place, in the user's words, ahead of the picked options: the subject leads. */
+function topicOf(value: BlockValue, format: OutputFormat, vars: VarDef[]): string {
+  if (value.kind !== 'subject') return ''
+  const topic = interpolate(value.topic ?? '', vars).replace(/\s+/g, ' ').trim()
+  const place = interpolate(value.place ?? '', vars).replace(/\s+/g, ' ').trim()
+  if (format === 'midjourney') return [topic && stripEnd(topic), place && `in ${stripEnd(place)}`].filter(Boolean).join(', ')
+  return [topic && `Subject: ${sentence(topic)}`, place && `Place: ${sentence(place)}`].filter(Boolean).join(' ')
+}
+
 function renderBlock(value: BlockValue, mode: TaskMode, format: OutputFormat, vars: VarDef[]): string {
   const def = value.kind === 'custom' ? undefined : BLOCK_BY_KIND[value.kind]
   const opts = selected(def, value, mode)
-  const custom = value.text ? interpolate(value.text, vars).trim() : ''
+  const custom = value.text ? closeCJK(interpolate(value.text, vars).trim()) : ''
+  const background = backgroundOf(value, mode, format)
+  const topic = topicOf(value, format, vars)
 
   if (format === 'midjourney') {
     if (value.kind === 'avoid' || value.kind === 'format') return '' // emitted as params
-    const parts = [...opts.map((o) => stripEnd(o.text)), ...(custom ? [stripEnd(custom.replace(/\s*\n+\s*/g, ' '))] : [])]
+    const parts = [topic, ...opts.map((o) => stripEnd(o.text)), background, ...(custom ? [stripEnd(custom.replace(/\s*\n+\s*/g, ' '))] : [])]
     return parts.filter(Boolean).join(', ')
   }
 
@@ -73,7 +105,8 @@ function renderBlock(value: BlockValue, mode: TaskMode, format: OutputFormat, va
     return [`${def.lead} ${terms.join(', ')}.`, custom].filter(Boolean).join(' ')
   }
 
-  return [...opts.map((o) => o.text), custom].filter(Boolean).join(' ')
+  const textOf = value.kind === 'format' ? canvasOf(opts).textOf : (o: OptionDef) => o.text
+  return [topic, ...opts.map(textOf), background, custom].filter(Boolean).join(' ')
 }
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
@@ -92,14 +125,23 @@ export function assemble(recipe: Recipe, format: OutputFormat): Assembled {
     segments.push({ blockIndex, kind: value.kind, heading: blockHeading(value.kind, value.heading), text })
   })
 
+  // A mode's fixed rules follow the task, or open the prompt when there is none. blockIndex -1: no block owns them.
+  const rules = MODE_RULES[recipe.mode]
+  if (rules) {
+    const sep = format === 'midjourney' ? ', ' : ' '
+    const text = rules.rules.map((r) => (format === 'midjourney' ? stripEnd(r.text) : r.text)).join(format === 'sections' ? '\n' : sep)
+    const at = segments.findIndex((s) => s.kind === 'task') + 1
+    segments.splice(at, 0, { blockIndex: -1, kind: 'custom', heading: rules.heading, text })
+  }
+
   if (format === 'midjourney') {
     const params: string[] = []
     recipe.blocks.forEach((value, blockIndex) => {
       if (value.kind === 'format') {
         const opts = selected(BLOCK_BY_KIND.format, value, recipe.mode)
-        const ar = opts.find((o) => o.mj)
-        if (ar?.mj) params.push(ar.mj)
-        const rest = opts.filter((o) => !o.mj).map((o) => stripEnd(o.text))
+        const { ar, textOf } = canvasOf(opts)
+        if (ar) params.push(`--ar ${ar[0]}:${ar[1]}`)
+        const rest = opts.filter((o) => !o.ratio && textOf(o)).map((o) => stripEnd(textOf(o)))
         if (rest.length) segments.splice(1, 0, { blockIndex, kind: 'format', heading: 'FORMAT', text: rest.join(', ') })
       }
       if (value.kind === 'avoid') {

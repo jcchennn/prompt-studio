@@ -1,8 +1,9 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { BUILTIN } from '../../data/recipes'
+import { RECIPES as BUILTIN } from './fixtures'
 import { assemble, missingVars, switchMode } from '../assemble'
+import { BLOCK_BY_KIND, conflictsIn, toggleOption } from '../blocks'
 import { parsePrompt } from '../parse'
 import type { Recipe } from '../types'
 
@@ -57,7 +58,7 @@ describe('switchMode', () => {
   it('keeps a task instruction when the task also has free text', () => {
     const recipe = BUILTIN.find((r) => r.id === 'travel-picturebook')!
     expect(taskLine(switchMode(recipe, 'transform'))).toBe(
-      'Transform the entire uploaded image into a single new artwork in the style described below. The theme is Kyoto.',
+      'Restyle the uploaded photo as a new artwork in the style described below, transforming the whole scene rather than parts of it. The theme is Kyoto.',
     )
   })
 
@@ -119,5 +120,45 @@ describe('detectMode', () => {
     expect(detectMode('避免：照片寫實、漸層')).toBe('generate')
     expect(detectMode('Transform the entire uploaded image')).toBe('transform')
     expect(detectMode('把這張照片變成插畫')).toBe('transform')
+  })
+})
+
+describe('toggleOption', () => {
+  const format = BLOCK_BY_KIND.format
+  const typography = BLOCK_BY_KIND.typography
+
+  it('keeps one aspect ratio but stacks layout options', () => {
+    expect(toggleOption(format, ['r-1-1', 'split-h'], 'r-4-5')).toEqual(['r-4-5', 'split-h'])
+    expect(toggleOption(format, ['r-3-4'], 'split-h')).toEqual(['r-3-4', 'split-h'])
+    expect(toggleOption(format, ['r-3-4'], 'keep-ratio')).toEqual(['keep-ratio'])
+  })
+
+  it('lets "no text" stand alone', () => {
+    expect(toggleOption(typography, ['handwritten-bottom'], 'none')).toEqual(['none'])
+    expect(toggleOption(typography, ['none'], 'handwritten-bottom')).toEqual(['handwritten-bottom'])
+  })
+
+  it('keeps one position and one share for the original photo', () => {
+    const original = BLOCK_BY_KIND.original
+    expect(toggleOption(original, ['orig-top', 'orig-half', 'orig-graded'], 'orig-left')).toEqual(['orig-left', 'orig-half', 'orig-graded'])
+    expect(toggleOption(original, ['orig-top', 'orig-half'], 'orig-third')).toEqual(['orig-top', 'orig-third'])
+  })
+
+  it('keeps one main task but stacks "each photo"', () => {
+    const task = BLOCK_BY_KIND.task
+    expect(toggleOption(task, ['tf-restyle'], 'tf-each')).toEqual(['tf-restyle', 'tf-each'])
+    expect(toggleOption(task, ['tf-restyle', 'tf-each'], 'tf-grade')).toEqual(['tf-grade', 'tf-each'])
+  })
+
+  it('flags contradictions across blocks', () => {
+    const found = conflictsIn([
+      { kind: 'style', options: ['film-35mm'] },
+      { kind: 'avoid', options: ['photoreal', 'busy'] },
+    ])
+    expect(found.map((c) => [c.a.label, c.b.label])).toEqual([['照片寫實', '底片']])
+  })
+
+  it('unselects an option that is on', () => {
+    expect(toggleOption(format, ['r-1-1', 'split-h'], 'r-1-1')).toEqual(['split-h'])
   })
 })

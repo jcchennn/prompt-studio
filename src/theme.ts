@@ -20,7 +20,8 @@ export const STYLES: { id: StyleId; label: string }[] = [
 
 /** Faces a style needs beyond the default ones. Loaded on first use, so the default look does not pay for them. */
 const FONTS: Partial<Record<StyleId, () => Promise<unknown>>> = {
-  handwritten: () => import('@fontsource/iansui/index.css'),
+  // Pangolin draws only the Latin wordmark, so its Latin subset is enough.
+  handwritten: () => Promise.all([import('@fontsource/iansui/index.css'), import('@fontsource/pangolin/latin-400.css')]),
   sticker: () => import('@fontsource/huninn/index.css'),
   ticket: () =>
     Promise.all([
