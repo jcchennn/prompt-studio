@@ -514,10 +514,10 @@ export function Editor({ recipe, isMine, isDraft, dirty, missing, linkedBlock, o
           })}
         </ol>
         <div className="ed-body" ref={bodyRef}>
+          {/* The stepper already shows the step's number and name, so only the hint is seen; the heading stays for screen readers. */}
           <div className="step-head">
-            <h2>
-              <span className="step-count">{at + 1} / {steps.length}</span>
-              {current.label}
+            <h2 className="vh">
+              第 {at + 1} 步，共 {steps.length} 步：{current.label}
             </h2>
             <p>{current.hint}</p>
           </div>
