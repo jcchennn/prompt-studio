@@ -15,8 +15,8 @@ export const BUILTIN: Recipe[] = [
     title: '北歐風塗鴉插畫',
     summary: '把整張照片變成可愛、手作感的扁平插畫，加上小塗鴉',
     mode: 'transform',
-    // A whole-photo restyle suits any photo.
-    occasions: ['people', 'travel', 'object'],
+    // Keeps pose and expression and draws cute characters: a recipe for people.
+    occasions: ['people'],
     look: 'illustration',
     tags: ['插畫', '可愛', '扁平', '塗鴉'],
     variables: [],
