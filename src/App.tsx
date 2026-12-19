@@ -93,6 +93,8 @@ export default function App() {
   const [searchOpen, setSearchOpen] = useState(false)
   /** The scene picked for a library recipe's sketch: a view choice that leaves the recipe as it is. */
   const [scene, setScene] = useState<ShownOccasion | undefined>(undefined)
+  // A library recipe with a result can show its sketch instead, to see what an edit changes. A view choice, reset on opening another.
+  const [sketchOver, setSketchOver] = useState(false)
   /** Where the editor's back link returns to. */
   const [from, setFrom] = useState<View>({ name: 'start' })
   const timer = useRef<number | undefined>(undefined)
@@ -112,7 +114,8 @@ export default function App() {
   // Remounting on change replays the short redraw fade, so the user sees the plate follow each edit.
   const specKey = useMemo(() => JSON.stringify(spec), [spec])
   // A library recipe with a result shows that image; the user's own recipes and drafts show their sketch.
-  const result = !isMine && !isDraft ? working.result : undefined
+  const hasResult = !isMine && !isDraft && !!working.result
+  const result = hasResult && !sketchOver ? working.result : undefined
   const resultCaption =
     (dirty ? 'AI 成果・用原本的配方生成，你調整過，結果會不同' : 'AI 成果・用這份配方實際生成的圖') +
     (result && resultCropped(result, spec) ? '；依版面裁切' : '')
@@ -125,6 +128,17 @@ export default function App() {
     <figure className={className}>
       <span className="frame">{plate}</span>
       <figcaption>{result ? resultCaption : caption}</figcaption>
+      {hasResult && (
+        <div className="textfilter scene-switch" role="group" aria-label="成果或示意圖">
+          <span>顯示</span>
+          <button aria-pressed={!sketchOver} onClick={() => setSketchOver(false)}>
+            AI 成果
+          </button>
+          <button aria-pressed={sketchOver} onClick={() => setSketchOver(true)}>
+            示意圖
+          </button>
+        </div>
+      )}
       {!result && (
         <div className="textfilter scene-switch" role="group" aria-label="示意圖場景">
           <span>示意場景</span>
@@ -151,6 +165,7 @@ export default function App() {
 
   const reset = () => {
     setScene(undefined)
+    setSketchOver(false)
     setChanged(null)
     setCopyState('idle')
     setStatus('')

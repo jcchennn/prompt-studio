@@ -78,7 +78,7 @@ All current built-in styles stay, grouped into a few looks so the gallery can be
 
 | Look | Recipes |
 |---|---|
-| 插畫 Illustration | travel picture book, folk flat doodle, photo-and-drawing editorial poster |
+| 插畫 Illustration | travel picture book, folk flat doodle, photo-and-drawing editorial poster, photo above a watercolor tile mosaic |
 | 版畫印刷 Print | ukiyo-e woodblock, risograph poster |
 | 攝影 Photo | 35mm film grading, tilt-shift miniature |
 | 立體手作 Craft | claymation character |

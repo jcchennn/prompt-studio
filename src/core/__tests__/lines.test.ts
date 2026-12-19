@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { optionsFor } from '../assemble'
-import { BLOCK_BY_KIND, BLOCKS, GROUP_LABEL, optionLines } from '../blocks'
+import { BLOCK_BY_KIND, BLOCKS, FEATURED, FOLD_AT, GROUP_LABEL, optionLines } from '../blocks'
 
 const lines = (kind: keyof typeof BLOCK_BY_KIND, mode: 'generate' | 'transform' | 'grade') =>
   optionLines(BLOCK_BY_KIND[kind], optionsFor(BLOCK_BY_KIND[kind], mode)).map((l) => [l.label, l.exclusive, l.options.map((o) => o.id)])
@@ -22,9 +22,9 @@ describe('option lines', () => {
 
   it('split composition into subject size, crop and the rest', () => {
     expect(lines('composition', 'generate')).toEqual([
-      ['主體大小', true, ['negative-space', 'close-up']],
+      ['主體大小', true, ['negative-space', 'close-up', 'margin-frame']],
       ['取景', true, ['half-length', 'full-length']],
-      ['可多選', false, ['subject-small', 'one-street', 'eye-level', 'symmetry', 'simplify', 'hint-surroundings']],
+      ['可多選', false, ['subject-small', 'one-street', 'eye-level', 'symmetry', 'simplify', 'subject-first', 'hint-surroundings']],
     ])
   })
 
@@ -38,21 +38,41 @@ describe('option lines', () => {
     ])
   })
 
-  it('make the main style single-select, offering only a short list per mode, with media and touches apart', () => {
+  it('make the main style single-select, showing six common styles per mode before 展開, with media and touches apart', () => {
     // As the editor offers them: options no longer offered in a mode stay out.
     const offered = (mode: 'generate' | 'transform' | 'grade') =>
-      optionLines(BLOCK_BY_KIND.style, optionsFor(BLOCK_BY_KIND.style, mode).filter((o) => !o.hideIn?.includes(mode))).map((l) => [l.label, l.options.map((o) => o.id)])
+      optionLines(BLOCK_BY_KIND.style, optionsFor(BLOCK_BY_KIND.style, mode).filter((o) => !o.hideIn?.includes(mode))).map((l) => [
+        l.label,
+        l.options.map((o) => o.id),
+        l.more.map((o) => o.id),
+      ])
     expect(offered('generate')).toEqual([
-      ['主要風格', ['hand-drawn', 'childlike', 'folk-flat', 'paper-cutout', 'japanese', 'risograph', 'ukiyoe', 'claymation', 'film-35mm']],
-      ['畫材', ['m-watercolor', 'm-colored-pencil', 'm-crayon', 'm-oil', 'm-graphite', 'm-marker']],
-      ['可多選', ['charcoal-line', 'acrylic-handmade', 'handmade', 'doodles']],
+      ['主要風格', ['hand-drawn', 'childlike', 'japanese', 'folk-flat', 'paper-cutout', 'film-35mm'], ['risograph', 'ukiyoe', 'tile-mosaic', 'claymation']],
+      ['畫材', ['m-watercolor', 'm-colored-pencil', 'm-crayon', 'm-oil', 'm-graphite', 'm-marker'], []],
+      ['可多選', ['charcoal-line', 'acrylic-handmade', 'handmade', 'dissolve-edges', 'doodles'], []],
     ])
-    expect(offered('transform')[0]).toEqual(['主要風格', ['hand-drawn', 'childlike', 'folk-flat', 'paper-cutout', 'japanese', 'risograph', 'ukiyoe', 'claymation', 'tilt-shift']])
-    expect(offered('grade')).toEqual([['', ['film-35mm', 'compact-flash', 'editorial-photo']]])
+    expect(offered('transform')[0]).toEqual([
+      '主要風格',
+      ['hand-drawn', 'childlike', 'japanese', 'folk-flat', 'paper-cutout', 'claymation'],
+      ['risograph', 'ukiyoe', 'tile-mosaic', 'tilt-shift'],
+    ])
+    // A short line does not fold.
+    expect(offered('grade')).toEqual([['', ['film-35mm', 'compact-flash', 'editorial-photo'], []]])
+  })
+
+  it('fold only groups that name their common options', () => {
+    for (const def of BLOCKS)
+      for (const mode of ['generate', 'transform', 'grade'] as const)
+        for (const line of optionLines(def, optionsFor(def, mode)))
+          if (line.more.length) {
+            expect(line.options).toHaveLength(FOLD_AT)
+            expect(FEATURED[line.more[0].group!]).toBeDefined()
+          }
+    for (const ids of Object.values(FEATURED)) for (const id of ids) expect(BLOCKS.some((d) => d.options.some((o) => o.id === id)), id).toBe(true)
   })
 
   it('keep a block whose options all exclude each other on one line', () => {
-    expect(lines('typography', 'generate')).toEqual([['', true, ['none', 'handwritten-bottom', 'editorial-minimal', 'centered-hand']]])
+    expect(lines('typography', 'generate')).toEqual([['', true, ['none', 'handwritten-bottom', 'editorial-minimal', 'side-hand', 'centered-hand']]])
     expect(lines('task', 'generate')).toEqual([['', true, ['gen-illustration', 'gen-photo', 'gen-poster', 'gen-character']]])
     expect(lines('priority', 'transform')[0][1]).toBe(true)
   })

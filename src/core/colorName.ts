@@ -18,6 +18,8 @@ export function colorName(hex: string): string {
   if (s < 0.12) return l > 0.75 ? 'a light gray' : l > 0.45 ? 'a mid gray' : 'a dark charcoal gray'
 
   const tone = l > 0.8 ? 'pale' : l > 0.62 ? 'light' : l < 0.3 ? 'deep' : l < 0.45 ? 'dark' : ''
+  // A grayish blue reads as gray-blue, not as a muted blue.
+  if (s < 0.25 && h >= 195 && h < 250) return article([tone, 'gray-blue'])
   const muted = s < 0.35 ? 'muted' : ''
   // Warm, low-saturation yellows and oranges read as paper colors: beige, cream, tan.
   if (s < 0.5 && h >= 20 && h < 55 && l > 0.6) return article([tone === 'pale' ? 'soft' : tone, h < 40 ? 'warm beige' : 'cream'])

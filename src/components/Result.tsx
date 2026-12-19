@@ -6,7 +6,7 @@ import { Sketch } from './Sketch'
 /**
  * A real AI result made with a recipe's prompt, tagged so it is never taken for a sketch.
  * With `spec` it is cropped to the recipe's canvas, and with 原照並排 the original-photo part stays a drawn
- * stand-in, tagged as one. Without, it fills whatever holds it (an entry tile, which stands for an occasion, not a layout).
+ * stand-in, tagged as one, unless the result was made with the photo beside it (`split`) and fills the plate. Without, it fills whatever holds it (an entry tile, which stands for an occasion, not a layout).
  */
 export function Result({ result, spec, label }: { result: RecipeResult; spec?: SketchSpec; label: string }) {
   if (!spec)
@@ -22,8 +22,8 @@ export function Result({ result, spec, label }: { result: RecipeResult; spec?: S
   })
   return (
     <span className="result" style={{ '--rw': spec.w, '--rh': spec.h } as CSSProperties}>
-      <Sketch spec={spec} art={result.src} label={label} />
-      {plateParts(spec).map((p) => (
+      <Sketch spec={spec} art={result.src} whole={result.split} label={label} />
+      {(result.split ? [{ kind: 'art' as const, x: 0, y: 0, w: spec.w, h: spec.h }] : plateParts(spec)).map((p) => (
         <span key={p.kind} className={`result-tag${p.kind === 'photo' ? ' drawn' : ''}`} style={tagAt(p)}>
           {p.kind === 'photo' ? '原照・示意' : 'AI 成果'}
         </span>

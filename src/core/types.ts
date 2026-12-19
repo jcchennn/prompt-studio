@@ -85,6 +85,8 @@ export interface VarDef {
   key: string
   label: string
   value: string
+  /** A color, picked with a color picker and kept as #rrggbb; the prompt names it in English plus the code. */
+  kind?: 'color'
 }
 
 export type SourcePlatform = 'threads' | 'instagram' | 'civitai' | 'reddit' | 'x' | 'builtin' | 'import' | 'self'
@@ -106,6 +108,8 @@ export interface RecipeResult {
   src: string
   width: number
   height: number
+  /** Made with 原照並排: the image already holds the original photo, so it fills the whole plate instead of the artwork part. */
+  split?: boolean
 }
 
 export interface Recipe {

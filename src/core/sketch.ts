@@ -9,7 +9,7 @@ import type { Occasion, Recipe, RecipeResult } from './types'
  * The sketch is an illustration of the recipe, never a stand-in for AI output.
  */
 
-export type Technique = 'line' | 'flat' | 'kids' | 'cutout' | 'soft' | 'paper' | 'carved' | 'riso' | 'clay' | 'photo' | 'watercolor' | 'pixel' | 'blank'
+export type Technique = 'line' | 'flat' | 'kids' | 'cutout' | 'soft' | 'paper' | 'carved' | 'riso' | 'clay' | 'photo' | 'watercolor' | 'pixel' | 'mosaic' | 'blank'
 /**
  * How the plate is drawn, one per main style (主要風格): the scene stays the same, the hand changes.
  * `snapshot` is a photo with no named style (grading recipes, the photo half of a split).
@@ -33,6 +33,7 @@ export type Look =
   | 'kids'
   | 'cutout'
   | 'japanese'
+  | 'mosaic'
 
 /** The drawing medium (畫材) a drawn look is made with; it changes how fills and lines are laid, not the scene. */
 export type Medium = 'watercolor' | 'pencil' | 'crayon' | 'oil' | 'graphite' | 'marker'
@@ -53,6 +54,8 @@ export interface Touches {
   handmade: boolean
   /** 小塗鴉: little stars, squiggles, dots and hearts scattered around the scene. */
   doodles: boolean
+  /** 邊緣消散: the artwork breaks up toward its edges into loose pieces on the paper. */
+  dissolve: boolean
 }
 
 export type Motif = 'street' | 'landscape' | 'people' | 'pet' | 'still' | 'cake'
@@ -70,6 +73,8 @@ export interface Palette {
 
 export interface SketchText {
   kind: 'hand' | 'editorial' | 'headline'
+  /** The lettering color a color variable in the 文字 block picks. */
+  color?: string
   /** Empty when the recipe asks for text but does not say what: drawn as bars. */
   value: string
 }
@@ -189,6 +194,7 @@ const TECHNIQUE: [string, Technique][] = [
   ['charcoal-line', 'line'],
   ['watercolor-botanical', 'watercolor'],
   ['pixel', 'pixel'],
+  ['tile-mosaic', 'mosaic'],
   ['tilt-shift', 'photo'],
   ['film-35mm', 'photo'],
   ['editorial-photo', 'photo'],
@@ -213,6 +219,7 @@ const LOOK_OF: Record<string, Look> = {
   childlike: 'kids',
   'paper-cutout': 'cutout',
   japanese: 'japanese',
+  'tile-mosaic': 'mosaic',
 }
 
 /** Without a main style: a photo technique is a plain snapshot, line touches draw a picture book, nothing at all is a draft. */
@@ -235,6 +242,8 @@ const BASE: Record<Technique, Palette> = {
   photo: { paper: '#e5e0d6', sky: '#cbd3d4', ground: '#8f8f7c', ink: '#2e2c2a', colors: ['#a96c58', '#5d6c79', '#cfb18f', '#465245', '#bfa09d'] },
   watercolor: { paper: '#faf8f2', sky: '#e7eeeb', ground: '#e8eadf', ink: '#56645a', colors: ['#97b3a0', '#e0aaa5', '#c6badb', '#e9cf98'] },
   pixel: { paper: '#f1e9d8', sky: '#c3d3dd', ground: '#a9bf96', ink: '#2b2a3a', colors: ['#c4706c', '#e3c77a', '#7fa36d', '#6677a8'] },
+  // Clear, true-to-photo tints on warm paper: the squares carry the color, so it stays luminous.
+  mosaic: { paper: '#f6f1e6', sky: '#8fbbe0', ground: '#d8c6a2', ink: '#4f6d8a', colors: ['#d9574a', '#3f7fc0', '#e9b949', '#5f9e6e', '#e48fa0'] },
   blank: { paper: '#ffffff', sky: '#ffffff', ground: '#ffffff', ink: '#a8a29e', colors: ['#f5f5f4', '#e7e5e4', '#f5f5f4'] },
 }
 
@@ -258,15 +267,28 @@ const fill = (text: string, recipe: Recipe) =>
     return v?.value.trim() || ''
   })
 
+/** The value of a color variable a block's free text names, if any. */
+function pickedColor(recipe: Recipe, kind: string): string | undefined {
+  const text = recipe.blocks.filter((b) => b.kind === kind).map((b) => b.text ?? '').join(' ')
+  return recipe.variables.find((v) => v.kind === 'color' && isHex(v.value) && text.includes(`{{${v.key}}}`))?.value.toLowerCase()
+}
+
 function textOf(recipe: Recipe): SketchText | undefined {
+  const t = textKind(recipe)
+  const color = pickedColor(recipe, 'typography')
+  return t && color ? { ...t, color } : t
+}
+
+function textKind(recipe: Recipe): SketchText | undefined {
   const b = recipe.blocks.find((x) => x.kind === 'typography')
   if (!b || b.options.includes('none')) return undefined
-  const written = b.text ? fill(b.text, recipe) : ''
+  // A color variable is not something to letter.
+  const written = b.text ? fill(b.text.replace(/[^.]*\{\{(\w+)\}\}[^.]*\.?/g, (m, key: string) => (recipe.variables.find((v) => v.key === key)?.kind === 'color' ? '' : m)), recipe) : ''
   const quoted = written.match(/["“]([^"”]*)["”]/)?.[1]?.trim() ?? ''
-  const firstVar = recipe.variables.map((v) => v.value.trim()).find(Boolean) ?? ''
+  const firstVar = recipe.variables.filter((v) => v.kind !== 'color').map((v) => v.value.trim()).find(Boolean) ?? ''
   if (/headline|title/i.test(written) || (b.options.length === 0 && recipe.blocks.some((x) => x.options.includes('gen-poster'))))
     return { kind: 'headline', value: quoted || firstVar }
-  if (/handwritten/i.test(written) || b.options.includes('handwritten-bottom') || b.options.includes('centered-hand')) return { kind: 'hand', value: quoted || firstVar }
+  if (/handwritten/i.test(written) || b.options.includes('handwritten-bottom') || b.options.includes('centered-hand') || b.options.includes('side-hand')) return { kind: 'hand', value: quoted || firstVar }
   if (b.options.includes('editorial-minimal')) return { kind: 'editorial', value: firstVar }
   if (written.trim()) return { kind: 'editorial', value: quoted || firstVar }
   return undefined
@@ -279,7 +301,8 @@ export function sceneOf(spec: Pick<SketchSpec, 'motif'>): 'travel' | 'people' | 
 
 /** Whether a plate shows a result other than as it was made: another shape, or sharing the canvas with the photo. */
 export function resultCropped(result: RecipeResult, spec: SketchSpec) {
-  return !!spec.split || Math.abs(result.width / result.height - spec.w / spec.h) > 0.01
+  // A result that holds the photo fills the whole plate; one that does not shares it with the drawn photo.
+  return (!result.split && !!spec.split) || Math.abs(result.width / result.height - spec.w / spec.h) > 0.01
 }
 
 export interface PlatePart {
@@ -328,7 +351,7 @@ export function sketchSpec(recipe: Recipe, occasion?: Occasion): SketchSpec {
   const technique: Technique =
     TECHNIQUE.find(([id]) => style.includes(id))?.[1] ??
     (recipe.mode === 'grade' || task.includes('gen-photo') || task.includes('tf-grade') ? 'photo' : medium ? 'line' : 'blank')
-  const background = recipe.blocks.find((b) => b.kind === 'color' && isHex(b.background))?.background
+  const background = recipe.blocks.find((b) => b.kind === 'color' && isHex(b.background))?.background ?? pickedColor(recipe, 'color')
 
   let palette = { ...BASE[technique], colors: [...BASE[technique].colors] }
   for (const id of color) palette = { ...palette, ...COLOR_OVERRIDE[id] }
@@ -362,7 +385,7 @@ export function sketchSpec(recipe: Recipe, occasion?: Occasion): SketchSpec {
     technique,
     look: style.map((id) => LOOK_OF[id]).find(Boolean) ?? (medium ? 'hand' : LOOK_OF_TECHNIQUE[technique]) ?? 'folk',
     medium,
-    touches: { charcoal: style.includes('charcoal-line'), acrylic: style.includes('acrylic-handmade'), handmade: style.includes('handmade'), doodles: style.includes('doodles') },
+    touches: { charcoal: style.includes('charcoal-line'), acrylic: style.includes('acrylic-handmade'), handmade: style.includes('handmade'), doodles: style.includes('doodles'), dissolve: style.includes('dissolve-edges') },
     motif,
     framing,
     palette,

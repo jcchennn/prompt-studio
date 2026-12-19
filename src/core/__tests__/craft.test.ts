@@ -153,3 +153,43 @@ describe('a place with no known landmark', () => {
     expect(sketchSpec({ ...withBlocks([subject('巷口的早餐店')]), variables: [] }).landmark).toBeUndefined()
   })
 })
+
+describe('方格拼貼', () => {
+  const spec = (ids: string[]) => sketchSpec(withBlocks([{ kind: 'task', options: ['gen-illustration'] }, { kind: 'style', options: ids }]))
+
+  it('draws its own tiled hand, keeping a medium from replacing it, and dissolves only when asked', () => {
+    expect(spec(['tile-mosaic', 'm-watercolor'])).toMatchObject({ look: 'mosaic', technique: 'mosaic', medium: 'watercolor' })
+    expect(spec(['tile-mosaic']).touches.dissolve).toBe(false)
+    expect(spec(['tile-mosaic', 'dissolve-edges']).touches.dissolve).toBe(true)
+  })
+})
+
+describe('color variables', () => {
+  const r = withBlocks(
+    [
+      { kind: 'color', options: [], text: 'Background color: {{paper}}.' },
+      { kind: 'typography', options: ['side-hand'], text: 'Lettering color: {{ink}}.' },
+    ],
+    'transform',
+  )
+  const vars = (paper: string, ink: string) => ({
+    ...r,
+    variables: [
+      { key: 'paper', label: '背景色', value: paper, kind: 'color' as const },
+      { key: 'ink', label: '文字顏色', value: ink, kind: 'color' as const },
+    ],
+  })
+
+  it('name the picked color in plain English and keep the code', () => {
+    const text = assemble(vars('#F6F1E6', '#6f86a0'), 'paragraph').text
+    expect(text).toContain('Background color: a soft cream (#f6f1e6).')
+    expect(text).toContain('Lettering color: a gray-blue (#6f86a0).')
+    expect(assemble(vars('#1f3a68', '#6f86a0'), 'paragraph').text).toContain('Background color: a deep blue (#1f3a68).')
+  })
+
+  it('color the sketch: the paper from the 色彩 block, the lettering from the 文字 block, never lettered as words', () => {
+    const spec = sketchSpec(vars('#1f3a68', '#c0392b'))
+    expect(spec.palette.paper).toBe('#1f3a68')
+    expect(spec.text).toMatchObject({ kind: 'hand', color: '#c0392b', value: '' })
+  })
+})
