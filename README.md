@@ -1,14 +1,14 @@
 # Prompt Studio
 
-圖片生成與照片調整的 prompt 產生器：選配方 → 點選積木調整細節 → 即時預覽 → 複製到 ChatGPT / Gemini / Meta AI / Midjourney。
+把回憶做成圖的風格配方工具：選要留下的回憶 → 選配方或從零堆積木 → 即時預覽 → 複製到 ChatGPT / Gemini / Meta AI / Midjourney。產品方向見 [PRODUCT.md](PRODUCT.md)。
 
 ## 開發
 
 ```bash
 npm install
 npm run dev        # http://localhost:5173
-npm test           # 組裝器、匯入解析、爬蟲篩選的測試
-npm run crawl      # 抓熱門 prompt 寫入 community.json（加 -- --dry-run 只預覽）
+npm test           # 組裝器、匯入解析、配方格式、爬蟲篩選的測試
+npm run crawl      # 抓熱門 prompt，印出靈感週報（不會改動任何檔案）
 npm run build      # 輸出到 dist/
 ```
 
@@ -16,14 +16,24 @@ npm run build      # 輸出到 dist/
 
 | 路徑 | 說明 |
 |---|---|
-| `src/core/blocks.ts` | 積木選項庫：每個中文選項對應一段英文 prompt |
+| `src/core/blocks.ts` | 積木選項庫：每個中文選項對應一段英文 prompt；陣列順序就是堆疊順序 |
+| `src/core/taxonomy.ts` | 用途（風景、肖像、通用）與風格類別的中文名稱 |
+| `src/core/structure.ts` | 配方格式的必要積木，編輯器提示和測試共用 |
+| `src/core/sketch.ts` | 把配方換算成示意圖的規則：比例、版面、配色、筆觸、主體、文字 |
+| `src/components/Sketch.tsx` | 把示意圖規則畫成 SVG |
+| `src/components/Entry.tsx`、`Gallery.tsx` | 選回憶的首頁、配方畫廊 |
 | `src/core/assemble.ts` | 把配方組成 prompt，支援 段落 / 分段 / Midjourney 三種格式 |
 | `src/core/parse.ts` | 規則式匯入：大寫標題、`標籤：`、`【變數】` |
 | `src/themes.css` | 各風格的淺色、深色配色；新增風格時同步更新 `src/theme.ts` 的 `STYLES` |
 | `src/skins/` | 各風格的字體與線條細節，例如「手寫筆記」的歪斜線條 |
-| `src/data/recipes.ts` | 內建配方 |
-| `src/data/community.json` | 爬蟲寫入的社群配方，顯示在「熱門」分頁 |
-| `scripts/crawl/` | 爬蟲：`civitai.ts` 抓資料，`recipe.ts` 篩選並拆成積木 |
+| `src/data/recipes.ts` | 內建配方（目前清空，舊配方留在 `src/core/__tests__/fixtures.ts` 當測試資料），格式由 `src/data/__tests__/recipes.test.ts` 檢查 |
+| `scripts/crawl/` | 靈感爬蟲：`civitai.ts` 抓資料，`filter.ts` 篩選，`digest.ts` 寫成週報 |
+
+畫面有四種，用網址的 `#` 區分，瀏覽器的上一頁可以用：`#/` 選回憶、`#/travel` 等畫廊、`#/edit` 編輯、`#/import` 匯入。
+
+頂列的「＋ 新建」會開一個空白配方，存檔前只放在瀏覽器暫存，按「存成我的配方」才會進到「我的配方」。
+
+示意圖是依積木用程式畫的 SVG，用來比較版面、配色和筆觸，不是 AI 生成的結果。新增風格或色彩選項時，到 `src/core/sketch.ts` 的 `TECHNIQUE`、`COLOR_OVERRIDE` 補上對應，否則會退回預設畫法。
 
 收藏、「我的配方」和外觀設定存在瀏覽器 localStorage，換瀏覽器不會同步。
 
@@ -31,11 +41,15 @@ npm run build      # 輸出到 dist/
 
 頂列右側的調色盤按鈕可以切換明暗（跟隨系統、淺色、深色）和風格（展牆、手寫筆記、貼紙圖鑑、機票夾）。風格只改配色、字體、線條與圓角，不改版面。
 
-## 每週自動抓熱門 prompt
+## 配方格式
 
-`.github/workflows/crawl.yml` 每週一 09:17（台北時間）從 Civitai 抓當週回應最多的圖片 prompt，篩選後開一個 PR。合併 PR 就等於審核通過並上線；不想收錄的，先在 PR 裡從 `community.json` 刪掉那一筆。也可以在 GitHub 的 Actions 頁面手動執行。
+內建配方都照同一套結構：有用途、風格類別，必要積木齊全，順序跟 `src/core/blocks.ts` 的積木庫一致。新增或修改內建配方後跑 `npm test`，不符合就會失敗。規則細節見 PRODUCT.md 的「Recipe structure」。
 
-第一次使用前，要到 repo 的 Settings → Actions → General，勾選 **Allow GitHub Actions to create and approve pull requests**。
+堆疊順序是照生圖模型的習慣排的：任務、要保留的部分、主體、風格放最前面，細節居中，「避免」放後面，「優先順序」收尾。
+
+## 每週靈感週報
+
+`.github/workflows/crawl.yml` 每週一 09:17（台北時間）從 Civitai 抓當週回應最多的圖片 prompt，篩選後開一個「靈感週報」issue。週報只是參考，不會出現在網站上；值得留下的，自己照配方格式改寫成內建配方，並註明出處。也可以在 GitHub 的 Actions 頁面手動執行。
 
 公開 repo 如果 60 天沒有任何活動，GitHub 會自動停用排程，到 Actions 頁面重新啟用即可。
 
@@ -81,7 +95,6 @@ PR 內文用中文，依照 [PR 模板](.github/PULL_REQUEST_TEMPLATE.md) 填寫
 - **畫面**：有改 UI 才需要，附桌機與手機截圖
 - **風險與相容性**：會影響既有資料或行為的地方，沒有就寫「無」
 
-每週爬蟲自動開的 PR 標題也照這個格式，內文則是收錄清單，不套用模板。
 
 ## 部署
 
