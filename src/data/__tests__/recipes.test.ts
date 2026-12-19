@@ -77,3 +77,12 @@ it('assembles 水彩方格拼貼 into the prompt its result was made with, word 
   )
   expect(r.result?.split).toBe(true)
 })
+
+describe('result images', () => {
+  it('are WebP, which is about half the size of a JPEG at the same look', async () => {
+    const { readdirSync } = await import('node:fs')
+    const files = readdirSync(new URL('../results/', import.meta.url))
+    expect(files.length).toBeGreaterThan(0)
+    for (const f of files) expect(f).toMatch(/\.webp$/)
+  })
+})

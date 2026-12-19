@@ -1,6 +1,6 @@
 import type { Recipe } from '../core/types'
-import folkDoodle from './results/folk-doodle.jpg'
-import watercolorTiles from './results/watercolor-tiles.jpg'
+import folkDoodle from './results/folk-doodle.webp'
+import watercolorTiles from './results/watercolor-tiles.webp'
 
 const b = (kind: Recipe['blocks'][number]['kind'], options: string[], text?: string) => ({ kind, options, text })
 
