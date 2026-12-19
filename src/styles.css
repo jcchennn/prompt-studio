@@ -67,7 +67,7 @@ a { color: var(--accent); text-underline-offset: 3px; text-decoration-thickness:
   padding: 0 var(--s6); background: var(--bar); color: var(--bar-ink); border-bottom: 1px solid var(--bar-line);
 }
 .topbar :focus-visible { outline-color: var(--bar-ink); }
-.wordmark { font-weight: 700; font-size: 1rem; letter-spacing: -0.01em; white-space: nowrap; background: none; border: 0; padding: 0; color: inherit; }
+.wordmark { font-weight: 700; font-size: 1rem; letter-spacing: 0.02em; white-space: nowrap; background: none; border: 0; padding: 0; color: inherit; }
 .new-btn { flex: none; margin-left: calc(-1 * var(--s3)); }
 .tabs { display: flex; gap: var(--s5); height: 100%; }
 .tab {
