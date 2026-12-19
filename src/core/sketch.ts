@@ -272,6 +272,11 @@ function textOf(recipe: Recipe): SketchText | undefined {
   return undefined
 }
 
+/** The offered occasion whose scene a plate draws: the editor's scene switch marks it. */
+export function sceneOf(spec: Pick<SketchSpec, 'motif'>): 'travel' | 'people' | 'general' {
+  return spec.motif === 'street' || spec.motif === 'landscape' ? 'travel' : spec.motif === 'people' || spec.motif === 'pet' ? 'people' : 'general'
+}
+
 /** Whether a plate shows a result other than as it was made: another shape, or sharing the canvas with the photo. */
 export function resultCropped(result: RecipeResult, spec: SketchSpec) {
   return !!spec.split || Math.abs(result.width / result.height - spec.w / spec.h) > 0.01

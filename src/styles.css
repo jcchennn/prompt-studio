@@ -185,6 +185,7 @@ a { color: var(--accent); text-underline-offset: 3px; text-decoration-thickness:
 @keyframes redraw { from { opacity: 0.55; } }
 .entry-note { margin-top: var(--s5); font-size: var(--fs-xs); color: var(--mute); }
 .plate-figure figcaption { margin-top: var(--s2); font-size: var(--fs-xs); color: var(--mute); text-align: center; }
+.scene-switch { justify-content: center; margin-top: var(--s1); }
 .edit-col > .plate-figure.mobile-only { display: none; }
 
 /* Desktop: the label folds away under the plate; the plate then takes the column. */

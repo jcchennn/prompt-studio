@@ -11,7 +11,7 @@ import { WallLabel } from './components/WallLabel'
 import { assemble, hasCJK, missingVars } from './core/assemble'
 import { newDraft } from './core/defaults'
 import { BLOCK_BY_KIND } from './core/blocks'
-import { resultCropped, sketchSpec } from './core/sketch'
+import { resultCropped, sceneOf, sketchSpec } from './core/sketch'
 import { inOccasion, isOccasion, OCCASION_OF, OCCASIONS, type ShownOccasion } from './core/taxonomy'
 import type { OutputFormat, Recipe } from './core/types'
 import { ALL_RECIPES } from './data/recipes'
@@ -87,6 +87,8 @@ export default function App() {
   const [status, setStatus] = useState('')
   const [toast, setToast] = useState('')
   const [searchOpen, setSearchOpen] = useState(false)
+  /** The scene picked for a library recipe's sketch: a view choice that leaves the recipe as it is. */
+  const [scene, setScene] = useState<ShownOccasion | undefined>(undefined)
   /** Where the editor's back link returns to. */
   const [from, setFrom] = useState<View>({ name: 'start' })
   const timer = useRef<number | undefined>(undefined)
@@ -99,7 +101,10 @@ export default function App() {
   const assembled = useMemo(() => assemble(working, format), [working, format])
   const missing = useMemo(() => missingVars(working), [working])
   const occasionShown = from.name === 'gallery' && from.occasion !== 'all' ? from.occasion : undefined
-  const spec = useMemo(() => sketchSpec(working, occasionShown), [working, occasionShown])
+  // The user's own recipes and drafts keep their scene in their occasions; a library recipe's is only a view.
+  const ownRecipe = isMine || isDraft
+  const spec = useMemo(() => sketchSpec(working, ownRecipe ? undefined : (scene ?? occasionShown)), [working, ownRecipe, scene, occasionShown])
+  const pickScene = (o: ShownOccasion) => (ownRecipe ? update({ ...working, occasions: [o] }) : setScene(o))
   // Remounting on change replays the short redraw fade, so the user sees the plate follow each edit.
   const specKey = useMemo(() => JSON.stringify(spec), [spec])
   // A library recipe with a result shows that image; the user's own recipes and drafts show their sketch.
@@ -111,6 +116,22 @@ export default function App() {
     <Result key={specKey} result={result} spec={spec} label={`「${working.title}」的 AI 成果`} />
   ) : (
     <Sketch key={specKey} spec={spec} label={`示意圖：${working.title || '未命名配方'}`} />
+  )
+  const plateFigure = (caption: string, className = 'plate-figure') => (
+    <figure className={className}>
+      <span className="frame">{plate}</span>
+      <figcaption>{result ? resultCaption : caption}</figcaption>
+      {!result && (
+        <div className="textfilter scene-switch" role="group" aria-label="示意圖場景">
+          <span>示意場景</span>
+          {OCCASIONS.map((o) => (
+            <button key={o.id} aria-pressed={sceneOf(spec) === o.id} onClick={() => pickScene(o.id)}>
+              {o.label}
+            </button>
+          ))}
+        </div>
+      )}
+    </figure>
   )
 
   const q = query.trim().toLowerCase()
@@ -125,6 +146,7 @@ export default function App() {
   useEffect(() => () => window.clearTimeout(timer.current), [])
 
   const reset = () => {
+    setScene(undefined)
     setChanged(null)
     setCopyState('idle')
     setStatus('')
@@ -198,7 +220,8 @@ export default function App() {
   const saveCopy = () => {
     const title = isDraft ? working.title.trim() || '未命名配方' : `${working.title}（我的版本）`
     // The library's result image belongs to the library recipe: a copy is the user's own, drawn as a sketch.
-    const r: Recipe = { ...clone(working), result: undefined, id: `mine-${Date.now().toString(36)}`, title, createdAt: new Date().toISOString() }
+    // A scene picked for the library recipe's sketch becomes the copy's own.
+    const r: Recipe = { ...clone(working), ...(scene && !ownRecipe ? { occasions: [scene] } : {}), result: undefined, id: `mine-${Date.now().toString(36)}`, title, createdAt: new Date().toISOString() }
     setMine((m) => [r, ...m])
     setWorking(r)
     flash('已存到「我的配方」')
@@ -307,10 +330,7 @@ export default function App() {
           <button className="back" onClick={() => go(from.name === 'edit' ? { name: 'start' } : from)}>
             <ArrowLeft size={14} /> {back}
           </button>
-          <figure className="plate-figure mobile-only">
-            <span className="frame">{plate}</span>
-            <figcaption>{result ? resultCaption : '示意圖・不是 AI 生成的結果'}</figcaption>
-          </figure>
+          {plateFigure('示意圖・不是 AI 生成的結果', 'plate-figure mobile-only')}
           <Editor
             recipe={working}
             isMine={isMine}
@@ -340,12 +360,7 @@ export default function App() {
           status={status}
           promptOpen={promptOpen}
           onTogglePrompt={() => setPromptOpen(!promptOpen)}
-          plate={
-            <figure className="plate-figure">
-              <span className="frame">{plate}</span>
-              <figcaption>{result ? resultCaption : '示意圖・依積木畫出版面、配色和筆觸，不是 AI 生成的結果'}</figcaption>
-            </figure>
-          }
+          plate={plateFigure('示意圖・依積木畫出版面、配色和筆觸，不是 AI 生成的結果')}
           onFormat={setFormat}
           onHoverBlock={setHoverBlock}
           onNoticed={() => setChanged(null)}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { RECIPES as BUILTIN } from './fixtures'
-import { plateParts, resultCropped, sketchSpec } from '../sketch'
+import { plateParts, resultCropped, sceneOf, sketchSpec } from '../sketch'
 import { missingBlocks } from '../structure'
 import type { Recipe } from '../types'
 
@@ -34,6 +34,12 @@ describe('sketchSpec', () => {
     const moved: Recipe = { ...r, blocks: r.blocks.map((b) => (b.kind === 'original' ? { ...b, options: ['orig-right', 'orig-third'] } : b)) }
     expect(sketchSpec(moved).split).toEqual({ dir: 'v', first: 'art', share: 1 / 3 })
     expect(sketchSpec(get('folk-doodle')).split).toBeUndefined()
+  })
+
+  it('draws the scene of the occasion it is shown for, which the scene switch reads back', () => {
+    const r = get('split-editorial-poster')
+    for (const o of ['travel', 'people', 'general'] as const) expect(sceneOf(sketchSpec(r, o))).toBe(o)
+    expect(sceneOf(sketchSpec({ ...r, occasions: ['pet'] }))).toBe('people')
   })
 
   it('lays out the photo and artwork parts, and tells when a result is cropped', () => {
