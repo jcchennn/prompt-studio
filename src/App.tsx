@@ -1,18 +1,63 @@
-import { Library as LibraryIcon, Search } from 'lucide-react'
+import { ArrowLeft, Plus, Search } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AppearanceMenu } from './components/AppearanceMenu'
-import { Editor } from './components/Editor'
+import { Editor, type EditorView } from './components/Editor'
+import { Entry } from './components/Entry'
+import { Gallery } from './components/Gallery'
 import { ImportPanel } from './components/ImportPanel'
-import { Library } from './components/Library'
+import { Sketch } from './components/Sketch'
 import { WallLabel } from './components/WallLabel'
-import { assemble, missingVars } from './core/assemble'
+import { assemble, hasCJK, missingVars } from './core/assemble'
+import { newDraft } from './core/defaults'
 import { BLOCK_BY_KIND } from './core/blocks'
-import type { OutputFormat, Recipe, TaskMode } from './core/types'
-import { ALL_RECIPES, BUILTIN, COMMUNITY } from './data/recipes'
+import { sketchSpec } from './core/sketch'
+import { inOccasion, isOccasion, OCCASION_OF, OCCASIONS, type ShownOccasion } from './core/taxonomy'
+import type { OutputFormat, Recipe } from './core/types'
+import { ALL_RECIPES } from './data/recipes'
 import { copyText, useStored } from './store'
+import { canTranslate, prepareTranslator, translatedNow, translateReady, translatorReady, warmUp } from './translate'
 import { useAppearance } from './theme'
 
-type Tab = 'popular' | 'library' | 'favorites' | 'mine' | 'import'
+/** Views live in the hash so the browser's back button works; the app stays a single page. */
+type View =
+  | { name: 'start' }
+  | { name: 'gallery'; occasion: ShownOccasion | 'all' }
+  | { name: 'favorites' }
+  | { name: 'mine' }
+  | { name: 'import' }
+  | { name: 'edit' }
+
+function parseHash(hash: string): View {
+  const key = hash.replace(/^#\/?/, '')
+  if (key === 'all') return { name: 'gallery', occasion: 'all' }
+  // A link to a retired occasion (#/pet, #/everyday, #/milestone) opens the one it folded into.
+  if (isOccasion(key)) return { name: 'gallery', occasion: OCCASION_OF[key] }
+  if (key === 'favorites' || key === 'mine' || key === 'import' || key === 'edit') return { name: key }
+  return { name: 'start' }
+}
+
+const hashOf = (v: View) => `#/${v.name === 'start' ? '' : v.name === 'gallery' ? v.occasion : v.name}`
+
+function useView() {
+  const [view, setView] = useState<View>(() => parseHash(location.hash))
+  useEffect(() => {
+    const onHash = () => {
+      const v = parseHash(location.hash)
+      // A retired occasion's link is rewritten to the one it folded into, without a new history entry.
+      if (v.name === 'gallery' && location.hash !== hashOf(v)) history.replaceState(null, '', hashOf(v))
+      setView(v)
+    }
+    onHash()
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
+  }, [])
+  const go = (v: View) => {
+    if (location.hash !== hashOf(v)) location.hash = hashOf(v)
+    setView(v)
+    window.scrollTo(0, 0)
+  }
+  return [view, go] as const
+}
 
 const clone = (r: Recipe): Recipe => JSON.parse(JSON.stringify(r))
 
@@ -21,37 +66,44 @@ function searchable(r: Recipe) {
     const def = b.kind === 'custom' ? undefined : BLOCK_BY_KIND[b.kind]
     return [b.text ?? '', ...b.options.map((id) => def?.options.find((o) => o.id === id)?.label ?? '')]
   })
-  return [r.title, r.summary, r.source.author, ...r.tags, ...parts].join(' ').toLowerCase()
+  const occasions = (r.occasions ?? []).map((id) => OCCASIONS.find((o) => o.id === OCCASION_OF[id])?.label)
+  return [r.title, r.summary, r.source.author, ...r.tags, ...occasions, ...parts].join(' ').toLowerCase()
 }
 
 export default function App() {
   const appearance = useAppearance()
+  const [view, go] = useView()
   const [mine, setMine] = useStored<Recipe[]>('mine', [])
   const [favorites, setFavorites] = useStored<string[]>('favorites', [])
   const [format, setFormat] = useStored<OutputFormat>('format', 'paragraph')
-  const [working, setWorking] = useStored<Recipe>('working', clone(BUILTIN[0]))
-  const [tab, setTab] = useState<Tab>(COMMUNITY.length ? 'popular' : 'library')
+  const [working, setWorking] = useStored<Recipe>('working', newDraft())
+  const [promptOpen, setPromptOpen] = useStored<boolean>('promptOpen', false)
+  const [editorView, setEditorView] = useStored<EditorView>('editorView', 'steps')
   const [query, setQuery] = useState('')
-  const [modeFilter, setModeFilter] = useState<'all' | TaskMode>('all')
   const [hoverBlock, setHoverBlock] = useState<number | null>(null)
   const [changed, setChanged] = useState<number | null>(null)
   const [copyState, setCopyState] = useState<'idle' | 'done' | 'blocked'>('idle')
   const [status, setStatus] = useState('')
   const [toast, setToast] = useState('')
-  const [showLib, setShowLib] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
+  /** Where the editor's back link returns to. */
+  const [from, setFrom] = useState<View>({ name: 'start' })
   const timer = useRef<number | undefined>(undefined)
 
   const isMine = mine.some((r) => r.id === working.id)
+  const isDraft = working.id.startsWith('draft-')
   const original = useMemo(() => [...ALL_RECIPES, ...mine].find((r) => r.id === working.id), [working.id, mine])
   const dirty = !!original && !isMine && JSON.stringify(original) !== JSON.stringify(working)
 
   const assembled = useMemo(() => assemble(working, format), [working, format])
   const missing = useMemo(() => missingVars(working), [working])
+  const occasionShown = from.name === 'gallery' && from.occasion !== 'all' ? from.occasion : undefined
+  const spec = useMemo(() => sketchSpec(working, occasionShown), [working, occasionShown])
+  // Remounting on change replays the short redraw fade, so the user sees the plate follow each edit.
+  const specKey = useMemo(() => JSON.stringify(spec), [spec])
 
-  const pool = tab === 'mine' ? mine : tab === 'favorites' ? [...mine, ...ALL_RECIPES].filter((r) => favorites.includes(r.id)) : tab === 'popular' ? COMMUNITY : ALL_RECIPES
   const q = query.trim().toLowerCase()
-  const list = pool.filter((r) => (modeFilter === 'all' || r.mode === modeFilter) && (!q || searchable(r).includes(q)))
+  const matches = (r: Recipe) => !q || searchable(r).includes(q)
 
   const flash = (msg: string) => {
     setToast(msg)
@@ -60,6 +112,12 @@ export default function App() {
   }
 
   useEffect(() => () => window.clearTimeout(timer.current), [])
+
+  const reset = () => {
+    setChanged(null)
+    setCopyState('idle')
+    setStatus('')
+  }
 
   const update = (r: Recipe, changedBlock?: number) => {
     setWorking(r)
@@ -71,12 +129,25 @@ export default function App() {
 
   const open = (r: Recipe) => {
     setWorking(clone(r))
-    setChanged(null)
-    setCopyState('idle')
-    setStatus('')
-    setShowLib(false)
-    if (tab === 'import') setTab('mine')
+    reset()
+    if (view.name !== 'edit') setFrom(view)
+    go({ name: 'edit' })
   }
+
+  const create = () => {
+    const occasion = view.name === 'gallery' && view.occasion !== 'all' ? view.occasion : undefined
+    setWorking(newDraft(occasion ? [occasion] : []))
+    reset()
+    if (view.name !== 'edit') setFrom(view)
+    go({ name: 'edit' })
+  }
+
+  // Midjourney copies get their Chinese translated: start while the user is still editing, so the copy is instant.
+  useEffect(() => {
+    if (format !== 'midjourney' || !hasCJK(assembled.text)) return
+    const t = window.setTimeout(() => void warmUp(assembled.text), 500)
+    return () => window.clearTimeout(t)
+  }, [format, assembled.text])
 
   const copy = async () => {
     if (missing.length) {
@@ -85,19 +156,37 @@ export default function App() {
       document.getElementById(`var-${missing[0].key}`)?.focus()
       return
     }
-    const ok = await copyText(assembled.text)
+    let text = assembled.text
+    let done = '已複製，貼到 ChatGPT、Gemini 或 Midjourney 就能用'
+    // Midjourney reads Chinese poorly: its copy gets the Chinese parts in English, translated in the browser.
+    let startTranslator = false
+    if (format === 'midjourney' && hasCJK(text)) {
+      const ahead = canTranslate() ? translatedNow(text) : null
+      const now = ahead ?? (translatorReady() ? await translateReady(text) : null)
+      if (now) {
+        text = now
+        done = '已複製，中文已翻成英文'
+      } else if (canTranslate()) {
+        // A model download must not hold the copy: copy as is, then start it.
+        startTranslator = true
+        done = '已複製，中文先照原樣保留：瀏覽器正在準備翻譯，稍後再按一次複製就會翻成英文'
+      } else done = '已複製；這個瀏覽器不能自動翻譯，中文照原樣保留'
+    }
+    const ok = await copyText(text)
+    if (startTranslator) prepareTranslator(text)
     if (!ok) {
       setStatus('瀏覽器擋住了剪貼簿，請手動選取預覽文字複製。')
       return
     }
     setCopyState('done')
     setChanged(null)
-    flash('已複製，貼到 ChatGPT、Gemini 或 Midjourney 就能用')
+    flash(done)
     window.setTimeout(() => setCopyState((s) => (s === 'done' ? 'idle' : s)), 1800)
   }
 
   const saveCopy = () => {
-    const r: Recipe = { ...clone(working), id: `mine-${Date.now().toString(36)}`, title: `${working.title}（我的版本）`, source: working.source, createdAt: new Date().toISOString() }
+    const title = isDraft ? working.title.trim() || '未命名配方' : `${working.title}（我的版本）`
+    const r: Recipe = { ...clone(working), id: `mine-${Date.now().toString(36)}`, title, createdAt: new Date().toISOString() }
     setMine((m) => [r, ...m])
     setWorking(r)
     flash('已存到「我的配方」')
@@ -107,8 +196,9 @@ export default function App() {
     if (!window.confirm(`刪除「${working.title}」？這個動作無法復原。`)) return
     setMine((m) => m.filter((x) => x.id !== working.id))
     setFavorites((f) => f.filter((x) => x !== working.id))
-    setWorking(clone(BUILTIN[0]))
+    setWorking(newDraft())
     flash('已刪除')
+    go(from.name === 'edit' ? { name: 'mine' } : from)
   }
 
   const toggleFav = (id: string) => setFavorites((f) => (f.includes(id) ? f.filter((x) => x !== id) : [...f, id]))
@@ -116,99 +206,118 @@ export default function App() {
   const imported = (r: Recipe) => {
     setMine((m) => [r, ...m])
     setWorking(r)
-    setTab('mine')
-    setChanged(null)
-    setCopyState('idle')
-    setStatus('')
+    reset()
+    setFrom({ name: 'mine' })
+    go({ name: 'edit' })
     flash(`已匯入：${r.blocks.length} 個積木${r.variables.length ? `、${r.variables.length} 個變數` : ''}`)
   }
 
-  const tabs: { id: Tab; label: string; n?: number }[] = [
-    ...(COMMUNITY.length ? [{ id: 'popular' as const, label: '熱門', n: COMMUNITY.length }] : []),
-    { id: 'library', label: '配方庫', n: ALL_RECIPES.length },
-    { id: 'favorites', label: '收藏', n: favorites.length },
-    { id: 'mine', label: '我的配方', n: mine.length },
-    { id: 'import', label: '匯入' },
+  const search = (value: string) => {
+    setQuery(value)
+    if (value.trim() && view.name !== 'gallery' && view.name !== 'favorites' && view.name !== 'mine') go({ name: 'gallery', occasion: 'all' })
+  }
+
+  // The tab a view belongs to; the editor belongs to wherever it was opened from.
+  const section = (v: View): 'library' | 'favorites' | 'mine' | 'import' =>
+    v.name === 'favorites' || v.name === 'mine' || v.name === 'import' ? v.name : v.name === 'edit' ? section(from) : 'library'
+  const current = section(view)
+  const tabs = [
+    { id: 'library' as const, label: '配方庫', view: { name: 'start' } as View },
+    { id: 'favorites' as const, label: '收藏', n: favorites.length, view: { name: 'favorites' } as View },
+    { id: 'mine' as const, label: '我的配方', n: mine.length, view: { name: 'mine' } as View },
+    { id: 'import' as const, label: '匯入', view: { name: 'import' } as View },
   ]
 
-  const emptyHint =
-    tab === 'favorites' ? (
-      <>還沒有收藏。點配方旁邊的星號，常用的就會出現在這裡。</>
-    ) : tab === 'mine' ? (
-      <>
-        還沒有自己的配方。可以<button onClick={() => setTab('import')}>匯入一段收藏的 prompt</button>，或是在編輯後按「另存為我的配方」。
-      </>
-    ) : (
-      <>目前沒有配方。</>
-    )
+  const back = from.name === 'gallery' ? (from.occasion === 'all' ? '全部配方' : OCCASIONS.find((o) => o.id === from.occasion)?.label) : from.name === 'favorites' ? '收藏' : from.name === 'mine' ? '我的配方' : '配方庫'
 
-  return (
-    <div className="app">
-      <header className="topbar">
-        <span className="wordmark">Prompt Studio</span>
-        <nav className="tabs" aria-label="主要">
-          {tabs.map((t) => (
-            <button
-              key={t.id}
-              className="tab"
-              aria-current={tab === t.id ? 'page' : undefined}
-              onClick={() => {
-                setTab(t.id)
-                setShowLib(t.id !== 'import')
-              }}
-            >
-              {t.label}
-              {t.n !== undefined && t.n > 0 && <span className="n">{t.n}</span>}
+  let page: React.ReactNode
+  if (view.name === 'start') page = <Entry recipes={ALL_RECIPES} onPick={(o) => go({ name: 'gallery', occasion: o })} onNew={create} />
+  else if (view.name === 'gallery') {
+    const occ = OCCASIONS.find((o) => o.id === view.occasion)
+    const pool = ALL_RECIPES.filter((r) => (view.occasion === 'all' || inOccasion(r, view.occasion)) && matches(r))
+    page = (
+      <Gallery
+        key={view.occasion}
+        head={
+          <header className="page-head">
+            <button className="back" onClick={() => go({ name: 'start' })}>
+              <ArrowLeft size={14} /> 所有回憶
             </button>
-          ))}
-        </nav>
-        <button className="icon-btn mobile-only" aria-label="搜尋" aria-expanded={searchOpen} onClick={() => { setSearchOpen(!searchOpen); setShowLib(true) }}>
-          <Search size={18} />
-        </button>
-        <label className={`search${searchOpen ? ' open' : ''}`}>
-          <Search size={15} />
-          <span className="vh">搜尋配方</span>
-          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="搜尋配方、風格、標籤" />
-        </label>
-        <AppearanceMenu {...appearance} />
-      </header>
-
-      <div className={`work${showLib ? ' show-lib' : ''}`}>
-        <Library
-          title={tabs.find((t) => t.id === tab)?.label ?? '配方庫'}
-          recipes={tab === 'import' ? mine : list}
-          currentId={working.id}
-          favorites={favorites}
-          modeFilter={modeFilter}
-          query={query}
-          showReactions={tab === 'popular'}
-          onModeFilter={setModeFilter}
-          onOpen={open}
-          onToggleFav={toggleFav}
-          emptyHint={emptyHint}
-        />
-
-        {tab === 'import' ? (
-          <ImportPanel onImported={imported} />
-        ) : (
+            <h1>{occ ? occ.label : q ? `搜尋「${query.trim()}」` : '全部配方'}</h1>
+            <p>{occ ? `${occ.hint}。` : ''}{pool.length} 個配方，點一張開始調整。</p>
+          </header>
+        }
+        recipes={pool}
+        occasion={occ?.id}
+        favorites={favorites}
+        query={query.trim()}
+        onOpen={open}
+        onToggleFav={toggleFav}
+        emptyHint={
           <>
-            <Editor
-              recipe={working}
-              isMine={isMine}
-              dirty={dirty}
-              missing={new Set(missing.map((v) => v.key))}
-              linkedBlock={hoverBlock}
-              onHoverBlock={setHoverBlock}
-              onChange={update}
-              onReset={() => original && open(original)}
-              onSaveCopy={saveCopy}
-              onDelete={remove}
-            />
-            <button className="btn mobile-only show-lib-btn" onClick={() => setShowLib(true)}>
-              <LibraryIcon size={14} /> 換配方
-            </button>
+            配方庫正在整理，目前還沒有配方。可以<button onClick={create}>從空白新建</button>，或<button onClick={() => go({ name: 'import' })}>匯入一段收藏的 prompt</button>。
           </>
-        )}
+        }
+      />
+    )
+  } else if (view.name === 'favorites' || view.name === 'mine') {
+    const pool = (view.name === 'mine' ? mine : [...mine, ...ALL_RECIPES].filter((r) => favorites.includes(r.id))).filter(matches)
+    page = (
+      <Gallery
+        key={view.name}
+        head={
+          <header className="page-head">
+            <h1>{view.name === 'mine' ? '我的配方' : '收藏'}</h1>
+            <p>{view.name === 'mine' ? '自己新建、匯入或另存的配方，存在這個瀏覽器裡。' : '加上星號的配方。'}</p>
+          </header>
+        }
+        recipes={pool}
+        favorites={favorites}
+        query={query.trim()}
+        onOpen={open}
+        onToggleFav={toggleFav}
+        emptyHint={
+          view.name === 'favorites' ? (
+            <>還沒有收藏。點配方下方的星號，常用的就會出現在這裡。</>
+          ) : (
+            <>
+              還沒有自己的配方。可以<button onClick={create}>從空白新建</button>、<button onClick={() => go({ name: 'import' })}>匯入一段收藏的 prompt</button>。
+            </>
+          )
+        }
+      />
+    )
+  } else if (view.name === 'import') page = <ImportPanel onImported={imported} />
+  else
+    page = (
+      <div className="work">
+        <div className="edit-col">
+          <button className="back" onClick={() => go(from.name === 'edit' ? { name: 'start' } : from)}>
+            <ArrowLeft size={14} /> {back}
+          </button>
+          <figure className="plate-figure mobile-only">
+            <span className="frame">
+              <Sketch key={specKey} spec={spec} label={`示意圖：${working.title || '未命名配方'}`} />
+            </span>
+            <figcaption>示意圖・不是 AI 生成的結果</figcaption>
+          </figure>
+          <Editor
+            recipe={working}
+            isMine={isMine}
+            isDraft={isDraft}
+            dirty={dirty}
+            missing={new Set(missing.map((v) => v.key))}
+            linkedBlock={hoverBlock}
+            onHoverBlock={setHoverBlock}
+            onChange={update}
+            onReset={() => original && open(original)}
+            onSaveCopy={saveCopy}
+            onDelete={remove}
+            view={editorView}
+            onView={setEditorView}
+            onFinish={() => setPromptOpen(true)}
+          />
+        </div>
 
         <WallLabel
           recipe={working}
@@ -219,12 +328,51 @@ export default function App() {
           changedBlock={changed}
           copyState={copyState}
           status={status}
+          promptOpen={promptOpen}
+          onTogglePrompt={() => setPromptOpen(!promptOpen)}
+          plate={
+            <figure className="plate-figure">
+              <span className="frame">
+                <Sketch key={specKey} spec={spec} label={`示意圖：${working.title || '未命名配方'}`} />
+              </span>
+              <figcaption>示意圖・依積木畫出版面、配色和筆觸，不是 AI 生成的結果</figcaption>
+            </figure>
+          }
           onFormat={setFormat}
           onHoverBlock={setHoverBlock}
           onNoticed={() => setChanged(null)}
           onCopy={copy}
         />
       </div>
+    )
+
+  return (
+    <div className={`app view-${view.name}`}>
+      <header className="topbar">
+        <button className="wordmark" onClick={() => go({ name: 'start' })}>Prompt Studio</button>
+        <button className="btn primary new-btn" onClick={create} aria-label="新建配方">
+          <Plus size={15} /> <span className="new-label">新建</span>
+        </button>
+        <nav className="tabs" aria-label="主要">
+          {tabs.map((t) => (
+            <button key={t.id} className="tab" aria-current={current === t.id ? 'page' : undefined} onClick={() => go(t.view)}>
+              {t.label}
+              {t.n !== undefined && t.n > 0 && <span className="n">{t.n}</span>}
+            </button>
+          ))}
+        </nav>
+        <button className="icon-btn mobile-only" aria-label="搜尋" aria-expanded={searchOpen} onClick={() => setSearchOpen(!searchOpen)}>
+          <Search size={18} />
+        </button>
+        <label className={`search${searchOpen ? ' open' : ''}`}>
+          <Search size={15} />
+          <span className="vh">搜尋配方</span>
+          <input type="search" value={query} onChange={(e) => search(e.target.value)} placeholder="搜尋配方、風格、回憶" />
+        </label>
+        <AppearanceMenu {...appearance} />
+      </header>
+
+      {page}
 
       <div className={`toast${toast ? ' show' : ''}`} role="status" aria-live="polite">
         {toast}

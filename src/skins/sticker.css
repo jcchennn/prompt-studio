@@ -6,7 +6,7 @@
 :root[data-style="sticker"] .row:is([data-kind="task"], [data-kind="characters"], [data-kind="avoid"]) { --on: var(--hue-1); }
 :root[data-style="sticker"] .row:is([data-kind="format"], [data-kind="color"], [data-kind="custom"]) { --on: var(--hue-2); }
 :root[data-style="sticker"] .row:is([data-kind="subject"], [data-kind="typography"]) { --on: var(--hue-3); }
-:root[data-style="sticker"] .row:is([data-kind="composition"], [data-kind="preserve"], [data-kind="priority"]) { --on: var(--hue-4); }
+:root[data-style="sticker"] .row:is([data-kind="composition"], [data-kind="original"], [data-kind="preserve"], [data-kind="priority"]) { --on: var(--hue-4); }
 :root[data-style="sticker"] .row:is([data-kind="style"], [data-kind="mood"]) { --on: var(--hue-5); }
 :root[data-style="sticker"] .row h3 { color: var(--on); }
 :root[data-style="sticker"] .chip[aria-pressed="true"] { border-color: #fff; }

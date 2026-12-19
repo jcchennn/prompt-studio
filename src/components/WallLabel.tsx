@@ -1,7 +1,7 @@
 import { Check, ChevronDown, ChevronUp, Copy, ExternalLink } from 'lucide-react'
-import { Fragment, useState } from 'react'
-import type { Assembled } from '../core/assemble'
-import { BLOCK_BY_KIND } from '../core/blocks'
+import { Fragment, useState, type ReactNode } from 'react'
+import { hasCJK, type Assembled } from '../core/assemble'
+import { canTranslate } from '../translate'
 import type { OutputFormat, Recipe, VarDef } from '../core/types'
 
 const PLATFORM: Record<Recipe['source']['platform'], string> = {
@@ -11,6 +11,7 @@ const PLATFORM: Record<Recipe['source']['platform'], string> = {
   instagram: 'Instagram',
   civitai: 'Civitai',
   reddit: 'Reddit',
+  self: '自己建立',
 }
 
 const FORMATS: { id: OutputFormat; label: string }[] = [
@@ -28,16 +29,15 @@ interface Props {
   changedBlock: number | null
   copyState: 'idle' | 'done' | 'blocked'
   status: string
+  /** The sketch plate, hung above the label on desktop. */
+  plate?: ReactNode
+  /** Desktop: whether the label is expanded under the plate. The mobile sheet has its own toggle. */
+  promptOpen: boolean
+  onTogglePrompt: () => void
   onFormat: (f: OutputFormat) => void
   onHoverBlock: (i: number | null) => void
   onNoticed: () => void
   onCopy: () => void
-}
-
-function labelsOf(recipe: Recipe, kind: 'style' | 'color' | 'format') {
-  const b = recipe.blocks.find((x) => x.kind === kind)
-  if (!b) return []
-  return b.options.map((id) => BLOCK_BY_KIND[kind].options.find((o) => o.id === id)?.label).filter(Boolean) as string[]
 }
 
 const esc = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -76,13 +76,10 @@ export function WallLabel(p: Props) {
     return multiline ? '\n\n' : ' '
   }
 
-  const ratio = labelsOf(recipe, 'format')[0]
-  const chosen = [...labelsOf(recipe, 'style'), ...labelsOf(recipe, 'color')]
-  const medium = (chosen.length ? chosen : recipe.tags).join('、')
   const src = recipe.source
 
   return (
-    <section className={`labelside${expanded ? ' expanded' : ''}`} aria-label="Prompt 預覽">
+    <section className={`labelside${expanded ? ' expanded' : ''}${p.promptOpen ? '' : ' prompt-closed'}`} aria-label="Prompt 預覽">
       <button
         className="sheet-toggle mobile-only"
         aria-expanded={expanded}
@@ -91,25 +88,30 @@ export function WallLabel(p: Props) {
       >
         {expanded ? <ChevronDown size={18} /> : <ChevronUp size={18} />}
       </button>
-      <article className="label">
-        <header className="label-head">
-          <div>
-            <h2>{recipe.title || '未命名配方'}</h2>
-            <p className="meta">
-              {recipe.mode === 'generate' ? '從零生圖' : '轉換照片（記得一起上傳照片）'}
-              {ratio ? ` · ${ratio}` : ''}
-            </p>
-            {medium && <p className="medium">{medium}</p>}
-          </div>
-          {src.image && src.image !== brokenImage && (
+      {p.plate}
+      <button className="prompt-toggle" aria-expanded={p.promptOpen} aria-controls="wall-label" onClick={p.onTogglePrompt}>
+        <span>
+          Prompt<span className="count"> · {assembled.text.length.toLocaleString()} 字元</span>
+          {recipe.mode !== 'generate' && <span className="count"> · 記得一起上傳照片</span>}
+          {p.missing.length > 0 && <span className="prompt-missing"> · 還有 {p.missing.length} 個變數沒填</span>}
+        </span>
+        <span className="prompt-toggle-action">
+          {p.promptOpen ? '收起・看示意圖' : '查看'}
+          {p.promptOpen ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
+        </span>
+      </button>
+      <article className="label" id="wall-label">
+        {/* The recipe is already named in the editor, so the label opens straight on the prompt; only an original example image stays. */}
+        {src.image && src.image !== brokenImage && (
+          <header className="label-head">
             <a className="original" href={src.url} target="_blank" rel="noreferrer">
               <img src={src.image} alt="原作範例圖" onError={() => setBrokenImage(src.image)} />
             </a>
-          )}
-        </header>
+          </header>
+        )}
 
         {segs.length === 0 ? (
-          <p className="label-empty">還沒有任何內容。從左邊選一個配方，或在編輯區點選積木裡的選項。</p>
+          <p className="label-empty">還沒有任何內容。在左邊加入積木、點選選項，prompt 會出現在這裡。</p>
         ) : (
           <p className="body" aria-live="polite">
             {segs.map((s, i) => (
@@ -143,6 +145,13 @@ export function WallLabel(p: Props) {
             Avoid — {avoidText.charAt(0).toLowerCase() + avoidText.slice(1)}
           </p>
         )}
+
+        {format === 'midjourney' && hasCJK(assembled.text) &&
+          (canTranslate() ? (
+            <p className="lang-note">複製時會把中文翻成英文，翻譯在瀏覽器裡完成，不會傳到別的地方。</p>
+          ) : (
+            <p className="lang-note warn">Midjourney 看不太懂中文，這個瀏覽器又不能自動翻譯：請把中文改寫成英文，或改用 Chrome 複製。</p>
+          ))}
 
         <footer className="credit">
           <span>
