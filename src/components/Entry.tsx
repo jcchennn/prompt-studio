@@ -2,7 +2,7 @@ import { ArrowRight, Plus } from 'lucide-react'
 
 /** What the tool does, in the order the user does it. */
 const HOW: { title: string; text: string }[] = [
-  { title: '挑一份配方，或從空白新建', text: '配方是一組排好的積木：做什麼、畫什麼、什麼風格、怎麼排。' },
+  { title: '挑一份配方，或從空白新建', text: '配方是一組排好的積木：版面、主題、風格、構圖與文字。' },
   { title: '換上你的內容', text: '一步一步填地點、人名或一句話；示意圖會跟著畫出版面、配色和筆觸。' },
   { title: '複製 prompt', text: '貼到 ChatGPT、Gemini 或 Midjourney。轉換照片和調色時，記得一起上傳照片。' },
 ]
