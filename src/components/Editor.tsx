@@ -104,6 +104,7 @@ export function Editor({ recipe, isMine, isDraft, dirty, missing, linkedBlock, o
   /** What the last pick took back elsewhere, shown under the block it was picked in. */
   const [notice, setNotice] = useState<{ block: number; text: string } | null>(null)
   const stepperRef = useRef<HTMLOListElement>(null)
+  const bodyRef = useRef<HTMLDivElement>(null)
   /** A recipe from the library (not the user's own, not a new draft): its mode is fixed. */
   const library = !isMine && !isDraft
   /** The subject field typed into before its block existed: it keeps the focus once the block is added. */
@@ -155,7 +156,11 @@ export function Editor({ recipe, isMine, isDraft, dirty, missing, linkedBlock, o
 
   const go = (k: number) => {
     setStep(k)
-    requestAnimationFrame(() => stepperRef.current?.scrollIntoView({ block: 'nearest' }))
+    requestAnimationFrame(() => {
+      // On desktop only the body scrolls, so a new step starts at its top; on mobile the page scrolls back to the stepper.
+      bodyRef.current?.scrollTo(0, 0)
+      stepperRef.current?.scrollIntoView({ block: 'nearest' })
+    })
   }
 
   const setVar = (key: string, value: string) => {
@@ -467,40 +472,42 @@ export function Editor({ recipe, isMine, isDraft, dirty, missing, linkedBlock, o
             )
           })}
         </ol>
-        <div className="step-head">
-          <h2>
-            <span className="step-count">{at + 1} / {steps.length}</span>
-            {current.label}
-          </h2>
-          <p>{current.hint}</p>
-        </div>
-        {current.id === 'job' && modeSwitch}
-        {current.id === 'job' && !kinds.includes('task') && rulesRow}
-        {(current.id === 'content' || current.id === 'params') && vars}
-        {kinds.flatMap((kind) => {
-          const present = recipe.blocks.map((b, i) => [b, i] as const).filter(([b]) => b.kind === kind && blockApplies(b, recipe.mode))
-          if (kind === 'custom') return present.map(([b, i]) => row(b, i))
-          const rows = present.length ? present.map(([b, i]) => row(b, i)) : [emptyRow(kind)]
-          return kind === 'task' && rulesRow ? [...rows, rulesRow] : rows
-        })}
-        {current.id === 'finish' && (
-          <div className="addblock">
-            <span>還想補充</span>
-            <button className="chip add" onClick={() => addBlock('custom')}>
-              <Plus size={12} style={{ verticalAlign: '-1px' }} /> 自訂段落
-            </button>
+        <div className="ed-body" ref={bodyRef}>
+          <div className="step-head">
+            <h2>
+              <span className="step-count">{at + 1} / {steps.length}</span>
+              {current.label}
+            </h2>
+            <p>{current.hint}</p>
           </div>
-        )}
-        {last && stillMissing.length > 0 && (
-          <div className="addblock needed">
-            <span>還沒選的必選積木</span>
-            {stillMissing.map((k) => (
-              <button key={k} className="chip add need" onClick={() => go(indexOf(k))}>
-                {blockLabel(k)}・{steps[indexOf(k)].label}
+          {current.id === 'job' && modeSwitch}
+          {current.id === 'job' && !kinds.includes('task') && rulesRow}
+          {(current.id === 'content' || current.id === 'params') && vars}
+          {kinds.flatMap((kind) => {
+            const present = recipe.blocks.map((b, i) => [b, i] as const).filter(([b]) => b.kind === kind && blockApplies(b, recipe.mode))
+            if (kind === 'custom') return present.map(([b, i]) => row(b, i))
+            const rows = present.length ? present.map(([b, i]) => row(b, i)) : [emptyRow(kind)]
+            return kind === 'task' && rulesRow ? [...rows, rulesRow] : rows
+          })}
+          {current.id === 'finish' && (
+            <div className="addblock">
+              <span>還想補充</span>
+              <button className="chip add" onClick={() => addBlock('custom')}>
+                <Plus size={12} style={{ verticalAlign: '-1px' }} /> 自訂段落
               </button>
-            ))}
-          </div>
-        )}
+            </div>
+          )}
+          {last && stillMissing.length > 0 && (
+            <div className="addblock needed">
+              <span>還沒選的必選積木</span>
+              {stillMissing.map((k) => (
+                <button key={k} className="chip add need" onClick={() => go(indexOf(k))}>
+                  {blockLabel(k)}・{steps[indexOf(k)].label}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
         <div className="step-nav">
           {at > 0 ? (
             <button className="btn ghost" onClick={() => go(at - 1)}>
@@ -523,7 +530,7 @@ export function Editor({ recipe, isMine, isDraft, dirty, missing, linkedBlock, o
     )
   } else {
     content = (
-      <>
+      <div className="ed-body">
         {modeSwitch}
         {vars}
         {!recipe.blocks.some((b) => b.kind === 'task' && blockApplies(b, recipe.mode)) && rulesRow}
@@ -562,7 +569,7 @@ export function Editor({ recipe, isMine, isDraft, dirty, missing, linkedBlock, o
             )}
           </div>
         )}
-      </>
+      </div>
     )
   }
 

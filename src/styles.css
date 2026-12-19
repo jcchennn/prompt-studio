@@ -174,8 +174,12 @@ a { color: var(--accent); text-underline-offset: 3px; text-decoration-thickness:
 
 /* ---------- edit view ---------- */
 .work { display: grid; grid-template-columns: minmax(0, 1fr) minmax(420px, 560px); min-height: 0; }
-.edit-col { overflow-y: auto; min-height: 0; padding: var(--s5) var(--s7); }
-.edit-col .editor { padding: 0; overflow: visible; }
+/* Desktop: the back link, recipe head, view switch, stepper and step nav stay put; only .ed-body scrolls. */
+.edit-col { display: flex; flex-direction: column; overflow: hidden; min-height: 0; padding: var(--s5) var(--s7); }
+.edit-col > * { flex: none; }
+.edit-col > .editor { flex: 1 1 auto; display: flex; flex-direction: column; padding: 0; overflow: hidden; }
+.edit-col .editor > * { flex: none; }
+.edit-col .editor > .ed-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .plate-figure { margin: 0 0 var(--s4); flex: none; }
 .plate-figure .frame { height: clamp(140px, 21vh, 220px); padding: 0; place-items: center; }
 .plate-figure .sketch { animation: redraw 220ms var(--ease); }
@@ -460,7 +464,9 @@ a { color: var(--accent); text-underline-offset: 3px; text-decoration-thickness:
   .plate-card .star { top: calc(168px + var(--s3) - 6px); }
   .plate-sum { display: none; }
   .work { display: block; overflow-y: auto; padding-bottom: 168px; }
-  .edit-col { padding: var(--s4); overflow: visible; }
+  .edit-col { display: block; padding: var(--s4); overflow: visible; }
+  .edit-col > .editor { display: block; overflow: visible; }
+  .edit-col .editor > .ed-body { overflow: visible; }
   .edit-col > .plate-figure.mobile-only { display: block; }
   .edit-col > .plate-figure .frame { height: 200px; }
   .stepper li:not(.current) .step-label { display: none; }
