@@ -23,9 +23,8 @@ describe('occasions', () => {
     expect(occasionsOf(saved(undefined))).toEqual([])
   })
 
-  it('tags a built-in recipe that suits any photo with every occasion, never with the retired 通用', () => {
+  it('never tags a built-in recipe with the retired 通用: one that suits any photo carries every occasion', () => {
     for (const r of LIBRARY) expect(r.occasions, r.id).not.toContain('general')
-    expect(LIBRARY.find((r) => r.id === 'watercolor-tiles')?.occasions).toEqual(expect.arrayContaining(['travel', 'people', 'object']))
   })
 
   it('lists every offered occasion with at least two built-in recipes', () => {

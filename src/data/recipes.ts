@@ -42,8 +42,8 @@ export const BUILTIN: Recipe[] = [
     title: '水彩方格拼貼',
     summary: '上半留原照，下半用上百片水彩紙方格重組同一個畫面，邊緣慢慢散開',
     mode: 'transform',
-    // Suits any photo; its result is a landscape, so its sketch is one too.
-    occasions: ['travel', 'people', 'object'],
+    // Reads through color blocks and broad shapes: places and objects. A face at 30–45 tiles across loses its features.
+    occasions: ['travel', 'object'],
     look: 'illustration',
     tags: ['拼貼', '水彩', '方格', '原照並排'],
     // The two colors the original prompt names, offered as pickers: the paper and the handwriting.
