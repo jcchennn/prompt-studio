@@ -13,7 +13,7 @@ export function requiredBlocks(mode: TaskMode): BlockKind[] {
 }
 
 /** Whether a block holds anything: a pick, free text, a background, a topic or a place. */
-export const blockFilled = (b: BlockValue) => b.options.length > 0 || !!b.text?.trim() || !!b.background || !!b.topic?.trim() || !!b.place?.trim()
+export const blockFilled = (b: BlockValue) => b.options.length > 0 || !!b.text?.trim() || !!b.background || !!b.ink || !!b.topic?.trim() || !!b.place?.trim()
 
 /** Whether a required block is done: 主題內容 needs its topic (or free text), not only picks or a place. */
 const blockDone = (b: BlockValue) => (b.kind === 'subject' ? !!b.topic?.trim() || !!b.text?.trim() : blockFilled(b))

@@ -275,7 +275,8 @@ function pickedColor(recipe: Recipe, kind: string): string | undefined {
 
 function textOf(recipe: Recipe): SketchText | undefined {
   const t = textKind(recipe)
-  const color = pickedColor(recipe, 'typography')
+  const ink = recipe.blocks.find((b) => b.kind === 'typography')?.ink
+  const color = isHex(ink) ? ink.toLowerCase() : pickedColor(recipe, 'typography')
   return t && color ? { ...t, color } : t
 }
 

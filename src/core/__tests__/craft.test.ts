@@ -35,6 +35,26 @@ describe('background color', () => {
   })
 })
 
+describe('lettering color', () => {
+  it('says the picked lettering color after the text style, and as a term in Midjourney', () => {
+    const r = withBlocks([{ kind: 'task', options: ['gen-illustration'] }, { kind: 'typography', options: ['handwritten-bottom'], ink: '#1F3A68' }])
+    expect(assemble(r, 'paragraph').text).toBe('Create a single illustration. Small handwritten text at the bottom. Lettering color: a deep blue (#1f3a68).')
+    expect(assemble(r, 'midjourney').text).toContain('Small handwritten text at the bottom, deep blue lettering #1f3a68')
+  })
+
+  it('says nothing with no text', () => {
+    const r = withBlocks([{ kind: 'typography', options: ['none'], ink: '#1f3a68' }])
+    expect(assemble(r, 'paragraph').text).toBe('No text in the image.')
+  })
+
+  it('colors the sketch lettering, ahead of a color variable', () => {
+    const typo = { kind: 'typography' as const, options: ['handwritten-bottom'], text: 'Lettering color: {{ink}}.', ink: '#1F3A68' }
+    const r = { ...withBlocks([...base.blocks.filter((b) => b.kind !== 'typography'), typo]), variables: [{ key: 'ink', label: '文字顏色', value: '#6f86a0', kind: 'color' as const }] }
+    expect(sketchSpec(r).text?.color).toBe('#1f3a68')
+    expect(sketchSpec({ ...r, blocks: r.blocks.map((b) => (b.kind === 'typography' ? { ...b, ink: undefined } : b)) }).text?.color).toBe('#6f86a0')
+  })
+})
+
 describe('Chinese input', () => {
   it('keeps Chinese free text and closes it with 。 so it does not run into the next sentence', () => {
     const r = withBlocks([{ kind: 'subject', options: ['real-landmarks'], text: '畫面裡加一隻橘貓' }, { kind: 'mood', options: ['warm'] }])

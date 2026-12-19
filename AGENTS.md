@@ -20,7 +20,7 @@ npm run crawl                                      # real Civitai request, print
 
 ## Architecture
 
-Everything revolves around `Recipe` (`src/core/types.ts`): an ordered list of `BlockValue`s plus variables and a source. A block holds selected option **ids** and/or free `text`, which may contain `{{key}}` variables. A variable with `kind: 'color'` is a color picker in the editor, stored as #rrggbb and said in the prompt as an English color name plus the code (`colorPhrase`, like the 色彩 background); the sketch takes a color variable named in the 色彩 block's text as its paper and one in the 文字 block's text as its lettering color.
+Everything revolves around `Recipe` (`src/core/types.ts`): an ordered list of `BlockValue`s plus variables and a source. A block holds selected option **ids** and/or free `text`, which may contain `{{key}}` variables. A variable with `kind: 'color'` is a color picker in the editor, stored as #rrggbb and said in the prompt as an English color name plus the code (`colorPhrase`, like the 色彩 background); the sketch takes a color variable named in the 色彩 block's text as its paper and one in the 文字 block's text as its lettering color. The 文字 block's own picker (`ink`, #rrggbb, said as Lettering color like the background) wins over such a variable, and is hidden when the block's text already names one.
 
 ```
 built-in recipes (data/recipes.ts) ─┐

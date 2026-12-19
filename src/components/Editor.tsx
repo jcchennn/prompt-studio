@@ -1,7 +1,7 @@
 import { ArrowLeft, ArrowRight, Check, Lock, Plus, RotateCcw, Save, Trash2, X } from 'lucide-react'
 import { useRef, useState, type ReactNode } from 'react'
 import { blockApplies, optionsFor, switchMode } from '../core/assemble'
-import { BLOCK_BY_KIND, BLOCK_ORDER, BLOCKS, blockLabel, conflictsIn, contradicted, MODE_RULES, optionLines, toggleOption, type OptionLine } from '../core/blocks'
+import { BLOCK_BY_KIND, BLOCK_ORDER, BLOCKS, blockLabel, conflictsIn, contradicted, GROUP_LABEL, MODE_RULES, optionLines, toggleOption, type OptionLine } from '../core/blocks'
 import { credited } from '../core/credit'
 import { isLockedPick, resetStacking, resettable, settle, withDefaults } from '../core/defaults'
 import { libraryKinds, settledIn, stepDone, stepKinds, stepsFor } from '../core/steps'
@@ -36,19 +36,28 @@ export type EditorView = 'steps' | 'all'
 import { isHex } from '../core/colorName'
 
 const PAPER = '#f3ede1'
+const INK = '#38393b'
+
+/** The block without one of its optional fields, so a cleared color leaves nothing behind in storage. */
+const withoutKey = (b: BlockValue, key: 'background' | 'ink'): BlockValue => {
+  const next = { ...b }
+  delete next[key]
+  return next
+}
 
 /** The 色彩 block's background color: a swatch that opens the system color picker, and a way back to none. */
-function BackgroundPick({ value, onPick, onClear }: { value?: string; onPick: (hex: string) => void; onClear?: () => void }) {
+/** A color picker line under a block's chips: 背景色 in 色彩, 文字顏色 in 文字. */
+function ColorPick({ label, start, value, onPick, onClear }: { label: string; start: string; value?: string; onPick: (hex: string) => void; onClear?: () => void }) {
   return (
-    <div className="optline bg-pick" role="group" aria-label="背景色">
+    <div className="optline bg-pick" role="group" aria-label={label}>
       <span className="optline-label" aria-hidden>
-        背景色
+        {label}
       </span>
       <div className="chips">
-        <label className={`chip bg-swatch${value ? ' set' : ''}`} title="用色票挑背景色">
+        <label className={`chip bg-swatch${value ? ' set' : ''}`} title={`用色票挑${label}`}>
           <span className="dot" style={value ? { background: value } : undefined} aria-hidden />
           {value ? value.toUpperCase() : '選顏色'}
-          <input type="color" value={value ?? PAPER} onChange={(e) => onPick(e.target.value)} aria-label="選背景色" />
+          <input type="color" value={value ?? start} onChange={(e) => onPick(e.target.value)} aria-label={`選${label}`} />
         </label>
         {value && onClear && (
           <button className="chip add" onClick={onClear}>
@@ -192,18 +201,22 @@ export function Editor({ recipe, isMine, isDraft, dirty, missing, linkedBlock, o
   const required = new Set(requiredBlocks(recipe.mode))
   const guided = view === 'steps'
 
-  const hintOf = (kind: BlockKind, opts: OptionDef[]) => {
+  /** `named`: the block's one line carries its group name (and 擇一) itself, so the hint need not say 單選. */
+  const hintOf = (kind: BlockKind, opts: OptionDef[], named = false) => {
     const def = kind === 'custom' ? undefined : BLOCK_BY_KIND[kind]
     const lines = def ? optionLines(def, opts) : []
-    const oneOf = lines.length === 1 && lines[0].exclusive
+    const oneOf = !named && lines.length === 1 && lines[0].exclusive
     // A library recipe shows only a few blocks, so the optional ones say so too.
     const parts = [guided && required.has(kind) ? '必選' : guided && settled ? '選填' : '', oneOf ? '單選' : def?.hint ?? '']
     return parts.filter(Boolean).join('・')
   }
 
-  /** Chips for a block, one line per choose-one group plus a line of options that stack. */
-  const chipLines = (def: BlockDef | undefined, opts: OptionDef[], isOn: (id: string) => boolean, pick: (id: string) => void, extra: ReactNode) => {
-    const lines = def ? optionLines(def, opts) : []
+  /**
+   * Chips for a block, one line per choose-one group plus a line of options that stack. `name` labels a block's
+   * single line, when another labelled line (a color picker) follows it, so the two line up.
+   */
+  const chipLines = (def: BlockDef | undefined, opts: OptionDef[], isOn: (id: string) => boolean, pick: (id: string) => void, extra: ReactNode, name?: string) => {
+    const lines = (def ? optionLines(def, opts) : []).map((l, _, all) => (name && all.length === 1 ? { ...l, label: name } : l))
     const chip = (o: OptionDef) => {
       const on = isOn(o.id)
       // An option that contradicts a current pick stays offered, quietly: picking it swaps the two.
@@ -242,7 +255,7 @@ export function Editor({ recipe, isMine, isDraft, dirty, missing, linkedBlock, o
         </button>,
       ]
     }
-    if (lines.length <= 1)
+    if (lines.length === 0 || (lines.length === 1 && !lines[0].label))
       return (
         <div className="chips">
           {lines[0] && lineChips(lines[0])}
@@ -273,7 +286,9 @@ export function Editor({ recipe, isMine, isDraft, dirty, missing, linkedBlock, o
     const opts = def ? optionsFor(def, recipe.mode).filter((o) => !o.hideIn?.includes(recipe.mode) || b.options.includes(o.id)) : []
     const notes = conflicts.filter((c) => c.a.block === i || c.b.block === i)
     const textOpen = b.text !== undefined && (b.text !== '' || openText.has(i) || b.kind === 'custom')
-    const hint = hintOf(b.kind, opts)
+    // 文字顏色 shows once there is lettering, unless a color variable in the block's text (a library recipe's) already picks it.
+    const inkPick = b.kind === 'typography' && !b.options.includes('none') && !recipe.variables.some((v) => v.kind === 'color' && b.text?.includes(`{{${v.key}}}`))
+    const hint = hintOf(b.kind, opts, inkPick)
     // A long block of stacking options can be reset in one click, when that would change something.
     const reset = resettable(b.kind, recipe.mode) ? resetStacking(recipe, i) : recipe
     const canReset = reset !== recipe && reset.blocks[i]?.options.join() !== b.options.join()
@@ -325,13 +340,19 @@ export function Editor({ recipe, isMine, isDraft, dirty, missing, linkedBlock, o
                 <Plus size={12} style={{ verticalAlign: '-1px' }} /> 自訂文字
               </button>
             ),
+            inkPick ? GROUP_LABEL.text : undefined,
           )}
           {b.kind === 'color' && recipe.mode !== 'grade' && (
-            <BackgroundPick
+            <ColorPick
+              label="背景色"
+              start={PAPER}
               value={b.background}
               onPick={(hex) => setBlock(i, { ...b, background: hex })}
-              onClear={() => setBlock(i, { kind: b.kind, options: b.options, ...(b.heading !== undefined && { heading: b.heading }), ...(b.text !== undefined && { text: b.text }) })}
+              onClear={() => setBlock(i, withoutKey(b, 'background'))}
             />
+          )}
+          {inkPick && (
+            <ColorPick label="文字顏色" start={INK} value={b.ink} onPick={(hex) => setBlock(i, { ...b, ink: hex })} onClear={() => setBlock(i, withoutKey(b, 'ink'))} />
           )}
           {notice?.block === i && <p className="swap-note">{notice.text}</p>}
           {notes.map((c) => (
@@ -390,7 +411,7 @@ export function Editor({ recipe, isMine, isDraft, dirty, missing, linkedBlock, o
               <Plus size={12} style={{ verticalAlign: '-1px' }} /> 自訂文字
             </button>,
           )}
-          {kind === 'color' && recipe.mode !== 'grade' && <BackgroundPick onPick={(hex) => addBlock('color', { background: hex })} />}
+          {kind === 'color' && recipe.mode !== 'grade' && <ColorPick label="背景色" start={PAPER} onPick={(hex) => addBlock('color', { background: hex })} />}
         </div>
       </section>
     )

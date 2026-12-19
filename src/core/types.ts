@@ -78,6 +78,8 @@ export interface BlockValue {
   text?: string
   /** 色彩 only: the background color picked with the color picker, as #rrggbb. */
   background?: string
+  /** 文字 only: the lettering color picked with the color picker, as #rrggbb. Unset leaves it to the model. */
+  ink?: string
   /** 主題內容 only: what to draw, in the user's own words (從零生圖 requires it). May hold {{variables}}. */
   topic?: string
   /** 主題內容 only: where it takes place, optional. Also picks the sketch's landmark. */
