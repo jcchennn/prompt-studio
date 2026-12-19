@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { assemble } from '../assemble'
 import { conflictsIn, dropConflicts, toggleOption, BLOCK_BY_KIND } from '../blocks'
-import { heldSlots, isLockedPick, newDraft, resetStacking, resettable, withDefaults } from '../defaults'
+import { heldSlots, isLockedPick, newDraft, resetStacking, restartIn, resettable, withDefaults } from '../defaults'
 import { missingBlocks } from '../structure'
 import type { Recipe, TaskMode } from '../types'
 
@@ -84,5 +84,18 @@ describe('重設', () => {
     const recipe = { ...r, blocks }
     expect(resetStacking(recipe, at('color')).blocks[at('color')]).toEqual({ kind: 'color', options: ['bold-playful'], text: '自己寫的' })
     expect(resetStacking(recipe, at('mood')).blocks[at('mood')].options).toEqual(['warm'])
+  })
+})
+
+describe('switching mode', () => {
+  it('starts every setting over in the new mode, as a new draft would', () => {
+    const r = { ...newDraft([], 'generate'), title: '京都', occasions: ['travel' as const], variables: [{ key: 'city', label: '城市', value: '京都' }] }
+    const edited = { ...r, blocks: r.blocks.map((b) => (b.kind === 'mood' ? { ...b, options: ['quiet', 'poetic'] } : b.kind === 'subject' ? { ...b, topic: '{{city}}的街角' } : b)) }
+    for (const mode of ['transform', 'grade'] as const) {
+      const next = restartIn(edited, mode)
+      expect(next.blocks).toEqual(newDraft([], mode).blocks)
+      expect(next.variables).toEqual([])
+      expect([next.id, next.title, next.occasions, next.mode]).toEqual([r.id, '京都', ['travel'], mode])
+    }
   })
 })

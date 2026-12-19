@@ -1,9 +1,9 @@
 import { ArrowLeft, ArrowRight, Check, Lock, Plus, RotateCcw, Save, Trash2, X } from 'lucide-react'
 import { useRef, useState, type ReactNode } from 'react'
-import { blockApplies, optionsFor, switchMode } from '../core/assemble'
+import { blockApplies, optionsFor } from '../core/assemble'
 import { BLOCK_BY_KIND, BLOCK_ORDER, BLOCKS, blockLabel, conflictsIn, contradicted, GROUP_LABEL, MODE_RULES, optionLines, toggleOption, waiting, type OptionLine } from '../core/blocks'
 import { credited } from '../core/credit'
-import { isLockedPick, resetStacking, resettable, settle, withDefaults } from '../core/defaults'
+import { isLockedPick, resetStacking, restartIn, resettable, settle } from '../core/defaults'
 import { libraryKinds, settledIn, stepDone, stepKinds, stepsFor } from '../core/steps'
 import { MODES } from '../core/taxonomy'
 import { missingBlocks, requiredBlocks } from '../core/structure'
@@ -178,11 +178,17 @@ export function Editor({ recipe, isMine, isDraft, dirty, missing, linkedBlock, o
     onChange({ ...recipe, variables }, changed >= 0 ? changed : undefined)
   }
 
+  /** The recipe as it was before a mode switch reset it, and what the switch made: 復原 shows while nothing else has changed. */
+  const [beforeSwitch, setBeforeSwitch] = useState<{ before: Recipe; after: Recipe } | null>(null)
   const setMode = (mode: TaskMode) => {
     if (mode === recipe.mode || library) return
     setNotice(null)
-    onChange(withDefaults(switchMode(recipe, mode)))
+    // Every setting after the mode starts over; the user's own recipe saves on change, so the switch can be undone.
+    const after = restartIn(recipe, mode)
+    setBeforeSwitch({ before: recipe, after })
+    onChange(after)
   }
+  const undoSwitch = beforeSwitch?.after === recipe ? beforeSwitch.before : undefined
 
   const present = new Set(recipe.blocks.map((b) => b.kind))
   // A library recipe in 從零生圖 or 轉換照片 opens to its canvas and layout only; the rest is settled.
@@ -450,12 +456,27 @@ export function Editor({ recipe, isMine, isDraft, dirty, missing, linkedBlock, o
 
   // A library recipe keeps its mode, so it shows no mode control; saving a copy brings it back.
   const modeSwitch = library ? null : (
-    <div className="segmented" role="group" aria-label="任務類型" style={{ marginBottom: 'var(--s4)' }}>
-      {MODES.map((m) => (
-        <button key={m.id} aria-pressed={recipe.mode === m.id} onClick={() => setMode(m.id)}>
-          {m.label}
-        </button>
-      ))}
+    <div className="mode-switch">
+      <div className="segmented" role="group" aria-label="任務類型">
+        {MODES.map((m) => (
+          <button
+            key={m.id}
+            aria-pressed={recipe.mode === m.id}
+            title={recipe.mode === m.id ? undefined : `換成${m.label}，後面的設定都會重設`}
+            onClick={() => setMode(m.id)}
+          >
+            {m.label}
+          </button>
+        ))}
+      </div>
+      {undoSwitch && (
+        <p className="swap-note" role="status">
+          已換成「{MODES.find((m) => m.id === recipe.mode)?.label}」，後面的設定都重設了。
+          <button className="undo" onClick={() => onChange(undoSwitch)}>
+            復原
+          </button>
+        </p>
+      )}
     </div>
   )
 

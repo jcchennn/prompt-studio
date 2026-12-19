@@ -165,3 +165,12 @@ export function resetStacking(recipe: Recipe, i: number): Recipe {
   blocks[i] = { ...b, options: b.options.filter(keep) }
   return withDefaults({ ...recipe, blocks }, heldSlots(recipe))
 }
+
+/**
+ * Switching between 從零生圖, 轉換照片 and 照片調色 starts the recipe over in the new mode: every block and
+ * variable is dropped and the required choices get their defaults, as in a new draft. The recipe keeps what
+ * is not a setting: its id, name, scene (occasions), tags, source and creation time.
+ */
+export function restartIn(recipe: Recipe, mode: TaskMode): Recipe {
+  return withDefaults({ ...recipe, mode, blocks: [], variables: [] })
+}
