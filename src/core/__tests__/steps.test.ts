@@ -37,7 +37,7 @@ describe('a library recipe', () => {
   const grade = BUILTIN.find((r) => r.mode === 'grade')!
 
   it('asks for its parameters, then only the canvas and the layout', () => {
-    expect(stepsFor(generate, true).map((s) => s.label)).toEqual(['填寫必要參數', '做什麼', '怎麼排'])
+    expect(stepsFor(generate, true).map((s) => s.label)).toEqual(['做什麼', '怎麼排', '可調整參數'])
     expect(stepsFor({ ...transform, variables: [] }, true).map((s) => s.label)).toEqual(['做什麼', '怎麼排'])
     expect(libraryKinds('generate')).toEqual(['format', 'composition', 'typography'])
     expect(libraryKinds('transform')).toEqual(['format', 'original', 'composition', 'typography'])

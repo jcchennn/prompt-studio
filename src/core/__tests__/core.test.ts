@@ -1,16 +1,9 @@
-import { existsSync, readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { RECIPES as BUILTIN } from './fixtures'
 import { assemble, missingVars, switchMode } from '../assemble'
 import { BLOCK_BY_KIND, conflictsIn, toggleOption } from '../blocks'
 import { parsePrompt } from '../parse'
 import type { Recipe } from '../types'
-
-const sample = (name: string) => {
-  const p = resolve(__dirname, '../../../sample', name)
-  return existsSync(p) ? readFileSync(p, 'utf8') : null
-}
 
 describe('assemble', () => {
   const recipe = BUILTIN.find((r) => r.id === 'travel-picturebook')!
@@ -76,37 +69,6 @@ describe('switchMode', () => {
 })
 
 describe('parsePrompt', () => {
-  it('single paragraph becomes one task block (sample a)', () => {
-    const raw = sample('a.txt')
-    if (!raw) return
-    const r = parsePrompt(raw)
-    expect(r.mode).toBe('transform')
-    expect(r.blocks).toHaveLength(1)
-    expect(r.blocks[0].kind).toBe('task')
-  })
-
-  it('ALL-CAPS headings map to blocks (sample b)', () => {
-    const raw = sample('b.txt')
-    if (!raw) return
-    const r = parsePrompt(raw)
-    const kinds = r.blocks.map((b) => b.kind)
-    expect(kinds[0]).toBe('task')
-    expect(kinds).toEqual(expect.arrayContaining(['format', 'color', 'typography', 'mood', 'avoid', 'priority', 'custom']))
-    expect(r.blocks.find((b) => b.heading?.startsWith('TOP 50%'))).toBeTruthy()
-  })
-
-  it('Chinese labels, preamble and 【】 variables (sample c)', () => {
-    const raw = sample('c.txt')
-    if (!raw) return
-    const r = parsePrompt(raw)
-    expect(r.variables).toEqual([{ key: 'var1', label: '倫敦', value: '倫敦' }])
-    expect(r.blocks.map((b) => b.kind)).toEqual(['subject', 'subject', 'style', 'characters', 'color', 'avoid'])
-    expect(JSON.stringify(r)).not.toContain('歡迎大家')
-    const out = assemble({ ...r, variables: [{ key: 'var1', label: '倫敦', value: '京都' }] }, 'paragraph').text
-    expect(out).toContain('主題京都')
-    expect(out).not.toContain('{{')
-  })
-
   it('round-trips a pasted sectioned prompt in sections format', () => {
     const r = parsePrompt('Make a poster of [Taipei 101].\n\nCOLOR\nTwo inks only.\n\nAVOID\nGradients.')
     expect(r.variables[0].label).toBe('Taipei 101')

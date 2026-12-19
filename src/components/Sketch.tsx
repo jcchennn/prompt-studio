@@ -639,7 +639,7 @@ function mountains(s: SketchSpec): Shape[] {
   return out
 }
 
-/** 通用, an everyday desk: a window and its plant, someone at a laptop, a mug, a sleeping cat. */
+/** 物品, an everyday desk: a window and its plant, someone at a laptop, a mug, a sleeping cat. */
 function desk(s: SketchSpec): Shape[] {
   const out: Shape[] = [S(rr(8, 12, 24, 27, 1), 3, 0.9), S(rect(19.4, 12, 1.2, 27), 'paper'), S(rect(8, 25.4, 24, 1.2), 'paper'), S(rr(6, 39, 28, 1.8, 0.6), 'light')]
   out.push(...plant(25, 39, 10, 4, 2), S(rect(0, 79.6, 100, 0.8), 'ground'))
@@ -660,7 +660,7 @@ function desk(s: SketchSpec): Shape[] {
   return out
 }
 
-/** 通用, a celebration: bunting, balloons, a cake on a table, and the party in hats. */
+/** 物品 as a poster (and the retired 紀念日), a celebration: bunting, balloons, a cake on a table, and the party in hats. */
 function party(s: SketchSpec): Shape[] {
   const out: Shape[] = []
   const wire = sag([4, 9], [96, 9], 6, 24)
@@ -786,16 +786,19 @@ function inside([x, y]: Pt, pts: Pt[]) {
   return hit
 }
 
-/** Pixel art: the scene sampled on a coarse grid, one flat color per cell, with no anti-aliasing. */
-function pixelate(shapes: Shape[], p: Palette, w: number, h: number): ReactElement[] {
-  const b = w / 40
+/**
+ * The scene sampled on a grid of `across` cells, one color per cell (the paper where nothing is drawn).
+ * With `lines`, strokes mark their cells dark: a face stroke shrinks to one cell, longer strokes keep their length.
+ */
+function sampleGrid(shapes: Shape[], p: Palette, w: number, h: number, across: number, lines: boolean) {
+  const b = w / across
   const cols = Math.ceil(w / b)
   const rows = Math.ceil(h / b)
   const grid: string[] = new Array(cols * rows).fill(p.paper)
   for (const sh of shapes) {
     if (sh.soft || sh.c === 'blush') continue
     if (sh.line) {
-      // A face stroke shrinks to one pixel (an eye is a dot); longer strokes (strings, steam) keep their length.
+      if (!lines) continue
       const len = sh.pts.slice(1).reduce((sum, q, s) => sum + Math.hypot(q[0] - sh.pts[s][0], q[1] - sh.pts[s][1]), 0)
       const pts = sh.w && len < b * 3 ? [sh.pts[Math.floor(sh.pts.length / 2)]] : sh.pts
       for (let s = 0; s < pts.length; s++) {
@@ -816,6 +819,12 @@ function pixelate(shapes: Shape[], p: Palette, w: number, h: number): ReactEleme
       for (let cx = Math.max(0, Math.floor(Math.min(...xs) / b)); cx <= Math.min(cols - 1, Math.floor(Math.max(...xs) / b)); cx++)
         if (inside([(cx + 0.5) * b, (cy + 0.5) * b], sh.pts)) grid[cy * cols + cx] = fill
   }
+  return { grid, cols, rows, b }
+}
+
+/** Pixel art: the scene sampled on a coarse grid, one flat color per cell, with no anti-aliasing. */
+function pixelate(shapes: Shape[], p: Palette, w: number, h: number): ReactElement[] {
+  const { grid, cols, rows, b } = sampleGrid(shapes, p, w, h, 40, true)
   // Runs of one color in a row become one rect.
   const out: ReactElement[] = []
   for (let cy = 0; cy < rows; cy++)
@@ -825,6 +834,39 @@ function pixelate(shapes: Shape[], p: Palette, w: number, h: number): ReactEleme
       while (end < cols && grid[cy * cols + end] === c) end++
       out.push(<rect key={`${cx}-${cy}`} x={cx * b} y={cy * b} width={(end - cx) * b + 0.05} height={b + 0.05} fill={c} />)
       cx = end
+    }
+  return out
+}
+
+/**
+ * 方格拼貼: the scene sampled on a coarser grid, each cell a separate square of tinted paper with a thin paper gap,
+ * soft corners, a slight shift and its own tone. 邊緣消散 thins the squares out toward the edges and scatters a few beyond.
+ */
+function mosaic(shapes: Shape[], p: Palette, w: number, h: number, r: () => number, dissolve: boolean): ReactElement[] {
+  const { grid, cols, rows, b } = sampleGrid(shapes, p, w, h, 34, false)
+  const gap = b * 0.14
+  const out: ReactElement[] = []
+  for (let cy = 0; cy < rows; cy++)
+    for (let cx = 0; cx < cols; cx++) {
+      const c = grid[cy * cols + cx]
+      // Draw every random number up front, so a cell keeps its wobble whether it shows or not.
+      const [keep, jx, jy, tone, wash] = [r(), r(), r(), r(), r()]
+      if (c === p.paper) continue
+      if (dissolve) {
+        // Distance from the plate's center, as an ellipse that reaches the edges at 1.
+        const d = Math.hypot(((cx + 0.5) / cols - 0.5) / 0.5, ((cy + 0.5) / rows - 0.5) / 0.5)
+        const chance = d < 0.72 ? 1 : d < 1.02 ? (1.02 - d) / 0.3 : 0.04
+        if (keep > chance) continue
+      }
+      const size = b - gap
+      const x = cx * b + gap / 2 + (jx - 0.5) * gap
+      const y = cy * b + gap / 2 + (jy - 0.5) * gap
+      const fill = tone < 0.5 ? mix(c, p.paper, tone * 0.3) : mix(c, '#000000', (tone - 0.5) * 0.12)
+      out.push(
+        <rect key={`${cx}-${cy}`} x={x} y={y} width={size} height={size} rx={size * 0.14} fill={fill} opacity={0.88 + wash * 0.12} />,
+        // A darker wash pools along one side of the square.
+        <rect key={`${cx}-${cy}w`} x={x} y={y + size * 0.55} width={size} height={size * 0.45} rx={size * 0.14} fill={mix(c, '#000000', 0.12)} opacity={0.18 + wash * 0.12} />,
+      )
     }
   return out
 }
@@ -998,7 +1040,7 @@ function Region({ spec, look, framing, w, h, uid }: { spec: SketchSpec; look: Lo
   }
 
   // 畫材 replaces how a drawn look lays its fills and lines; photos, pixels, clay and the empty draft keep their own process.
-  const med: Medium | undefined = spec.medium && !photo && look !== 'pixel' && look !== 'clay' && look !== 'blank' ? spec.medium : undefined
+  const med: Medium | undefined = spec.medium && !photo && look !== 'pixel' && look !== 'mosaic' && look !== 'clay' && look !== 'blank' ? spec.medium : undefined
   // Hatching and marker streaks: one pattern per color, in plate units so every plate hatches alike.
   const patterns = new Map<string, string>()
   const strokes = (fill: string, kind: 'hatch' | 'streak', gap: number, width: number, angle: number) => {
@@ -1221,6 +1263,8 @@ function Region({ spec, look, framing, w, h, uid }: { spec: SketchSpec; look: Lo
       {back}
       {look === 'pixel' ? (
         <g shapeRendering="crispEdges">{pixelate(shapes, p, w, h)}</g>
+      ) : look === 'mosaic' ? (
+        <g>{mosaic(shapes, p, w, h, r, t.dissolve)}</g>
       ) : (
         <g filter={blur ? url('soft') : undefined} style={look === 'tilt' ? { filter: 'saturate(1.45)' } : undefined}>
           <g filter={look === 'clay' ? url('drop') : med ? url('medium') : rough ? url('rough') : undefined}>{scene}</g>
@@ -1266,7 +1310,7 @@ function Lettering({ text, spec }: { text: SketchText; spec: SketchSpec }) {
   const { w, h, palette: p } = spec
   // On a dark background the user picked, lettering turns light so it still reads.
   const [pr, pg, pb] = [1, 3, 5].map((k) => parseInt(p.paper.slice(k, k + 2), 16) / 255)
-  const ink = 0.3 * pr + 0.59 * pg + 0.11 * pb < 0.45 ? mix(p.paper, '#ffffff', 0.85) : spec.look === 'riso' ? p.colors[1] : p.ink
+  const ink = text.color ?? (0.3 * pr + 0.59 * pg + 0.11 * pb < 0.45 ? mix(p.paper, '#ffffff', 0.85) : spec.look === 'riso' ? p.colors[1] : p.ink)
   if (text.kind === 'headline') {
     if (!text.value) return <g fill={ink}><rect x={w * 0.08} y={h * 0.08} width={w * 0.7} height={h * 0.07} /><rect x={w * 0.08} y={h * 0.18} width={w * 0.46} height={h * 0.07} /></g>
     const words = text.value.toUpperCase().split(/\s+/)
@@ -1293,19 +1337,22 @@ function Lettering({ text, spec }: { text: SketchText; spec: SketchSpec }) {
 }
 
 /** Grain left on top, per style; film looks get at least 0.2. */
-const GRAIN: Record<Look, number> = { riso: 0.32, film: 0.3, snapshot: 0.2, cover: 0.2, tilt: 0.15, ukiyoe: 0.16, botanical: 0.14, picturebook: 0.12, flash: 0.12, clay: 0.08, editorial: 0.06, folk: 0.05, hand: 0.12, kids: 0.06, cutout: 0.14, japanese: 0.06, pixel: 0, blank: 0 }
+const GRAIN: Record<Look, number> = { riso: 0.32, film: 0.3, snapshot: 0.2, cover: 0.2, tilt: 0.15, ukiyoe: 0.16, botanical: 0.14, picturebook: 0.12, flash: 0.12, clay: 0.08, editorial: 0.06, folk: 0.05, hand: 0.12, kids: 0.06, cutout: 0.14, japanese: 0.06, mosaic: 0.1, pixel: 0, blank: 0 }
 
 /**
  * @param art a real result made with the recipe's prompt: drawn in place of the artwork, cropped to the
- * recipe's canvas, while an original-photo part stays a drawn stand-in. Overlays that would fake the
+ * recipe's canvas, while an original-photo part stays a drawn stand-in.
+ * @param whole the result already holds the original photo (`RecipeResult.split`): it fills the whole plate. Overlays that would fake the
  * result (lettering, tilt-shift, vignette, grain) are left off it.
  */
-export function Sketch({ spec, label, art, fill }: { spec: SketchSpec; label?: string; art?: string; fill?: boolean }) {
+export function Sketch({ spec, label, art, whole, fill }: { spec: SketchSpec; label?: string; art?: string; whole?: boolean; fill?: boolean }) {
   const raw = useId()
   const uid = `sk${raw.replace(/[^a-zA-Z0-9]/g, '')}`
   const { w, h, split } = spec
   const body = useMemo(() => {
     if (!split && !art) return <Region spec={spec} look={spec.look} framing={spec.framing} w={w} h={h} uid={uid} />
+    // A result made with the photo beside it already holds both parts.
+    if (art && whole) return <image href={art} width={w} height={h} preserveAspectRatio="xMidYMid slice" />
     // Photo part and artwork part, each drawn in its own viewport.
     const parts = plateParts(spec)
     return (
@@ -1327,7 +1374,7 @@ export function Sketch({ spec, label, art, fill }: { spec: SketchSpec; label?: s
           ))}
       </>
     )
-  }, [spec, split, uid, w, h, art])
+  }, [spec, split, uid, w, h, art, whole])
   const grain = spec.look === 'blank' || spec.look === 'pixel' ? 0 : Math.max(spec.grain ? 0.2 : 0, GRAIN[spec.look])
 
   return (

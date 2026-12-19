@@ -272,7 +272,6 @@ a { color: var(--accent); text-underline-offset: 3px; text-decoration-thickness:
 .segmented button + button { border-left: 1px solid var(--line); }
 .segmented button[aria-pressed="true"] { background: var(--on); color: var(--on-ink); }
 .segmented button:disabled { color: var(--mute); cursor: not-allowed; }
-.mode-lock { margin: 0 0 var(--s4); font-size: var(--fs-xs); color: var(--mute); }
 
 .vars { display: grid; gap: var(--s2); padding: var(--s3) 0 var(--s4); border-top: 1px solid var(--line); }
 .var { display: grid; grid-template-columns: 96px minmax(0, 1fr); align-items: center; }

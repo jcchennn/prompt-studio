@@ -60,8 +60,8 @@ const SETTLED_JOB: Partial<Record<TaskMode, string>> = {
 /** A library recipe's steps: 做什麼 without the task (it would change the settled style), and 怎麼排. */
 const SETTLED: Step[] = STEPS.filter((s) => s.id === 'job' || s.id === 'layout').map((s) => (s.id === 'job' ? { ...s, kinds: s.kinds.filter((k) => k !== 'task') } : s))
 
-/** A library recipe's first step: the values its variables ask for. It holds no blocks. */
-export const PARAMS_STEP: Step = { id: 'params', label: '填寫必要參數', hint: '填入這份配方需要的內容，例如城市或主角；其他都已經配好了。', kinds: [] }
+/** A library recipe's last step: its variables, already filled with defaults, to adjust if wanted. It holds no blocks. */
+export const PARAMS_STEP: Step = { id: 'params', label: '可調整參數', hint: '這份配方預留可以改的地方，例如城市、主角或顏色；不改也能直接用。', kinds: [] }
 
 /**
  * Whether a recipe is edited as a library recipe: its look is settled, so 從零生圖 and 轉換照片 offer only
@@ -78,7 +78,7 @@ export function libraryKinds(mode: TaskMode): BlockKind[] {
 export function stepsFor(recipe: Recipe, library = false): Step[] {
   if (settledIn(recipe, library)) {
     const steps = SETTLED.map((s) => ({ ...s, ...s.in?.[recipe.mode], ...(s.id === 'job' && { hint: SETTLED_JOB[recipe.mode] }) }))
-    return recipe.variables.length ? [PARAMS_STEP, ...steps] : steps
+    return recipe.variables.length ? [...steps, PARAMS_STEP] : steps
   }
   return STEPS.filter(
     (s) => s.id === 'finish' || stepKinds(s, recipe.mode).length > 0 || recipe.blocks.some((b) => s.kinds.includes(b.kind) && blockApplies(b, recipe.mode)),

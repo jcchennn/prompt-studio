@@ -38,7 +38,7 @@ describe('sketchSpec', () => {
 
   it('draws the scene of the occasion it is shown for, which the scene switch reads back', () => {
     const r = get('split-editorial-poster')
-    for (const o of ['travel', 'people', 'general'] as const) expect(sceneOf(sketchSpec(r, o))).toBe(o)
+    for (const o of ['travel', 'people', 'object'] as const) expect(sceneOf(sketchSpec(r, o))).toBe(o)
     expect(sceneOf(sketchSpec({ ...r, occasions: ['pet'] }))).toBe('people')
   })
 

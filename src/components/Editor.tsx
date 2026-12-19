@@ -1,7 +1,7 @@
 import { ArrowLeft, ArrowRight, Check, Lock, Plus, RotateCcw, Save, Trash2, X } from 'lucide-react'
 import { useRef, useState, type ReactNode } from 'react'
 import { blockApplies, optionsFor, switchMode } from '../core/assemble'
-import { BLOCK_BY_KIND, BLOCK_ORDER, BLOCKS, blockLabel, conflictsIn, contradicted, MODE_RULES, optionLines, toggleOption } from '../core/blocks'
+import { BLOCK_BY_KIND, BLOCK_ORDER, BLOCKS, blockLabel, conflictsIn, contradicted, MODE_RULES, optionLines, toggleOption, type OptionLine } from '../core/blocks'
 import { credited } from '../core/credit'
 import { isLockedPick, settle, withDefaults } from '../core/defaults'
 import { libraryKinds, settledIn, stepDone, stepKinds, stepsFor } from '../core/steps'
@@ -33,6 +33,8 @@ interface Props {
 export type EditorView = 'steps' | 'all'
 
 /** What the picker opens on before a color is chosen: the warm paper most plates are drawn on. */
+import { isHex } from '../core/colorName'
+
 const PAPER = '#f3ede1'
 
 /** The 色彩 block's background color: a swatch that opens the system color picker, and a way back to none. */
@@ -96,6 +98,8 @@ function SubjectFields({ topic, place, focus, onFocused, onChange }: { topic?: s
 
 export function Editor({ recipe, isMine, isDraft, dirty, missing, linkedBlock, onHoverBlock, onChange, onReset, onSaveCopy, onDelete, view, onView, onFinish }: Props) {
   const [openText, setOpenText] = useState<Set<number>>(new Set())
+  // Folding lines the user opened with 展開, by block kind and line label.
+  const [unfolded, setUnfolded] = useState<Set<string>>(new Set())
   const [step, setStep] = useState(0)
   /** What the last pick took back elsewhere, shown under the block it was picked in. */
   const [notice, setNotice] = useState<{ block: number; text: string } | null>(null)
@@ -212,10 +216,31 @@ export function Editor({ recipe, isMine, isDraft, dirty, missing, linkedBlock, o
         </button>
       )
     }
+    // A folded line shows its common options plus any folded one already picked; 展開 shows the rest.
+    const lineChips = (l: OptionLine) => {
+      if (!l.more.length) return l.options.map(chip)
+      const key = `${def?.kind}/${l.label}`
+      const open = unfolded.has(key)
+      const toggleFold = () => {
+        const next = new Set(unfolded)
+        if (open) next.delete(key)
+        else next.add(key)
+        setUnfolded(next)
+      }
+      const shown = open ? [...l.options, ...l.more] : [...l.options, ...l.more.filter((o) => isOn(o.id))]
+      const hidden = l.more.filter((o) => !shown.includes(o)).length
+      if (!open && !hidden) return shown.map(chip)
+      return [
+        ...shown.map(chip),
+        <button key="fold" className="chip add" aria-expanded={open} onClick={toggleFold}>
+          {open ? '收合' : `展開 ${hidden} 個`}
+        </button>,
+      ]
+    }
     if (lines.length <= 1)
       return (
         <div className="chips">
-          {lines[0]?.options.map(chip)}
+          {lines[0] && lineChips(lines[0])}
           {extra}
         </div>
       )
@@ -228,7 +253,7 @@ export function Editor({ recipe, isMine, isDraft, dirty, missing, linkedBlock, o
               {l.exclusive && <em>擇一</em>}
             </span>
             <div className="chips">
-              {l.options.map(chip)}
+              {lineChips(l)}
               {k === lines.length - 1 && extra}
             </div>
           </div>
@@ -348,8 +373,11 @@ export function Editor({ recipe, isMine, isDraft, dirty, missing, linkedBlock, o
     )
   }
 
-  /** The mode's fixed rules, shown locked under the task: they are always in the prompt and cannot be changed. */
-  const modeRules = MODE_RULES[recipe.mode]
+  /**
+   * The mode's fixed rules, shown locked under the task: they are always in the prompt and cannot be changed.
+   * A library recipe shows only what can be changed, so its rules (like its mode) stay out of the editor.
+   */
+  const modeRules = library ? undefined : MODE_RULES[recipe.mode]
   const rulesRow = modeRules ? (
     <section
       key="mode-rules"
@@ -374,17 +402,15 @@ export function Editor({ recipe, isMine, isDraft, dirty, missing, linkedBlock, o
     </section>
   ) : null
 
-  const modeSwitch = (
-    <>
-      <div className="segmented" role="group" aria-label="任務類型" style={{ marginBottom: library ? 'var(--s2)' : 'var(--s4)' }}>
-        {MODES.map((m) => (
-          <button key={m.id} aria-pressed={recipe.mode === m.id} disabled={library && m.id !== recipe.mode} onClick={() => setMode(m.id)}>
-            {m.label}
-          </button>
-        ))}
-      </div>
-      {library && <p className="mode-lock">配方庫的配方固定是「{MODES.find((m) => m.id === recipe.mode)?.label}」。想換模式，先存成我的配方。</p>}
-    </>
+  // A library recipe keeps its mode, so it shows no mode control; saving a copy brings it back.
+  const modeSwitch = library ? null : (
+    <div className="segmented" role="group" aria-label="任務類型" style={{ marginBottom: 'var(--s4)' }}>
+      {MODES.map((m) => (
+        <button key={m.id} aria-pressed={recipe.mode === m.id} onClick={() => setMode(m.id)}>
+          {m.label}
+        </button>
+      ))}
+    </div>
   )
 
   const vars = recipe.variables.length > 0 && (
@@ -392,6 +418,15 @@ export function Editor({ recipe, isMine, isDraft, dirty, missing, linkedBlock, o
       {recipe.variables.map((v) => (
         <div key={v.key} className={`var${missing.has(v.key) ? ' missing' : ''}`}>
           <label htmlFor={`var-${v.key}`}>{v.label}</label>
+          {v.kind === 'color' ? (
+            <div className="chips">
+              <label className="chip bg-swatch set" title={`用色票挑${v.label}`}>
+                <span className="dot" style={{ background: v.value }} aria-hidden />
+                {v.value.toUpperCase()}
+                <input id={`var-${v.key}`} type="color" value={isHex(v.value) ? v.value : PAPER} onChange={(e) => setVar(v.key, e.target.value)} />
+              </label>
+            </div>
+          ) : (
           <input
             id={`var-${v.key}`}
             value={v.value}
@@ -399,6 +434,7 @@ export function Editor({ recipe, isMine, isDraft, dirty, missing, linkedBlock, o
             aria-invalid={missing.has(v.key) || undefined}
             onChange={(e) => setVar(v.key, e.target.value)}
           />
+          )}
         </div>
       ))}
     </div>

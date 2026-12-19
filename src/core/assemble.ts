@@ -4,10 +4,14 @@ import type { BlockDef, BlockValue, OptionDef, OutputFormat, Recipe, Segment, Ta
 
 const VAR_RE = /\{\{\s*([\w-]+)\s*\}\}/g
 
+/** A picked color as the prompt says it: a plain English name, then the exact code, e.g. "a soft cream (#f6f1e6)". */
+export const colorPhrase = (hex: string) => `${colorName(hex.toLowerCase())} (${hex.toLowerCase()})`
+
 export function interpolate(text: string, vars: VarDef[]): string {
   return text.replace(VAR_RE, (_, key: string) => {
     const v = vars.find((x) => x.key === key)
     if (!v) return `[${key}]`
+    if (v.kind === 'color' && isHex(v.value)) return colorPhrase(v.value)
     return v.value.trim() || `[${v.label}]`
   })
 }

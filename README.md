@@ -17,7 +17,7 @@ npm run build      # 輸出到 dist/
 | 路徑 | 說明 |
 |---|---|
 | `src/core/blocks.ts` | 積木選項庫：每個中文選項對應一段英文 prompt；陣列順序就是堆疊順序 |
-| `src/core/taxonomy.ts` | 用途（風景、肖像、通用）與風格類別的中文名稱 |
+| `src/core/taxonomy.ts` | 用途（風景、肖像、物品）與風格類別的中文名稱 |
 | `src/core/structure.ts` | 配方格式的必要積木，編輯器提示和測試共用 |
 | `src/core/sketch.ts` | 把配方換算成示意圖的規則：比例、版面、配色、筆觸、主體、文字 |
 | `src/components/Sketch.tsx` | 把示意圖規則畫成 SVG |

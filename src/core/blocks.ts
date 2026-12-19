@@ -49,6 +49,7 @@ export const BLOCKS: BlockDef[] = [
       { id: 'orig-two-thirds', label: '2/3', text: 'The photo takes exactly two thirds of the canvas and the artwork the remaining third.', group: 'orig-share' },
       { id: 'orig-untouched', label: '不調色', text: 'Leave the photo part completely untouched: no retouching, filters or color grading.', group: 'orig-grade' },
       { id: 'orig-graded', label: '微調色', text: 'Allow only subtle, premium color grading on the photo part so it matches the artwork; keep it fully photorealistic.', group: 'orig-grade' },
+      { id: 'orig-full-bleed', label: '滿版直切', text: 'The photo runs full-bleed to the canvas edges on its side and meets the artwork part along one clean, straight line.' },
       { id: 'orig-story', label: '同一個故事', text: 'Both parts tell the same visual story with a strong contrast: an authentic editorial photograph on one side, a small handmade visual poem derived from it on the other.' },
     ],
   },
@@ -71,6 +72,7 @@ export const BLOCKS: BlockDef[] = [
       { id: 'color-mood', label: '色調', text: 'original color mood' },
       { id: 'objects', label: '物件位置', text: 'objects and spatial relationships' },
       { id: 'makeup', label: '妝容', text: 'makeup' },
+      { id: 'lettering', label: '原有文字', text: 'real lettering on objects, copied exactly and never invented' },
     ],
   },
   {
@@ -115,6 +117,7 @@ export const BLOCKS: BlockDef[] = [
       { id: 'acrylic-handmade', label: '壓克力色塊', text: 'A few bold, clearly defined acrylic-style flat color shapes with visible handmade brush marks and slightly irregular, organic edges.', modes: ['generate', 'transform'] },
       { id: 'risograph', label: '孔版印刷', text: 'Risograph print look with two or three spot inks and visible grain.', group: 'main-style', modes: ['generate', 'transform'] },
       { id: 'ukiyoe', label: '浮世繪', text: 'Japanese ukiyo-e woodblock print style with flat color areas and carved outlines.', group: 'main-style', modes: ['generate', 'transform'] },
+      { id: 'tile-mosaic', label: '方格拼貼', text: 'Rebuild the scene as a mosaic of hundreds of small square paper tiles on one even horizontal and vertical grid, about 30–45 tiles across the subject, nearly equal in size with only slight shifts. Each tile takes the color and value of its spot in the photo, so together they form a recognizable image; generalize the details instead of laying a grid over the photo. Thin, slightly uneven gaps of bare paper show between tiles, whose corners are soft and a little irregular. Each tile reads as its own separately colored piece of thin paper with natural variation in tone, lying almost flat with only a faint edge shadow.', group: 'main-style', modes: ['generate', 'transform'] },
       { id: 'claymation', label: '黏土', text: 'Handmade claymation look with visible fingerprints and soft studio lighting.', group: 'main-style', modes: ['generate', 'transform'] },
       { id: 'film-35mm', label: '底片', text: 'Shot on 35mm film with natural grain, soft highlight roll-off and slight halation.', group: 'main-style', hideIn: ['transform'] },
       { id: 'compact-flash', label: '閃光燈', text: 'Natural, subtle on-camera flash look, as if shot on a compact camera: an evenly lit subject with true-to-camera texture.', group: 'main-style', hideIn: ['generate', 'transform'] },
@@ -130,6 +133,7 @@ export const BLOCKS: BlockDef[] = [
       { id: 'm-graphite', label: '鉛筆', text: 'Drawn in graphite pencil: soft gray shading and hatching, almost no color.', group: 'medium', modes: ['generate', 'transform'] },
       { id: 'm-marker', label: '麥克筆', text: 'Drawn with alcohol markers: bold, flat strokes with visible streaks where they overlap.', group: 'medium', modes: ['generate', 'transform'] },
       { id: 'handmade', label: '手作感', text: 'Handmade, slightly imperfect feel, as if drawn on a sheet of white paper.', modes: ['generate', 'transform'] },
+      { id: 'dissolve-edges', label: '邊緣消散', text: 'Let the artwork dissolve into the paper toward its edges: dense and continuous over the core of the subject, breaking up near its outline, with a few loose fragments scattered beyond it in nearby colors. Vary the density; never fill the background evenly or close it in a rectangular border, and keep the key features intact.', modes: ['generate', 'transform'] },
       { id: 'doodles', label: '小塗鴉', text: 'Add small hand-drawn doodles around the subject: stars, squiggles, dots and little hearts.', modes: ['generate', 'transform'] },
     ],
   },
@@ -177,6 +181,8 @@ export const BLOCKS: BlockDef[] = [
       { id: 'close-up', label: '特寫', text: 'Close-up framing.', group: 'scale' },
       { id: 'symmetry', label: '對稱', text: 'Symmetrical, centered composition.' },
       { id: 'simplify', label: '簡化', text: 'Simplify aggressively; remove unnecessary details while keeping immediate recognition.' },
+      { id: 'margin-frame', label: '留邊', text: 'The artwork fills about 70–80% of the width of its part, centered or slightly right of center, with clear paper margins around it.', group: 'scale' },
+      { id: 'subject-first', label: '主體優先', text: 'For people and single objects, keep the subject and only a little of the surroundings; for landscapes, keep the broad shapes of sky, horizon, water and land.' },
       { id: 'hint-surroundings', label: '環境簡筆', text: 'Suggest the surroundings with only a few lines or small color shapes.' },
       { id: 'half-length', label: '半身', text: 'Half-length framing, from the waist up.', group: 'crop' },
       { id: 'full-length', label: '全身', text: 'Full-length framing, showing the whole body from head to feet.', group: 'crop' },
@@ -212,6 +218,7 @@ export const BLOCKS: BlockDef[] = [
       { id: 'mono', label: '單色', text: 'Monochrome palette.', group: 'palette' },
       { id: 'film-warm', label: '暖調底片', text: 'Warm, slightly faded film colors with gentle contrast and soft blacks.', group: 'palette' },
       { id: 'cool-blue', label: '藍調', text: 'Cool blue-hour tones with deep, clean shadows.', group: 'palette' },
+      { id: 'clear-vivid', label: '鮮明通透', text: "Clear, vivid, luminous color that keeps the photo's key hues, with no overall yellow or sepia cast.", modes: ['transform'] },
       { id: 'soft-contrast', label: '低對比', text: 'Soft, low contrast with gently lifted blacks.' },
       { id: 'true-skin', label: '自然膚色', text: 'Keep skin tones natural and true to life.' },
       { id: 'clear-skin', label: '白皙透亮', text: 'Bright, fair and clear skin with even, flattering light on the face.' },
@@ -229,6 +236,7 @@ export const BLOCKS: BlockDef[] = [
       { id: 'none', label: '無文字', text: 'No text in the image.', alone: true },
       { id: 'handwritten-bottom', label: '底部手寫', text: 'Small handwritten text at the bottom.', group: 'text' },
       { id: 'editorial-minimal', label: '編輯小字', text: 'Optional minimal editorial text: a short title, place, year or phrase, placed naturally in the negative space. Do not force text if it does not fit.', group: 'text' },
+      { id: 'side-hand', label: '側邊手寫', text: 'Optional short English phrase in a thin handwritten script, broken over two to four lines in the empty margin beside the artwork; at most one tiny, widely spaced serif word and a thin short dash may go with it. No headline, no watermark.', group: 'text' },
       { id: 'centered-hand', label: '置中手寫', text: 'Optional small handwritten text centered in the empty space below the artwork: a few lowercase keywords, a short phrase and a year, widely letter-spaced. Leave it out if it does not fit.', group: 'text' },
     ],
   },
@@ -254,6 +262,7 @@ export const BLOCKS: BlockDef[] = [
       { id: 'cinematic', label: '電影感', text: 'cinematic' },
       { id: 'premium', label: '高級', text: 'premium' },
       { id: 'fresh', label: '清新', text: 'fresh' },
+      { id: 'bright', label: '明亮', text: 'bright' },
     ],
   },
   {
@@ -286,6 +295,12 @@ export const BLOCKS: BlockDef[] = [
       { id: 'plastic-skin', label: '塑膠皮', text: 'plastic, over-smoothed skin' },
       { id: 'over-sharpen', label: '過度銳化', text: 'over-sharpening' },
       { id: 'ai-look', label: 'AI 感', text: 'a fake, AI-generated look' },
+      { id: 'pixelated', label: '打碼像素', text: 'digital pixelation or 8-bit pixel art', modes: ['generate', 'transform'] },
+      { id: 'hard-tiles', label: '硬方塊', text: 'flat, hard-edged solid squares or ceramic tiles with grout', modes: ['generate', 'transform'] },
+      { id: 'grid-filter', label: '網格濾鏡', text: 'a grid filter laid over the whole photo', modes: ['transform'] },
+      { id: 'relief', label: '厚重浮雕', text: 'heavy embossing or relief', modes: ['generate', 'transform'] },
+      { id: 'debris', label: '過量碎屑', text: 'excessive scattered fragments', modes: ['generate', 'transform'] },
+      { id: 'unrecognizable', label: '主體難認', text: 'an unrecognizable subject', modes: ['generate', 'transform'] },
     ],
   },
   {
@@ -450,6 +465,13 @@ export const CONFLICTS: [string, string][] = [
   ...against('single-subject', ['family', 'friends']),
   ...against('no-people', ['half-length', 'full-length']),
   ['soft-contrast', 'dehaze'],
+  // 方格拼貼 and what it asks to avoid.
+  ['pixelated', 'pixel'],
+  ['relief', 'claymation'],
+  ['debris', 'doodles'],
+  ...against('clear-vivid', ['different-from-original', 'film-warm', 'mono', 'soft-contrast']),
+  ['subject-first', 'composition'],
+  ['margin-frame', 'composition'],
   ['glossy', 'hair-sheen'],
 ]
 
@@ -578,7 +600,31 @@ export interface OptionLine {
   label: string
   /** Picking one option in this line drops the others. */
   exclusive: boolean
+  /** Shown from the start. */
   options: OptionDef[]
+  /** Folded behind 展開: the line's less common options, in library order. */
+  more: OptionDef[]
+}
+
+/** How many options a folding line shows before 展開. */
+export const FOLD_AT = 6
+
+/**
+ * Choose-one groups that fold: their most common, most general options come first, in this order, and only
+ * the first FOLD_AT offered in a mode show until 展開, so the group can grow without crowding the editor.
+ */
+export const FEATURED: Record<string, string[]> = {
+  'main-style': ['hand-drawn', 'childlike', 'japanese', 'folk-flat', 'paper-cutout', 'film-35mm', 'claymation'],
+}
+
+/** Splits a folding group's options into the ones shown and the ones behind 展開. */
+function fold(group: string | undefined, options: OptionDef[]): Pick<OptionLine, 'options' | 'more'> {
+  const featured = group ? FEATURED[group] : undefined
+  if (!featured || options.length <= FOLD_AT) return { options, more: [] }
+  const rank = (o: OptionDef) => (featured.includes(o.id) ? featured.indexOf(o.id) : Infinity)
+  const ranked = options.map((o, i) => ({ o, i })).sort((a, b) => rank(a.o) - rank(b.o) || a.i - b.i).map((x) => x.o)
+  const shown = ranked.slice(0, FOLD_AT)
+  return { options: shown, more: options.filter((o) => !shown.includes(o)) }
 }
 
 /**
@@ -589,17 +635,17 @@ export interface OptionLine {
 export function optionLines(def: BlockDef, options: OptionDef[]): OptionLine[] {
   const groups = [...new Set(options.flatMap((o) => (o.group ? [o.group] : [])))]
   const free = options.filter((o) => !o.group && !o.alone)
-  if (def.single || (groups.length <= 1 && free.length === 0)) return [{ label: '', exclusive: options.length > 1, options }]
-  if (groups.length === 0) return [{ label: '', exclusive: false, options }]
+  if (def.single || (groups.length <= 1 && free.length === 0)) return [{ label: '', exclusive: options.length > 1, ...fold(groups.length === 1 ? groups[0] : undefined, options) }]
+  if (groups.length === 0) return [{ label: '', exclusive: false, options, more: [] }]
   const alone = options.filter((o) => o.alone)
   const lines: OptionLine[] = groups.map((g, i) => ({
     label: GROUP_LABEL[g] ?? g,
     // A group with one option offered in this mode is an on/off chip, not a choice of one.
     exclusive: options.filter((o) => o.group === g).length + (i === 0 ? alone.length : 0) > 1,
     // An option that clears the whole block reads as one more choice in the first line.
-    options: [...(i === 0 ? alone : []), ...options.filter((o) => o.group === g)],
+    ...fold(g, [...(i === 0 ? alone : []), ...options.filter((o) => o.group === g)]),
   }))
-  if (free.length) lines.push({ label: '可多選', exclusive: false, options: free })
+  if (free.length) lines.push({ label: '可多選', exclusive: false, options: free, more: [] })
   return lines
 }
 

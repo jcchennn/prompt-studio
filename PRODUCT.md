@@ -35,9 +35,9 @@ The site opens on a short home page that asks 這次想留下什麼回憶？ and
 |---|---|---|
 | 風景 Places | Trip photos, city and nature shots, or just a place name | place, date, companions |
 | 肖像 Portraits | People and pets: portraits, group photos, birthdays and weddings | names, pet name, a short line |
-| 通用 Any photo | Anything: recipes that do not depend on the subject (layouts, posters, a whole-photo restyle), plus food, desks and objects | event, a short line |
+| 物品 Objects | Food, desks, objects and small things carried along | event, a short line |
 
-通用 is not a second 全部: a recipe goes there only if it works whatever the photo shows. Earlier versions offered 旅行, 親友, 寵物, 日常 and 紀念日; their ids live on in saved recipes and links, folded into the three above (寵物 and 紀念日 into 肖像, 日常 into 通用).
+A recipe that works whatever the photo shows (a layout, a poster, a whole-photo restyle) carries all three occasions, so it is found under each filter; there is no separate "any photo" occasion. Earlier versions offered 旅行, 親友, 寵物, 日常, 紀念日 and 通用; their ids live on in saved recipes and links, folded into the three above (寵物 and 紀念日 into 肖像, 日常 into 物品, and 通用 listed under all three).
 
 A recipe belongs to one or more occasions. Choosing an occasion filters recipes; it never hides the copy action or the editor.
 
@@ -78,7 +78,7 @@ All current built-in styles stay, grouped into a few looks so the gallery can be
 
 | Look | Recipes |
 |---|---|
-| 插畫 Illustration | travel picture book, folk flat doodle, photo-and-drawing editorial poster |
+| 插畫 Illustration | travel picture book, folk flat doodle, photo-and-drawing editorial poster, photo above a watercolor tile mosaic |
 | 版畫印刷 Print | ukiyo-e woodblock, risograph poster |
 | 攝影 Photo | 35mm film grading, tilt-shift miniature |
 | 立體手作 Craft | claymation character |
