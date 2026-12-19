@@ -29,7 +29,7 @@ npm run build      # 輸出到 dist/
 | `src/data/recipes.ts` | 內建配方（依新規則逐一重建中，舊配方留在 `src/core/__tests__/fixtures.ts` 當測試資料），格式由 `src/data/__tests__/recipes.test.ts` 檢查 |
 | `scripts/crawl/` | 靈感爬蟲：`civitai.ts` 抓資料，`filter.ts` 篩選，`digest.ts` 寫成週報 |
 
-畫面有四種，用網址的 `#` 區分，瀏覽器的上一頁可以用：`#/` 選回憶、`#/travel` 等畫廊、`#/edit` 編輯、`#/import` 匯入。
+每個畫面有自己的網址路徑，瀏覽器的上一頁可以用：`/` 首頁、`/all`、`/travel` 等配方庫、`/edit` 編輯、`/import` 匯入（GitHub Pages 上前面多一段 `/prompt-studio`）。舊的 `#/travel` 連結仍可開啟，會自動換成新網址。
 
 頂列的「＋ 新建」會開一個空白配方，存檔前只放在瀏覽器暫存，按「存成我的配方」才會進到「我的配方」。
 
@@ -98,7 +98,10 @@ PR 內文用中文，依照 [PR 模板](.github/PULL_REQUEST_TEMPLATE.md) 填寫
 
 ## 部署
 
-網站是純靜態檔案，`npm run build` 產生的 `dist/` 放到任何靜態主機都能用。資源使用相對路徑，放在子路徑或網域根目錄都不用改設定。
+網站是純靜態檔案，`npm run build` 產生的 `dist/` 放到靜態主機就能用。因為每個畫面有自己的路徑，有兩件事要注意：
+
+- **子路徑**：資源用絕對路徑，預設放在網域根目錄。放在子路徑時，build 前設定 `BASE_PATH`，例如 `BASE_PATH=/prompt-studio/ npm run build`（`deploy.yml` 已自動帶入 repo 名稱）。
+- **找不到的路徑**：直接開 `/travel` 這類網址時，主機要回傳網站本身。build 會把 `index.html` 複製成 `404.html`，GitHub Pages 和 Cloudflare Pages 都會用它（HTTP 狀態是 404，但畫面正常）。其他主機要設定把所有路徑導回 `index.html`。
 
 | 做法 | 適合 | 需要設定 |
 |---|---|---|

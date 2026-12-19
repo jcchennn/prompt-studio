@@ -12,51 +12,36 @@ import { assemble, hasCJK, missingVars } from './core/assemble'
 import { newDraft } from './core/defaults'
 import { BLOCK_BY_KIND } from './core/blocks'
 import { resultCropped, sceneOf, sketchSpec } from './core/sketch'
-import { inOccasion, isOccasion, OCCASION_OF, occasionsOf, OCCASIONS, type ShownOccasion } from './core/taxonomy'
+import { inOccasion, occasionsOf, OCCASIONS, type ShownOccasion } from './core/taxonomy'
 import type { OutputFormat, Recipe } from './core/types'
 import { ALL_RECIPES } from './data/recipes'
+import { parseLocation, pathOf, type View } from './route'
 import { copyText, useStored } from './store'
 import { canTranslate, prepareTranslator, translatedNow, translateReady, translatorReady, warmUp } from './translate'
 import { useAppearance } from './theme'
 
-/** Views live in the hash so the browser's back button works; the app stays a single page. */
-type View =
-  | { name: 'start' }
-  | { name: 'gallery'; occasion: ShownOccasion | 'all' }
-  | { name: 'favorites' }
-  | { name: 'mine' }
-  | { name: 'import' }
-  | { name: 'edit' }
-
-function parseHash(hash: string): View {
-  const key = hash.replace(/^#\/?/, '')
-  if (key === 'all') return { name: 'gallery', occasion: 'all' }
-  // A link to a retired occasion (#/pet, #/everyday, #/milestone) opens the one it folded into; #/general, every recipe.
-  if (isOccasion(key)) return { name: 'gallery', occasion: OCCASION_OF[key] === 'any' ? 'all' : (OCCASION_OF[key] as ShownOccasion) }
-  if (key === 'favorites' || key === 'mine' || key === 'import' || key === 'edit') return { name: key }
-  return { name: 'start' }
-}
-
-const hashOf = (v: View) => `#/${v.name === 'start' ? '' : v.name === 'gallery' ? v.occasion : v.name}`
+const BASE = import.meta.env.BASE_URL
+const here = () => parseLocation(location.pathname, location.hash, BASE)
 
 function useView() {
-  const [view, setView] = useState<View>(() => parseHash(location.hash))
+  const [view, setView] = useState<View>(here)
   useEffect(() => {
-    const onHash = () => {
-      const v = parseHash(location.hash)
-      // A retired occasion's link is rewritten to the one it folded into, without a new history entry.
-      if (v.name === 'gallery' && location.hash !== hashOf(v)) history.replaceState(null, '', hashOf(v))
+    const onPop = () => {
+      const v = here()
+      // An old hash link, a retired occasion or an unknown path is rewritten to the view's own path, without a new history entry.
+      if (location.pathname !== pathOf(v, BASE) || location.hash) history.replaceState(null, '', pathOf(v, BASE))
       setView(v)
     }
-    onHash()
-    window.addEventListener('hashchange', onHash)
-    return () => window.removeEventListener('hashchange', onHash)
+    onPop()
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
   }, [])
   /** `replace` swaps the current entry (a filter click) instead of adding a page to go back through. */
   const go = (v: View, replace = false) => {
-    if (location.hash !== hashOf(v)) {
-      if (replace) history.replaceState(null, '', hashOf(v))
-      else location.hash = hashOf(v)
+    const path = pathOf(v, BASE)
+    if (location.pathname !== path) {
+      if (replace) history.replaceState(null, '', path)
+      else history.pushState(null, '', path)
     }
     setView(v)
     if (!replace) window.scrollTo(0, 0)
