@@ -160,12 +160,10 @@ components:
   frame:
     backgroundColor: "transparent"
     rounded: "{rounded.none}"
-    padding: "16px 16px 16px 0"
+    padding: "0"
     height: "260px"
-  frame-hover:
-    backgroundColor: "{colors.wall-rail}"
   frame-compact:
-    padding: "12px 12px 12px 0"
+    padding: "0"
     height: "168px"
   frame-editor:
     padding: "0"
@@ -173,12 +171,6 @@ components:
   frame-editor-folded:
     padding: "0"
     height: "fills the right column"
-  new-tile:
-    backgroundColor: "{colors.ink}"
-    textColor: "{colors.label-white}"
-    rounded: "{rounded.none}"
-  new-tile-hover:
-    backgroundColor: "{colors.ink-pressed}"
   toast:
     backgroundColor: "{colors.ink}"
     textColor: "{colors.label-white}"
@@ -192,7 +184,7 @@ components:
 
 **Creative North Star: "The Wall Label"**
 
-The tool is a gallery wall. Recipes hang on it as sketch plates, small SVG illustrations drawn by rule in each recipe's own palette and technique, each with a short wall label beneath. Opening a recipe walks up to its plate: the plate fills the right column, and a one-line toggle under it unfolds the assembled prompt, typeset as the exhibit's label (a bold title, a mode and ratio line, a medium line, the body text, an "Avoid —" note, and a character count pinned to the foot; the source is credited under the recipe's name in the editor). Everything else (the occasion entry, the gallery filters, the block editor) sits on the same off-white wall with hairlines instead of boxes, so the plates and the white label panel are the only objects that read as placed things.
+The tool is a gallery wall. Recipes hang on it as sketch plates, small SVG illustrations drawn by rule in each recipe's own palette and technique, each with a short wall label beneath. Opening a recipe walks up to its plate: the plate fills the right column, and a one-line toggle under it unfolds the assembled prompt, typeset as the exhibit's label (a bold title, a mode and ratio line, a medium line, the body text, an "Avoid —" note, and a character count pinned to the foot; the source is credited under the recipe's name in the editor). Everything else (the home page, the gallery filters, the block editor) sits on the same off-white wall with hairlines instead of boxes, so the plates and the white label panel are the only objects that read as placed things.
 
 Density is a working-tool density in the editor (two columns: blocks fluid, plate and label 420 to 560px; rows separated by single hairlines, labels in a fixed left column, controls that are mostly text) and an exhibition density on the entry and gallery pages (plates in equal-height frames with generous gaps). The interface is ink on stone; color lives only inside the plates. A single gallery blue marks what the user has touched: filled variables, the sentence that just changed, focus, links. Black is the "on" state for every choice and the fill of the one creative action, 新建.
 
@@ -215,15 +207,15 @@ A stone-and-ink neutral palette with one restrained museum blue and two function
 - **Gallery Blue Tint** (`gallery-blue-tint`): the hover-link highlight that ties an editor row to its sentence in the label; it bleeds 12px past the row edges and 2px around the sentence.
 
 ### Neutral
-- **Ink** (`ink`): all primary text, selected chips, the selected segment, the copy button, the primary button, the 新建 button and the ＋ tile, the active-tab underline, the toast.
-- **Ink Pressed** (`ink-pressed`): hover state of ink-filled buttons and the ＋ tile only.
+- **Ink** (`ink`): all primary text, selected chips, the selected segment, the copy button, the primary button, the 新建 button, the active-tab underline, the toast.
+- **Ink Pressed** (`ink-pressed`): hover state of ink-filled buttons only.
 - **Ink Soft** (`ink-soft`): unselected chip text, the medium line, the Avoid note, ghost button text, import prose.
 - **Stone Mute** (`stone-mute`): secondary text: row labels, meta lines, occasion hints, plate meta, filter group labels, the 示意 notes, counts, inactive tabs and filters, placeholders, the credit line, the back link.
 - **Gallery Wall** (`gallery-wall`): the page ground behind every view.
-- **Wall Rail** (`wall-rail`): the faint tint a frame takes on hover, showing which stretch of wall a plate occupies; also the ground behind a recipe's original reference image.
+- **Wall Rail** (`wall-rail`): the ground behind a recipe's original reference image.
 - **Label White** (`label-white`): the top bar, the wall-label panel, chips, buttons, boxed inputs.
 - **Hairline** (`hairline`): row dividers, panel border, chip border, credit rule.
-- **Hairline Strong** (`hairline-strong`): the sketch-plate border, button and input borders, the mobile sheet's top edge, scrollbars, hover underline on plate titles and the 看全部 link.
+- **Hairline Strong** (`hairline-strong`): the sketch-plate border, button and input borders, the mobile sheet's top edge, scrollbars, hover underline on plate titles.
 
 ### State
 - **Conservator Red** (`conservator-red`) with **Conservator Red Tint** (`conservator-red-tint`): unfilled variables (red text in the label, red underline plus tint in the editor), the blocked copy state, the status line, row removal hover.
@@ -243,7 +235,7 @@ The values above and in the frontmatter describe the default look, 展牆 (galle
 | Style | Ground | Selected fill (`--on`) | Accent | Line character |
 |---|---|---|---|---|
 | 展牆 `gallery` | off-white wall; near-black in dark | ink black; off-white in dark | gallery blue | straight hairlines, square corners, pill chips |
-| 手寫筆記 `handwritten` | white paper; slate in dark | lime highlighter; yellow chalk in dark | ballpoint blue; chalk blue in dark | wobbly pen rules, uneven outlines, chips and title tilted under 1.5°, plates in an ink-soft border tilted about half a degree |
+| 手寫筆記 `handwritten` | blue-white paper (#f8f8ff); slate in dark | soft blue highlighter (#bfd6f6); yellow chalk in dark | ballpoint blue; chalk blue in dark | wobbly pen rules, uneven outlines, chips and title tilted under 1.5°, plates in an ink-soft border tilted about half a degree |
 | 貼紙圖鑑 `sticker` | pastel blue with a pink bar; night blue with a plum bar | one of five hues, fixed per kind of block; raspberry elsewhere | raspberry; pink in dark | 16px corners, pill chips with a white sticker edge |
 | 機票夾 `ticket` | pale blue-gray with a navy bar; deep navy in dark | carrier navy; light blue in dark | carbon-copy purple | 3 to 4px corners, a red carrier line, a perforated coupon edge on the desktop label |
 
@@ -251,7 +243,7 @@ The values above and in the frontmatter describe the default look, 展牆 (galle
 
 **The Short-Text Rule.** In 手寫筆記 the Iansui handwriting face sets headings, tabs, block names, chips and buttons. The prompt body, the Avoid note, typed input and numbers stay in the regular face because they are read closely.
 
-**The Pen-Outline Rule.** Highlighter lime is pale on white, so every selected control in 手寫筆記 also takes an ink outline.
+**The Pen-Outline Rule.** The soft blue highlighter is pale on white, so every selected control in 手寫筆記 also takes an ink outline.
 
 **The Hue-Is-Kind Rule.** In 貼紙圖鑑 a hue always means the same kind of block, whatever its position. Hues are never assigned by order or for variety.
 
@@ -268,8 +260,8 @@ The values above and in the frontmatter describe the default look, 展牆 (galle
 **Character:** One grotesque family set tight for Latin, paired with a neutral CJK sans, so the English prompt and the Chinese interface share one voice. Hierarchy comes from weight and size, never from a second display face.
 
 ### Hierarchy
-- **Display** (700, 1.625rem, 1.2, -0.015em, balanced wrap): the page heading on entry and gallery views ("這次想留下什麼回憶？", the occasion name).
-- **Title** (700, 1.125rem, 1.3): the editable recipe name in the editor head and the occasion names under the entry plates (0.9375rem on mobile).
+- **Display** (700, 1.625rem, 1.2, -0.015em, balanced wrap): the page heading on the home and gallery views ("這次想留下什麼回憶？", 配方庫).
+- **Title** (700, 1.125rem, 1.3): the editable recipe name in the editor head and the home page's section heading.
 - **Wordmark** (700, 1rem, -0.01em): the top-bar product name.
 - **Body** (400, 0.9375rem, 1.55): interface default, tab labels, inputs.
 - **Plate Title** (500, 0.9375rem, 1.4): the recipe name under a gallery plate.
@@ -285,16 +277,16 @@ The values above and in the frontmatter describe the default look, 展牆 (galle
 
 A full-height app shell: a 60px top bar (52px under 900px) over one of four hash-routed views. There is no persistent sidebar.
 
-- **Entry** (`#/`): a scrolling page, centered at up to 1180px with 32px top and 40px side padding. A left-aligned Display heading and a one-line Label intro, then a 4-column grid (32px row gap, 24px column gap) of the three occasion plates (風景, 肖像, 通用) and the ink ＋ tile, one row on desktop, a 看全部 underlined text link, and the 示意 note.
-- **Gallery** (`#/<occasion>`, `#/all`; the same view serves 收藏 and 我的配方): back link, Display title, an optional row of text filters over a hairline, then a plate grid that auto-fills 230px-minimum columns (40px row gap, 24px column gap), and the 示意 note at the foot.
+- **Home** (`#/`, reached from the wordmark; no tab is current): a scrolling introduction, centered at up to 1180px with 32px top and 40px side padding. An intro block (the Display question 這次想留下什麼回憶？, a Body-size lede in ink soft, then a primary 逛配方庫 button and a secondary 從空白新建 button), then a section opened by a hairline and a Title heading, 怎麼用 (three steps in three columns, each an ink 22px number square like the editor's current step, a 500-weight title and a Label line, then a Note on what stays in the browser).
+- **Gallery** (`#/all` for 配方庫, `#/<occasion>` for it filtered; the same view serves 收藏 and 我的配方): Display title (配方庫, or the search), a Label count line, text filters over a hairline (配方庫 always shows 回憶 first, then 風格 and 輸入 when they have more than one value), then a plate grid that auto-fills 230px-minimum columns (40px row gap, 24px column gap), and the 示意 note at the foot.
 - **Editor** (`#/edit`): two columns, `fluid | 420 to 560px`. The edit column scrolls on its own (back link, head, blocks); the right column stacks the sketch plate, the prompt toggle, and the copy bar pinned to the foot. With the prompt folded (the default) the plate fills every pixel the toggle and copy bar leave; unfolded, the plate is hidden and the wall label fills the whole height under the toggle (its body scrolls inside with a 40px fade mask while the credit line stays pinned). The choice is remembered between visits.
 - **Import**: a single column capped at 760px.
 
 Spacing runs on a 4px base (`s1` through `s7`: 4, 8, 12, 16, 24, 32, 40). Column gutters are 24 to 40px; row padding is 12px top; chip gaps are 6px. Editor rows are a grid of a 96px label column, a fluid content column and a 28px remove column (72px label column on mobile).
 
-Breakpoints: at 1180px the editor's right column narrows to 360 to 460px, the plate grid's minimum drops to 200px, and paddings drop one step. At 900px the occasion grid and the plate grid go to two columns, frames shorten to 168px and plate summaries hide; the 新建 button collapses to its icon, the tabs scroll horizontally behind a 28px end-edge fade, and search moves behind an icon. The editor becomes one scrolling column: the plate moves to the top of the edit column in a 200px frame with a short caption, and the wall label becomes a fixed bottom sheet showing title, meta and a two-line clamp, expandable to 70vh, with the copy bar fixed beneath it and padded for the safe area.
+Breakpoints: at 1180px the editor's right column narrows to 360 to 460px, the plate grid's minimum drops to 200px, and paddings drop one step. At 900px the home steps stack in one column, the plate grid goes to two columns, frames shorten to 168px and plate summaries hide; the 新建 button collapses to its icon, the tabs scroll horizontally behind a 28px end-edge fade, and search moves behind an icon. The editor becomes one scrolling column: the plate moves to the top of the edit column in a 200px frame with a short caption, and the wall label becomes a fixed bottom sheet showing title, meta and a two-line clamp, expandable to 70vh, with the copy bar fixed beneath it and padded for the safe area.
 
-**The Hanging Frame Rule.** A frame is a fixed-height stretch of wall (260px; 168px at 900px and below), not a box. The plate hangs inside it at its own aspect ratio, sized by container query units to the frame's width or height, vertically centered and left-aligned, so every label below starts on the same line whatever the ratio. Frames are never cropped to a shared ratio. In the editor the plate is centered instead, in a frame that fills the right column while the prompt is folded and shrinks to `clamp(140px, 21vh, 220px)` while it is open.
+**The Hanging Frame Rule.** A gallery frame is a fixed-height stretch of wall (260px; 168px at 900px and below). Its picture fills it edge to edge, cropped around the center, so every label below starts on the same line; the card's meta line names the real canvas. In the editor the plate is centered instead, in a frame that fills the right column while the prompt is folded and shrinks to `clamp(140px, 21vh, 220px)` while it is open.
 
 ## Elevation & Depth
 
@@ -305,7 +297,7 @@ Flat. No surface casts a shadow, including the sketch plates. Depth is conveyed 
 
 ## Shapes
 
-Square by default: buttons, the segmented control, inputs, textareas, the label panel, the sketch plates, frames, the ＋ tile, the toast and the mobile sheet all have 0 radius. The only round forms are chips (fully pill, 999px) and the 2px corner on highlighted sentence spans. Borders are always 1px. Underlines do a lot of work: the active tab (2px ink bar), the search field (1px ink bottom rule), underline inputs for variables, underlined text filters, and the 看全部 link. The empty-draft plate is the one place a dashed outline draws a form: its subject is traced in dashed ink on white.
+Square by default: buttons, the segmented control, inputs, textareas, the label panel, the sketch plates, frames, the toast and the mobile sheet all have 0 radius. The only round forms are chips (fully pill, 999px) and the 2px corner on highlighted sentence spans. Borders are always 1px. Underlines do a lot of work: the active tab (2px ink bar), the search field (1px ink bottom rule), underline inputs for variables, underlined text filters, and the 看全部 link. The empty-draft plate is the one place a dashed outline draws a form: its subject is traced in dashed ink on white.
 
 ## Components
 
@@ -337,7 +329,7 @@ Square by default: buttons, the segmented control, inputs, textareas, the label 
 - **Missing:** red rule plus red tint ground with a 6px left inset.
 
 ### Navigation
-- **Top bar:** the wordmark is a borderless button that returns to the entry view; then the 新建 button; then the tabs 配方庫, 收藏, 我的配方, 匯入; then search and the appearance icon at the right.
+- **Top bar:** the wordmark is a borderless button that returns to the home page; then the 新建 button; then the tabs 配方庫, 收藏, 我的配方, 匯入; then search and the appearance icon at the right.
 - **Top bar tabs:** text-only, stone-mute; hover and current go to ink, current gets weight 500 and a 2px ink bar flush to the bar's bottom hairline. Counts sit beside the label in caption size.
 - **Text filters (gallery 風格 and 輸入, output format):** stone-mute text, selected becomes ink, 500 weight, underlined at a 5px offset. In the gallery each group is led by a Caption-style group label, and the filter row sits over a hairline.
 - **Back link:** stone-mute Label text with a left arrow above the page head or editor head; hover goes to ink.
@@ -350,12 +342,11 @@ A full-width text row between the editor plate and the wall label, ruled by hair
 The output preview typeset as a museum label, hanging in the editor's right column under the prompt toggle when it is unfolded. It opens straight on the Label Body text, with no title, meta or medium line (the editor already names the recipe); an imported recipe's original example image sits at its top right when one exists. Below the body come an "Avoid —" line in ink soft, and a footer rule with a tabular character count. The source credit is not in the label: it sits under the recipe's name in the editor head (Label size, stone mute, the platform and author linked in gallery blue when a URL exists), where it is seen before the prompt is unfolded, and gallery cards repeat it as a plain meta line. Hovering a sentence tints it and its editor row; the most recent change carries a blue inset underline until hovered. Filled variables are underlined in blue; unfilled ones show in red.
 
 ### Sketch Plate (signature)
-A small SVG illustration of the recipe, drawn by rules from its blocks: one stand-in subject per occasion, framed and laid out by the format block, drawn in the recipe's palette by the hand of its main style (see the rule below), on its own paper ground. An empty draft traces the same scene in dashed ink on white. Every plate has a 1px hairline-strong border, 0 radius and no shadow. Entry tiles replace a recipe's sample lettering with bars, since a tile stands for the whole occasion. For the same reason an entry tile's picture (sketch, AI result or ＋ block) fills its frame edge to edge, cropped around the center, with no wall around it; hovering eases the picture in by 3% instead of tinting the frame. Gallery cards fill their frames the same way, since their meta line already names the canvas; only the editor shows the plate at the recipe's own canvas, where the shape is what is being edited.
+A small SVG illustration of the recipe, drawn by rules from its blocks: one stand-in subject per occasion, framed and laid out by the format block, drawn in the recipe's palette by the hand of its main style (see the rule below), on its own paper ground. An empty draft traces the same scene in dashed ink on white. Every plate has a 1px hairline-strong border, 0 radius and no shadow. Gallery cards fill their frames edge to edge, cropped around the center, since their meta line already names the canvas; hovering eases the picture in by 3%; only the editor shows the plate at the recipe's own canvas, where the shape is what is being edited.
 
-- **In a frame:** hangs per the Hanging Frame Rule. Hovering an occasion or gallery item tints its frame wall rail; the gallery plate title also takes a hairline-strong underline.
+- **In a frame:** hangs per the Hanging Frame Rule. Hovering a gallery card eases its picture in by 3% (the frame no longer shows wall around it to tint); the gallery plate title also takes a hairline-strong underline.
 - **Below the frame:** occasion name (Title) and hint with count, or plate title (Plate Title), meta in Note, and summary in Label ink soft. A favorite star sits at the right of the title line, stone-mute, ink when on.
 - **In the editor:** centered, filling the right column while the prompt is folded and hidden while it is open, so the wall label gets the column; when blocks change, the plate is redrawn and replays a 220ms opacity fade from 0.55 on the house ease.
-- **＋ tile:** the entry grid's fourth item is an ink block filling its frame, with a 36px thin plus in white; hover goes to ink pressed. It is the same action as the top-bar 新建 button.
 
 **The One-Scene, Many-Hands Rule.** A plate has two layers. What it shows (the scene) is decided by the recipe's content blocks and stays the same whatever the style; how it is drawn (the hand) is decided by the one main style (主要風格) and changes a lot, so plates of different styles read as different media at a glance.
 - **Scene:** each occasion has a scene: a street (a famous landmark of the place the recipe names, or, when the recipe names no place with a known landmark, a row of four town buildings with windows, doors and one striped shop awning; fitted to fill the plate, with only a lamp post and a plant beside it and people kept to its scale; Eiffel Tower, Big Ben, Tokyo Tower, Taipei 101, a five-storey pagoda, Mount Fuji, the Colosseum, the Sydney Opera House, the pyramids, N Seoul Tower, Marina Bay Sands or the Statue of Liberty, picked by the recipe id when no place matches) or Mount Fuji (in woodcut: clouds across its flank, a near hill of pines) for 風景, a portrait for 肖像, a desk (a window plant, a laptop, a mug, a sleeping cat) or a party (bunting, balloons, a cake, hats) for 通用. Every scene uses the same people and follows the 人物 (單人, 雙人, 多人, 無人物) and 關係 (家人, 朋友, 情侶) options: people stand together holding hands, a family's every second figure is a child, friends wave. 風景 scenes show nobody unless a 人物 option is picked (one traveller gets a suitcase), and 街上有路人 adds small passers-by to the street. The portrait also follows 寵物 (帶寵物, 動物主角) and 取景 (半身, 全身). Half-length portraits are cropped at the bottom edge; full-length figures stand on soft shadows. With no 關係 picked, the recipe id picks one, so a gallery of portraits is not all families.

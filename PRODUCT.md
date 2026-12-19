@@ -29,7 +29,7 @@ A small, curated set of recipes that all share one prompt structure, instead of 
 
 ## Entry: what memory are you keeping
 
-The site opens on a choice of occasion, next to the New button. Occasions sort by what the photo shows, not by event or time, so each photo has one obvious place:
+The site opens on a short home page that asks 這次想留下什麼回憶？ and says what the tool does and how, with a way into the library and the New button. The recipe library itself is one page of every recipe, filtered first by occasion, then by look and input, so an occasion with few recipes never leads to an empty page. Occasions sort by what the photo shows, not by event or time, so each photo has one obvious place:
 
 | Occasion | Typical input | Typical variables |
 |---|---|---|

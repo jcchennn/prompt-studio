@@ -21,7 +21,7 @@ npm run build      # 輸出到 dist/
 | `src/core/structure.ts` | 配方格式的必要積木，編輯器提示和測試共用 |
 | `src/core/sketch.ts` | 把配方換算成示意圖的規則：比例、版面、配色、筆觸、主體、文字 |
 | `src/components/Sketch.tsx` | 把示意圖規則畫成 SVG |
-| `src/components/Entry.tsx`、`Gallery.tsx` | 選回憶的首頁、配方畫廊 |
+| `src/components/Entry.tsx`、`Gallery.tsx` | 介紹首頁、配方庫（依回憶、風格、輸入篩選） |
 | `src/core/assemble.ts` | 把配方組成 prompt，支援 段落 / 分段 / Midjourney 三種格式 |
 | `src/core/parse.ts` | 規則式匯入：大寫標題、`標籤：`、`【變數】` |
 | `src/themes.css` | 各風格的淺色、深色配色；新增風格時同步更新 `src/theme.ts` 的 `STYLES` |
