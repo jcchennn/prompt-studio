@@ -294,6 +294,12 @@ a { color: var(--accent); text-underline-offset: 3px; text-decoration-thickness:
 .row.linked { background: var(--accent-tint); box-shadow: -12px 0 0 var(--accent-tint), 12px 0 0 var(--accent-tint); }
 .row h3 { font-size: var(--fs-sm); font-weight: 500; color: var(--mute); padding-top: 4px; }
 .row h3 .hint { display: block; font-size: var(--fs-xs); font-weight: 400; color: var(--mute); }
+.row-head .reset {
+  margin-top: 6px; padding: 0; background: none; border: 0; font-size: var(--fs-xs); color: var(--mute);
+  text-decoration: underline; text-decoration-color: var(--line-strong); text-underline-offset: 3px;
+  transition: color 150ms var(--ease), text-decoration-color 150ms var(--ease);
+}
+.row-head .reset:hover { color: var(--ink); text-decoration-color: currentColor; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .optlines { display: grid; gap: var(--s2); }
 .optline { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: var(--s2); align-items: start; }

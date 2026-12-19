@@ -3,7 +3,7 @@ import { useRef, useState, type ReactNode } from 'react'
 import { blockApplies, optionsFor, switchMode } from '../core/assemble'
 import { BLOCK_BY_KIND, BLOCK_ORDER, BLOCKS, blockLabel, conflictsIn, contradicted, MODE_RULES, optionLines, toggleOption, type OptionLine } from '../core/blocks'
 import { credited } from '../core/credit'
-import { isLockedPick, settle, withDefaults } from '../core/defaults'
+import { isLockedPick, resetStacking, resettable, settle, withDefaults } from '../core/defaults'
 import { libraryKinds, settledIn, stepDone, stepKinds, stepsFor } from '../core/steps'
 import { MODES } from '../core/taxonomy'
 import { missingBlocks, requiredBlocks } from '../core/structure'
@@ -274,6 +274,9 @@ export function Editor({ recipe, isMine, isDraft, dirty, missing, linkedBlock, o
     const notes = conflicts.filter((c) => c.a.block === i || c.b.block === i)
     const textOpen = b.text !== undefined && (b.text !== '' || openText.has(i) || b.kind === 'custom')
     const hint = hintOf(b.kind, opts)
+    // A long block of stacking options can be reset in one click, when that would change something.
+    const reset = resettable(b.kind, recipe.mode) ? resetStacking(recipe, i) : recipe
+    const canReset = reset !== recipe && reset.blocks[i]?.options.join() !== b.options.join()
     return (
       <section
         key={`${b.kind}-${i}`}
@@ -283,10 +286,25 @@ export function Editor({ recipe, isMine, isDraft, dirty, missing, linkedBlock, o
         onMouseLeave={() => onHoverBlock(null)}
         aria-label={blockLabel(b.kind, b.heading)}
       >
-        <h3>
-          {blockLabel(b.kind, b.heading)}
-          {hint && <span className="hint">{hint}</span>}
-        </h3>
+        <div className="row-head">
+          <h3>
+            {blockLabel(b.kind, b.heading)}
+            {hint && <span className="hint">{hint}</span>}
+          </h3>
+          {canReset && (
+            <button
+              className="reset"
+              aria-label={`重設「${blockLabel(b.kind, b.heading)}」`}
+              title={required.has(b.kind) ? '取消這裡可多選的選項，留下預設' : '取消這裡可多選的選項'}
+              onClick={() => {
+                setNotice(null)
+                onChange(reset, i)
+              }}
+            >
+              重設
+            </button>
+          )}
+        </div>
         <div>
           {b.kind === 'subject' && (
             <SubjectFields topic={b.topic} place={b.place} focus={typedInto} onFocused={() => setTypedInto(undefined)} onChange={(field, value) => setBlock(i, { ...b, [field]: value })} />
