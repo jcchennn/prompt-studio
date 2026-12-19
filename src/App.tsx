@@ -52,10 +52,14 @@ function useView() {
     window.addEventListener('hashchange', onHash)
     return () => window.removeEventListener('hashchange', onHash)
   }, [])
-  const go = (v: View) => {
-    if (location.hash !== hashOf(v)) location.hash = hashOf(v)
+  /** `replace` swaps the current entry (a filter click) instead of adding a page to go back through. */
+  const go = (v: View, replace = false) => {
+    if (location.hash !== hashOf(v)) {
+      if (replace) history.replaceState(null, '', hashOf(v))
+      else location.hash = hashOf(v)
+    }
     setView(v)
-    window.scrollTo(0, 0)
+    if (!replace) window.scrollTo(0, 0)
   }
   return [view, go] as const
 }
@@ -252,46 +256,49 @@ export default function App() {
     if (value.trim() && view.name !== 'gallery' && view.name !== 'favorites' && view.name !== 'mine') go({ name: 'gallery', occasion: 'all' })
   }
 
-  // The tab a view belongs to; the editor belongs to wherever it was opened from.
-  const section = (v: View): 'library' | 'favorites' | 'mine' | 'import' =>
-    v.name === 'favorites' || v.name === 'mine' || v.name === 'import' ? v.name : v.name === 'edit' ? section(from) : 'library'
+  // The tab a view belongs to; the editor belongs to wherever it was opened from. The home page has no tab.
+  const section = (v: View): 'home' | 'library' | 'favorites' | 'mine' | 'import' =>
+    v.name === 'favorites' || v.name === 'mine' || v.name === 'import' ? v.name : v.name === 'edit' ? section(from) : v.name === 'start' ? 'home' : 'library'
   const current = section(view)
   const tabs = [
-    { id: 'library' as const, label: '配方庫', view: { name: 'start' } as View },
+    { id: 'library' as const, label: '配方庫', view: { name: 'gallery', occasion: 'all' } as View },
     { id: 'favorites' as const, label: '收藏', n: favorites.length, view: { name: 'favorites' } as View },
     { id: 'mine' as const, label: '我的配方', n: mine.length, view: { name: 'mine' } as View },
     { id: 'import' as const, label: '匯入', view: { name: 'import' } as View },
   ]
 
-  const back = from.name === 'gallery' ? (from.occasion === 'all' ? '全部配方' : OCCASIONS.find((o) => o.id === from.occasion)?.label) : from.name === 'favorites' ? '收藏' : from.name === 'mine' ? '我的配方' : '配方庫'
+  const back = from.name === 'gallery' ? '配方庫' : from.name === 'favorites' ? '收藏' : from.name === 'mine' ? '我的配方' : '首頁'
 
   let page: React.ReactNode
-  if (view.name === 'start') page = <Entry recipes={ALL_RECIPES} onPick={(o) => go({ name: 'gallery', occasion: o })} onNew={create} />
+  if (view.name === 'start') page = <Entry onBrowse={() => go({ name: 'gallery', occasion: 'all' })} onNew={create} />
   else if (view.name === 'gallery') {
     const occ = OCCASIONS.find((o) => o.id === view.occasion)
     const pool = ALL_RECIPES.filter((r) => (view.occasion === 'all' || inOccasion(r, view.occasion)) && matches(r))
     page = (
       <Gallery
-        key={view.occasion}
         head={
           <header className="page-head">
-            <button className="back" onClick={() => go({ name: 'start' })}>
-              <ArrowLeft size={14} /> 所有回憶
-            </button>
-            <h1>{occ ? occ.label : q ? `搜尋「${query.trim()}」` : '全部配方'}</h1>
-            <p>{occ ? `${occ.hint}。` : ''}{pool.length} 個配方，點一張開始調整。</p>
+            <h1>{q ? `搜尋「${query.trim()}」` : '配方庫'}</h1>
+            <p>{occ ? `${occ.label}：${occ.hint}。` : ''}{pool.length ? `${pool.length} 個配方，點一張開始調整。` : ''}</p>
           </header>
         }
         recipes={pool}
         occasion={occ?.id}
+        occasionFilter={{ value: view.occasion, onChange: (o) => go({ name: 'gallery', occasion: o }, true) }}
         favorites={favorites}
         query={query.trim()}
         onOpen={open}
         onToggleFav={toggleFav}
         emptyHint={
-          <>
-            配方庫正在整理，目前還沒有配方。可以<button onClick={create}>從空白新建</button>，或<button onClick={() => go({ name: 'import' })}>匯入一段收藏的 prompt</button>。
-          </>
+          ALL_RECIPES.length ? (
+            <>
+              這種回憶還沒有配方，配方庫正在一份一份補上。可以先<button onClick={() => go({ name: 'gallery', occasion: 'all' }, true)}>看全部配方</button>，或<button onClick={create}>從空白新建</button>。
+            </>
+          ) : (
+            <>
+              配方庫正在整理，目前還沒有配方。可以<button onClick={create}>從空白新建</button>，或<button onClick={() => go({ name: 'import' })}>匯入一段收藏的 prompt</button>。
+            </>
+          )
         }
       />
     )

@@ -3,7 +3,7 @@ import { useMemo, useState, type ReactNode } from 'react'
 import { canvasLabel } from '../core/blocks'
 import { credited, creditText } from '../core/credit'
 import { sketchSpec } from '../core/sketch'
-import { LOOKS, MODE_LABEL } from '../core/taxonomy'
+import { LOOKS, MODE_LABEL, OCCASIONS, type ShownOccasion } from '../core/taxonomy'
 import type { Look, Occasion, Recipe, TaskMode } from '../core/types'
 import { Result } from './Result'
 import { Sketch } from './Sketch'
@@ -45,9 +45,11 @@ interface Props {
   onOpen: (r: Recipe) => void
   onToggleFav: (id: string) => void
   emptyHint: ReactNode
+  /** The library's first filter: which memory the recipes are for. Its value lives in the URL. */
+  occasionFilter?: { value: ShownOccasion | 'all'; onChange: (o: ShownOccasion | 'all') => void }
 }
 
-export function Gallery({ head, recipes, occasion, favorites, query, onOpen, onToggleFav, emptyHint }: Props) {
+export function Gallery({ head, recipes, occasion, favorites, query, onOpen, onToggleFav, emptyHint, occasionFilter }: Props) {
   const [look, setLook] = useState<'all' | Look>('all')
   const [mode, setMode] = useState<'all' | TaskMode>('all')
   const looks = LOOKS.filter((l) => recipes.some((r) => r.look === l.id))
@@ -57,8 +59,18 @@ export function Gallery({ head, recipes, occasion, favorites, query, onOpen, onT
   return (
     <main className="page" id="main">
       {head}
-      {(looks.length > 1 || modes.length > 1) && (
+      {(occasionFilter || looks.length > 1 || modes.length > 1) && (
         <div className="filters">
+          {occasionFilter && (
+            <div className="textfilter" role="group" aria-label="依回憶篩選">
+              <span>回憶</span>
+              {[{ id: 'all' as const, label: '全部' }, ...OCCASIONS].map((o) => (
+                <button key={o.id} aria-pressed={occasionFilter.value === o.id} onClick={() => occasionFilter.onChange(o.id)}>
+                  {o.label}
+                </button>
+              ))}
+            </div>
+          )}
           {looks.length > 1 && (
             <div className="textfilter" role="group" aria-label="依風格篩選">
               <span>風格</span>
@@ -81,7 +93,7 @@ export function Gallery({ head, recipes, occasion, favorites, query, onOpen, onT
       )}
       {shown.length === 0 ? (
         <div className="empty">
-          {query ? <>找不到符合「{query}」的配方。試試風格名稱，例如「繪本」或「底片」。</> : recipes.length ? <>這個組合沒有配方，換一個風格或輸入看看。</> : emptyHint}
+          {query ? <>找不到符合「{query}」的配方。試試風格名稱，例如「繪本」或「底片」。</> : recipes.length ? <>這個組合沒有配方，換一個篩選看看。</> : emptyHint}
         </div>
       ) : (
         <>

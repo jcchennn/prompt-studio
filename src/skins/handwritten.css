@@ -11,7 +11,7 @@
 }
 
 /* ---------- handwriting ---------- */
-:root[data-style="handwritten"] :is(.wordmark, .tab, .search input, .page-head h1, .back, .textfilter, .occasion-name, .plate-title, .all-link, .empty, .ed-head h1, .title-input, .btn,
+:root[data-style="handwritten"] :is(.wordmark, .tab, .search input, .page-head h1, .back, .textfilter, .plate-title, .intro h1, .intro-section h2, .how-title, .empty, .ed-head h1, .title-input, .btn,
   .segmented, .var label, .row h3, .addblock, .label-empty, .copybar .fmt button, .copy,
   .field label, .appearance, .style-option, .toast) { font-family: var(--hand); }
 :root[data-style="handwritten"] .n { font-family: var(--font); }
