@@ -248,22 +248,23 @@ export const BLOCKS: BlockDef[] = [
     render: 'list',
     lead: 'Mood:',
     sectionJoin: ' · ',
+    // Lined up by feeling (`line`); the array order stays, since it is the order they are said in.
     options: [
-      { id: 'quiet', label: '安靜', text: 'quiet' },
-      { id: 'poetic', label: '詩意', text: 'poetic' },
-      { id: 'refined', label: '精緻', text: 'refined' },
-      { id: 'minimal', label: '極簡', text: 'minimal' },
-      { id: 'innocent', label: '純真', text: 'innocent' },
-      { id: 'relaxed', label: '放鬆', text: 'relaxed' },
-      { id: 'thoughtful', label: '沉思', text: 'thoughtful' },
-      { id: 'warm', label: '溫暖', text: 'warm' },
-      { id: 'humorous', label: '幽默', text: 'humorous' },
-      { id: 'whimsical', label: '異想', text: 'whimsical' },
-      { id: 'nostalgic', label: '懷舊', text: 'nostalgic' },
-      { id: 'cinematic', label: '電影感', text: 'cinematic' },
-      { id: 'premium', label: '高級感', text: 'premium' },
-      { id: 'fresh', label: '清新', text: 'fresh' },
-      { id: 'bright', label: '明亮', text: 'bright' },
+      { id: 'quiet', label: '安靜', text: 'quiet', line: 'mood-gentle' },
+      { id: 'poetic', label: '詩意', text: 'poetic', line: 'mood-gentle' },
+      { id: 'refined', label: '精緻', text: 'refined', line: 'mood-finish' },
+      { id: 'minimal', label: '極簡', text: 'minimal', line: 'mood-finish' },
+      { id: 'innocent', label: '純真', text: 'innocent', line: 'mood-light' },
+      { id: 'relaxed', label: '放鬆', text: 'relaxed', line: 'mood-gentle' },
+      { id: 'thoughtful', label: '沉思', text: 'thoughtful', line: 'mood-gentle' },
+      { id: 'warm', label: '溫暖', text: 'warm', line: 'mood-gentle' },
+      { id: 'humorous', label: '幽默', text: 'humorous', line: 'mood-light' },
+      { id: 'whimsical', label: '異想', text: 'whimsical', line: 'mood-light' },
+      { id: 'nostalgic', label: '懷舊', text: 'nostalgic', line: 'mood-gentle' },
+      { id: 'cinematic', label: '電影感', text: 'cinematic', line: 'mood-finish' },
+      { id: 'premium', label: '高級感', text: 'premium', line: 'mood-finish' },
+      { id: 'fresh', label: '清新', text: 'fresh', line: 'mood-light' },
+      { id: 'bright', label: '明亮', text: 'bright', line: 'mood-light' },
     ],
   },
   {
@@ -598,6 +599,9 @@ export const GROUP_LABEL: Record<string, string> = {
   'keep-person': '人物',
   'keep-scene': '畫面',
   'keep-light': '光影色調',
+  'mood-gentle': '溫柔',
+  'mood-light': '輕快',
+  'mood-finish': '質感',
 }
 
 export interface OptionLine {
@@ -641,7 +645,9 @@ function fold(group: string | undefined, options: OptionDef[]): Pick<OptionLine,
 export function optionLines(def: BlockDef, options: OptionDef[]): OptionLine[] {
   const groups = [...new Set(options.flatMap((o) => (o.group ? [o.group] : [])))]
   const free = options.filter((o) => !o.group && !o.alone)
-  const named = [...new Set(free.flatMap((o) => (o.line ? [o.line] : [])))]
+  // Named lines run in GROUP_LABEL order, so they read in a set order whatever order their options are said in.
+  const lineOrder = Object.keys(GROUP_LABEL)
+  const named = [...new Set(free.flatMap((o) => (o.line ? [o.line] : [])))].sort((x, y) => lineOrder.indexOf(x) - lineOrder.indexOf(y))
   const loose = free.filter((o) => !o.line)
   if (def.single || (groups.length <= 1 && free.length === 0)) return [{ label: '', exclusive: options.length > 1, ...fold(groups.length === 1 ? groups[0] : undefined, options) }]
   if (groups.length === 0 && named.length <= 1) return [{ label: '', exclusive: false, options, more: [] }]

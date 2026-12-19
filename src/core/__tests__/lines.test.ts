@@ -85,8 +85,8 @@ describe('option lines', () => {
   })
 
   it('keep a block of stacking options on one plain line', () => {
-    expect(lines('mood', 'generate')).toHaveLength(1)
-    expect(lines('mood', 'generate')[0][1]).toBe(false)
+    expect(lines('avoid', 'generate')).toHaveLength(1)
+    expect(lines('avoid', 'generate')[0][1]).toBe(false)
   })
 })
 
@@ -96,6 +96,14 @@ describe('lines of options that stack', () => {
       ['人物', false, ['identity', 'pose', 'proportions', 'clothing', 'makeup']],
       ['畫面', false, ['composition', 'objects', 'lettering']],
       ['光影色調', false, ['lighting', 'color-mood']],
+    ])
+  })
+
+  it('split 氛圍 by feeling', () => {
+    expect(lines('mood', 'generate')).toEqual([
+      ['溫柔', false, ['quiet', 'poetic', 'relaxed', 'thoughtful', 'warm', 'nostalgic']],
+      ['輕快', false, ['innocent', 'humorous', 'whimsical', 'fresh', 'bright']],
+      ['質感', false, ['refined', 'minimal', 'cinematic', 'premium']],
     ])
   })
 
