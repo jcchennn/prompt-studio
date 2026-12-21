@@ -402,7 +402,8 @@ a { color: var(--accent); text-underline-offset: 3px; text-decoration-thickness:
 .toast {
   position: fixed; left: 50%; top: calc(var(--topbar) + var(--s3)); transform: translate(-50%, -12px); opacity: 0;
   width: max-content; max-width: calc(100vw - 2 * var(--s4));
-  background: var(--on); color: var(--on-ink); padding: 10px 16px; font-size: var(--fs-sm); pointer-events: none; border-radius: var(--r-box);
+  /* ink-2 rather than --on, so a toast never reads as a selected chip or the primary button. */
+  background: var(--ink-2); color: var(--panel); padding: 10px 16px; font-size: var(--fs-sm); pointer-events: none; border-radius: var(--r-box);
   transition: opacity 200ms var(--ease), transform 200ms var(--ease); z-index: 50;
 }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
