@@ -1,7 +1,7 @@
 import { ArrowLeft, Plus, Search } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AppearanceMenu } from './components/AppearanceMenu'
-import { Editor, type EditorView } from './components/Editor'
+import { Editor, type EditorView, type ToastAction } from './components/Editor'
 import { Entry } from './components/Entry'
 import { Gallery } from './components/Gallery'
 import { ImportPanel } from './components/ImportPanel'
@@ -21,6 +21,14 @@ import { canTranslate, prepareTranslator, translatedNow, translateReady, transla
 import { useAppearance } from './theme'
 
 const BASE = import.meta.env.BASE_URL
+const TOAST_MS = 2200
+/** Long enough to read the line and reach its button. */
+const ACTION_TOAST_MS = 6000
+
+interface Toast {
+  text: string
+  action?: ToastAction
+}
 const here = () => parseLocation(location.pathname, location.hash, BASE)
 
 function useView() {
@@ -74,7 +82,7 @@ export default function App() {
   const [changed, setChanged] = useState<number | null>(null)
   const [copyState, setCopyState] = useState<'idle' | 'done' | 'blocked'>('idle')
   const [status, setStatus] = useState('')
-  const [toast, setToast] = useState('')
+  const [toast, setToast] = useState<Toast | null>(null)
   const [searchOpen, setSearchOpen] = useState(false)
   /** The scene picked for a library recipe's sketch: a view choice that leaves the recipe as it is. */
   const [scene, setScene] = useState<ShownOccasion | undefined>(undefined)
@@ -140,10 +148,17 @@ export default function App() {
   const q = query.trim().toLowerCase()
   const matches = (r: Recipe) => !q || searchable(r).includes(q)
 
-  const flash = (msg: string) => {
-    setToast(msg)
+  /** Show a toast; an empty message takes it down. One with an action stays longer and waits while pointed at or focused. */
+  const flash = useCallback((msg: string, action?: ToastAction) => {
     window.clearTimeout(timer.current)
-    timer.current = window.setTimeout(() => setToast(''), 2200)
+    if (!msg) return setToast(null)
+    setToast({ text: msg, action })
+    timer.current = window.setTimeout(() => setToast(null), action ? ACTION_TOAST_MS : TOAST_MS)
+  }, [])
+  const holdToast = () => window.clearTimeout(timer.current)
+  const releaseToast = () => {
+    window.clearTimeout(timer.current)
+    timer.current = window.setTimeout(() => setToast(null), TOAST_MS)
   }
 
   useEffect(() => () => window.clearTimeout(timer.current), [])
@@ -353,6 +368,7 @@ export default function App() {
             view={editorView}
             onView={setEditorView}
             onFinish={() => setPromptOpen(true)}
+            onToast={flash}
           />
         </div>
 
@@ -404,8 +420,27 @@ export default function App() {
 
       {page}
 
-      <div className={`toast${toast ? ' show' : ''}`} role="status" aria-live="polite">
-        {toast}
+      <div
+        className={`toast${toast ? ' show' : ''}${toast?.action ? ' has-action' : ''}`}
+        role="status"
+        aria-live="polite"
+        onMouseEnter={toast?.action ? holdToast : undefined}
+        onMouseLeave={toast?.action ? releaseToast : undefined}
+        onFocus={toast?.action ? holdToast : undefined}
+        onBlur={toast?.action ? releaseToast : undefined}
+      >
+        {toast?.text}
+        {toast?.action && (
+          <button
+            className="toast-action"
+            onClick={() => {
+              toast.action?.run()
+              flash('')
+            }}
+          >
+            {toast.action.label}
+          </button>
+        )}
       </div>
     </div>
   )

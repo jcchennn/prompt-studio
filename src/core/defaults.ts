@@ -137,3 +137,40 @@ export function settle(recipe: Recipe, blocks: BlockValue[], i: number, id: stri
   )
   return { recipe: filled, dropped, restored }
 }
+
+/** A block offering at least this many options that stack in a mode is long enough to get 重設. */
+export const RESET_AT = 8
+
+const stacks = (o: OptionDef) => !o.group && !o.alone
+
+/** Whether a block has enough stacking options in this mode to offer 重設. */
+export function resettable(kind: BlockKind, mode: TaskMode): boolean {
+  return kind !== 'custom' && offered(kind, mode).filter(stacks).length >= RESET_AT
+}
+
+/**
+ * 重設: takes back the block's stacking picks, keeping its choose-one picks and free text. A required
+ * block that empties gets its default again, as after any pick, so 重設 never leaves a required choice empty.
+ */
+export function resetStacking(recipe: Recipe, i: number): Recipe {
+  const b = recipe.blocks[i]
+  if (!b || b.kind === 'custom') return recipe
+  const def = BLOCK_BY_KIND[b.kind]
+  const blocks = recipe.blocks.slice()
+  // An id the library no longer has is left alone, as everywhere else.
+  const keep = (id: string) => {
+    const o = def.options.find((x) => x.id === id)
+    return !o || !stacks(o)
+  }
+  blocks[i] = { ...b, options: b.options.filter(keep) }
+  return withDefaults({ ...recipe, blocks }, heldSlots(recipe))
+}
+
+/**
+ * Switching between 從零生圖, 轉換照片 and 照片調色 starts the recipe over in the new mode: every block and
+ * variable is dropped and the required choices get their defaults, as in a new draft. The recipe keeps what
+ * is not a setting: its id, name, scene (occasions), tags, source and creation time.
+ */
+export function restartIn(recipe: Recipe, mode: TaskMode): Recipe {
+  return withDefaults({ ...recipe, mode, blocks: [], variables: [] })
+}

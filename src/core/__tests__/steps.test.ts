@@ -37,8 +37,8 @@ describe('a library recipe', () => {
   const grade = BUILTIN.find((r) => r.mode === 'grade')!
 
   it('asks for its parameters, then only the canvas and the layout', () => {
-    expect(stepsFor(generate, true).map((s) => s.label)).toEqual(['做什麼', '怎麼排', '可調整參數'])
-    expect(stepsFor({ ...transform, variables: [] }, true).map((s) => s.label)).toEqual(['做什麼', '怎麼排'])
+    expect(stepsFor(generate, true).map((s) => s.label)).toEqual(['版面', '構圖與文字', '自訂內容'])
+    expect(stepsFor({ ...transform, variables: [] }, true).map((s) => s.label)).toEqual(['版面', '構圖與文字'])
     expect(libraryKinds('generate')).toEqual(['format', 'composition', 'typography'])
     expect(libraryKinds('transform')).toEqual(['format', 'original', 'composition', 'typography'])
   })
@@ -52,5 +52,14 @@ describe('a library recipe', () => {
     const empty = { ...generate, variables: generate.variables.map((v) => ({ ...v, value: '' })) }
     expect(stepDone(PARAMS_STEP, empty)).toBe(false)
     expect(stepDone(PARAMS_STEP, generate)).toBe(generate.variables.every((v) => v.value.trim() !== ''))
+  })
+})
+
+describe('step names', () => {
+  it('name what each step decides, per mode', () => {
+    const r = BUILTIN.find((x) => x.mode === 'generate')!
+    expect(stepsFor(r).map((s) => s.label)).toEqual(['類型與版面', '主題', '風格', '構圖與文字', '注意事項'])
+    expect(stepsFor({ ...r, mode: 'transform', blocks: [] }).map((s) => s.label)).toEqual(['類型與版面', '保留原貌', '風格', '構圖與文字', '注意事項'])
+    expect(stepsFor({ ...r, mode: 'grade', blocks: [] })[0].label).toBe('類型')
   })
 })

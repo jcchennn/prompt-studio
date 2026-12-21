@@ -117,7 +117,7 @@ describe('toggleOption', () => {
       { kind: 'style', options: ['film-35mm'] },
       { kind: 'avoid', options: ['photoreal', 'busy'] },
     ])
-    expect(found.map((c) => [c.a.label, c.b.label])).toEqual([['照片寫實', '底片']])
+    expect(found.map((c) => [c.a.label, c.b.label])).toEqual([['照片寫實', '底片攝影']])
   })
 
   it('unselects an option that is on', () => {

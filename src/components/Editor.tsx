@@ -1,9 +1,9 @@
 import { ArrowLeft, ArrowRight, Check, Lock, Plus, RotateCcw, Save, Trash2, X } from 'lucide-react'
-import { useRef, useState, type ReactNode } from 'react'
-import { blockApplies, optionsFor, switchMode } from '../core/assemble'
-import { BLOCK_BY_KIND, BLOCK_ORDER, BLOCKS, blockLabel, conflictsIn, contradicted, MODE_RULES, optionLines, toggleOption, type OptionLine } from '../core/blocks'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { blockApplies, optionsFor } from '../core/assemble'
+import { BLOCK_BY_KIND, BLOCK_ORDER, BLOCKS, blockLabel, conflictsIn, contradicted, GROUP_LABEL, MODE_RULES, optionLines, toggleOption, waiting, type OptionLine } from '../core/blocks'
 import { credited } from '../core/credit'
-import { isLockedPick, settle, withDefaults } from '../core/defaults'
+import { isLockedPick, resetStacking, restartIn, resettable, settle } from '../core/defaults'
 import { libraryKinds, settledIn, stepDone, stepKinds, stepsFor } from '../core/steps'
 import { MODES } from '../core/taxonomy'
 import { missingBlocks, requiredBlocks } from '../core/structure'
@@ -28,6 +28,14 @@ interface Props {
   onView: (v: EditorView) => void
   /** The last step's button: unfold the prompt beside the plate. */
   onFinish: () => void
+  /** Show a toast that closes by itself; an empty message takes it down. */
+  onToast: (text: string, action?: ToastAction) => void
+}
+
+/** A toast's one button, like 復原. */
+export interface ToastAction {
+  label: string
+  run: () => void
 }
 
 export type EditorView = 'steps' | 'all'
@@ -36,19 +44,28 @@ export type EditorView = 'steps' | 'all'
 import { isHex } from '../core/colorName'
 
 const PAPER = '#f3ede1'
+const INK = '#38393b'
+
+/** The block without one of its optional fields, so a cleared color leaves nothing behind in storage. */
+const withoutKey = (b: BlockValue, key: 'background' | 'ink'): BlockValue => {
+  const next = { ...b }
+  delete next[key]
+  return next
+}
 
 /** The 色彩 block's background color: a swatch that opens the system color picker, and a way back to none. */
-function BackgroundPick({ value, onPick, onClear }: { value?: string; onPick: (hex: string) => void; onClear?: () => void }) {
+/** A color picker line under a block's chips: 背景色 in 色彩, 文字顏色 in 文字. */
+function ColorPick({ label, start, value, onPick, onClear }: { label: string; start: string; value?: string; onPick: (hex: string) => void; onClear?: () => void }) {
   return (
-    <div className="optline bg-pick" role="group" aria-label="背景色">
+    <div className="optline bg-pick" role="group" aria-label={label}>
       <span className="optline-label" aria-hidden>
-        背景色
+        {label}
       </span>
       <div className="chips">
-        <label className={`chip bg-swatch${value ? ' set' : ''}`} title="用色票挑背景色">
+        <label className={`chip bg-swatch${value ? ' set' : ''}`} title={`用色票挑${label}`}>
           <span className="dot" style={value ? { background: value } : undefined} aria-hidden />
           {value ? value.toUpperCase() : '選顏色'}
-          <input type="color" value={value ?? PAPER} onChange={(e) => onPick(e.target.value)} aria-label="選背景色" />
+          <input type="color" value={value ?? start} onChange={(e) => onPick(e.target.value)} aria-label={`選${label}`} />
         </label>
         {value && onClear && (
           <button className="chip add" onClick={onClear}>
@@ -96,7 +113,7 @@ function SubjectFields({ topic, place, focus, onFocused, onChange }: { topic?: s
   )
 }
 
-export function Editor({ recipe, isMine, isDraft, dirty, missing, linkedBlock, onHoverBlock, onChange, onReset, onSaveCopy, onDelete, view, onView, onFinish }: Props) {
+export function Editor({ recipe, isMine, isDraft, dirty, missing, linkedBlock, onHoverBlock, onChange, onReset, onSaveCopy, onDelete, view, onView, onFinish, onToast }: Props) {
   const [openText, setOpenText] = useState<Set<number>>(new Set())
   // Folding lines the user opened with 展開, by block kind and line label.
   const [unfolded, setUnfolded] = useState<Set<string>>(new Set())
@@ -104,6 +121,7 @@ export function Editor({ recipe, isMine, isDraft, dirty, missing, linkedBlock, o
   /** What the last pick took back elsewhere, shown under the block it was picked in. */
   const [notice, setNotice] = useState<{ block: number; text: string } | null>(null)
   const stepperRef = useRef<HTMLOListElement>(null)
+  const bodyRef = useRef<HTMLDivElement>(null)
   /** A recipe from the library (not the user's own, not a new draft): its mode is fixed. */
   const library = !isMine && !isDraft
   /** The subject field typed into before its block existed: it keeps the focus once the block is added. */
@@ -155,7 +173,11 @@ export function Editor({ recipe, isMine, isDraft, dirty, missing, linkedBlock, o
 
   const go = (k: number) => {
     setStep(k)
-    requestAnimationFrame(() => stepperRef.current?.scrollIntoView({ block: 'nearest' }))
+    requestAnimationFrame(() => {
+      // On desktop only the body scrolls, so a new step starts at its top; on mobile the page scrolls back to the stepper.
+      bodyRef.current?.scrollTo(0, 0)
+      stepperRef.current?.scrollIntoView({ block: 'nearest' })
+    })
   }
 
   const setVar = (key: string, value: string) => {
@@ -164,11 +186,38 @@ export function Editor({ recipe, isMine, isDraft, dirty, missing, linkedBlock, o
     onChange({ ...recipe, variables }, changed >= 0 ? changed : undefined)
   }
 
+  /** The recipe as it was before a mode switch reset it, and what the switch made: 復原 works while nothing else has changed. */
+  const switched = useRef<{ before: Recipe; after: Recipe } | null>(null)
   const setMode = (mode: TaskMode) => {
     if (mode === recipe.mode || library) return
     setNotice(null)
-    onChange(withDefaults(switchMode(recipe, mode)))
+    // Every setting after the mode starts over; the user's own recipe saves on change, so the switch can be undone.
+    const after = restartIn(recipe, mode)
+    const shift = { before: recipe, after }
+    switched.current = shift
+    onChange(after)
+    onToast(`已換成「${MODES.find((m) => m.id === mode)?.label}」，後面的設定都重設了。`, {
+      label: '復原',
+      run: () => {
+        if (switched.current !== shift) return
+        switched.current = null
+        onChange(shift.before)
+      },
+    })
   }
+  // The next change, another recipe or leaving the editor takes the toast and its 復原 away.
+  useEffect(() => {
+    if (switched.current && switched.current.after !== recipe) {
+      switched.current = null
+      onToast('')
+    }
+  }, [recipe, onToast])
+  useEffect(
+    () => () => {
+      if (switched.current) onToast('')
+    },
+    [onToast],
+  )
 
   const present = new Set(recipe.blocks.map((b) => b.kind))
   // A library recipe in 從零生圖 or 轉換照片 opens to its canvas and layout only; the rest is settled.
@@ -187,18 +236,22 @@ export function Editor({ recipe, isMine, isDraft, dirty, missing, linkedBlock, o
   const required = new Set(requiredBlocks(recipe.mode))
   const guided = view === 'steps'
 
-  const hintOf = (kind: BlockKind, opts: OptionDef[]) => {
+  /** `named`: the block's one line carries its group name (and 擇一) itself, so the hint need not say 單選. */
+  const hintOf = (kind: BlockKind, opts: OptionDef[], named = false) => {
     const def = kind === 'custom' ? undefined : BLOCK_BY_KIND[kind]
     const lines = def ? optionLines(def, opts) : []
-    const oneOf = lines.length === 1 && lines[0].exclusive
+    const oneOf = !named && lines.length === 1 && lines[0].exclusive
     // A library recipe shows only a few blocks, so the optional ones say so too.
     const parts = [guided && required.has(kind) ? '必選' : guided && settled ? '選填' : '', oneOf ? '單選' : def?.hint ?? '']
     return parts.filter(Boolean).join('・')
   }
 
-  /** Chips for a block, one line per choose-one group plus a line of options that stack. */
-  const chipLines = (def: BlockDef | undefined, opts: OptionDef[], isOn: (id: string) => boolean, pick: (id: string) => void, extra: ReactNode) => {
-    const lines = def ? optionLines(def, opts) : []
+  /**
+   * Chips for a block, one line per choose-one group plus a line of options that stack. `name` labels a block's
+   * single line, when another labelled line (a color picker) follows it, so the two line up.
+   */
+  const chipLines = (def: BlockDef | undefined, opts: OptionDef[], isOn: (id: string) => boolean, pick: (id: string) => void, extra: ReactNode, name?: string) => {
+    const lines = (def ? optionLines(def, opts) : []).map((l, _, all) => (name && all.length === 1 ? { ...l, label: name } : l))
     const chip = (o: OptionDef) => {
       const on = isOn(o.id)
       // An option that contradicts a current pick stays offered, quietly: picking it swaps the two.
@@ -237,7 +290,7 @@ export function Editor({ recipe, isMine, isDraft, dirty, missing, linkedBlock, o
         </button>,
       ]
     }
-    if (lines.length <= 1)
+    if (lines.length === 0 || (lines.length === 1 && !lines[0].label))
       return (
         <div className="chips">
           {lines[0] && lineChips(lines[0])}
@@ -265,10 +318,17 @@ export function Editor({ recipe, isMine, isDraft, dirty, missing, linkedBlock, o
   const row = (b: BlockValue, i: number) => {
     const def = b.kind === 'custom' ? undefined : BLOCK_BY_KIND[b.kind]
     // Options hidden in this mode stay visible while selected, so they can be turned off.
-    const opts = def ? optionsFor(def, recipe.mode).filter((o) => !o.hideIn?.includes(recipe.mode) || b.options.includes(o.id)) : []
+    const offered = def ? optionsFor(def, recipe.mode).filter((o) => !o.hideIn?.includes(recipe.mode) || b.options.includes(o.id)) : []
+    // A group that waits on another (畫材 on 主要風格) stays hidden while the pick it follows rules out all of it.
+    const opts = offered.filter((o) => !o.group || !waiting(o.group, offered, b.options))
     const notes = conflicts.filter((c) => c.a.block === i || c.b.block === i)
     const textOpen = b.text !== undefined && (b.text !== '' || openText.has(i) || b.kind === 'custom')
-    const hint = hintOf(b.kind, opts)
+    // 文字顏色 shows once there is lettering, unless a color variable in the block's text (a library recipe's) already picks it.
+    const inkPick = b.kind === 'typography' && !b.options.includes('none') && !recipe.variables.some((v) => v.kind === 'color' && b.text?.includes(`{{${v.key}}}`))
+    const hint = hintOf(b.kind, opts, inkPick)
+    // A long block of stacking options can be reset in one click, when that would change something.
+    const reset = resettable(b.kind, recipe.mode) ? resetStacking(recipe, i) : recipe
+    const canReset = reset !== recipe && reset.blocks[i]?.options.join() !== b.options.join()
     return (
       <section
         key={`${b.kind}-${i}`}
@@ -278,10 +338,25 @@ export function Editor({ recipe, isMine, isDraft, dirty, missing, linkedBlock, o
         onMouseLeave={() => onHoverBlock(null)}
         aria-label={blockLabel(b.kind, b.heading)}
       >
-        <h3>
-          {blockLabel(b.kind, b.heading)}
-          {hint && <span className="hint">{hint}</span>}
-        </h3>
+        <div className="row-head">
+          <h3>
+            {blockLabel(b.kind, b.heading)}
+            {hint && <span className="hint">{hint}</span>}
+          </h3>
+          {canReset && (
+            <button
+              className="reset"
+              aria-label={`重設「${blockLabel(b.kind, b.heading)}」`}
+              title={required.has(b.kind) ? '取消這裡可多選的選項，留下預設' : '取消這裡可多選的選項'}
+              onClick={() => {
+                setNotice(null)
+                onChange(reset, i)
+              }}
+            >
+              重設
+            </button>
+          )}
+        </div>
         <div>
           {b.kind === 'subject' && (
             <SubjectFields topic={b.topic} place={b.place} focus={typedInto} onFocused={() => setTypedInto(undefined)} onChange={(field, value) => setBlock(i, { ...b, [field]: value })} />
@@ -302,13 +377,19 @@ export function Editor({ recipe, isMine, isDraft, dirty, missing, linkedBlock, o
                 <Plus size={12} style={{ verticalAlign: '-1px' }} /> 自訂文字
               </button>
             ),
+            inkPick ? GROUP_LABEL.text : undefined,
           )}
           {b.kind === 'color' && recipe.mode !== 'grade' && (
-            <BackgroundPick
+            <ColorPick
+              label="背景色"
+              start={PAPER}
               value={b.background}
               onPick={(hex) => setBlock(i, { ...b, background: hex })}
-              onClear={() => setBlock(i, { kind: b.kind, options: b.options, ...(b.heading !== undefined && { heading: b.heading }), ...(b.text !== undefined && { text: b.text }) })}
+              onClear={() => setBlock(i, withoutKey(b, 'background'))}
             />
+          )}
+          {inkPick && (
+            <ColorPick label="文字顏色" start={INK} value={b.ink} onPick={(hex) => setBlock(i, { ...b, ink: hex })} onClear={() => setBlock(i, withoutKey(b, 'ink'))} />
           )}
           {notice?.block === i && <p className="swap-note">{notice.text}</p>}
           {notes.map((c) => (
@@ -367,7 +448,7 @@ export function Editor({ recipe, isMine, isDraft, dirty, missing, linkedBlock, o
               <Plus size={12} style={{ verticalAlign: '-1px' }} /> 自訂文字
             </button>,
           )}
-          {kind === 'color' && recipe.mode !== 'grade' && <BackgroundPick onPick={(hex) => addBlock('color', { background: hex })} />}
+          {kind === 'color' && recipe.mode !== 'grade' && <ColorPick label="背景色" start={PAPER} onPick={(hex) => addBlock('color', { background: hex })} />}
         </div>
       </section>
     )
@@ -404,12 +485,19 @@ export function Editor({ recipe, isMine, isDraft, dirty, missing, linkedBlock, o
 
   // A library recipe keeps its mode, so it shows no mode control; saving a copy brings it back.
   const modeSwitch = library ? null : (
-    <div className="segmented" role="group" aria-label="任務類型" style={{ marginBottom: 'var(--s4)' }}>
-      {MODES.map((m) => (
-        <button key={m.id} aria-pressed={recipe.mode === m.id} onClick={() => setMode(m.id)}>
-          {m.label}
-        </button>
-      ))}
+    <div className="mode-switch">
+      <div className="segmented" role="group" aria-label="任務類型">
+        {MODES.map((m) => (
+          <button
+            key={m.id}
+            aria-pressed={recipe.mode === m.id}
+            title={recipe.mode === m.id ? undefined : `換成${m.label}，後面的設定都會重設`}
+            onClick={() => setMode(m.id)}
+          >
+            {m.label}
+          </button>
+        ))}
+      </div>
     </div>
   )
 
@@ -467,40 +555,42 @@ export function Editor({ recipe, isMine, isDraft, dirty, missing, linkedBlock, o
             )
           })}
         </ol>
-        <div className="step-head">
-          <h2>
-            <span className="step-count">{at + 1} / {steps.length}</span>
-            {current.label}
-          </h2>
-          <p>{current.hint}</p>
-        </div>
-        {current.id === 'job' && modeSwitch}
-        {current.id === 'job' && !kinds.includes('task') && rulesRow}
-        {(current.id === 'content' || current.id === 'params') && vars}
-        {kinds.flatMap((kind) => {
-          const present = recipe.blocks.map((b, i) => [b, i] as const).filter(([b]) => b.kind === kind && blockApplies(b, recipe.mode))
-          if (kind === 'custom') return present.map(([b, i]) => row(b, i))
-          const rows = present.length ? present.map(([b, i]) => row(b, i)) : [emptyRow(kind)]
-          return kind === 'task' && rulesRow ? [...rows, rulesRow] : rows
-        })}
-        {current.id === 'finish' && (
-          <div className="addblock">
-            <span>還想補充</span>
-            <button className="chip add" onClick={() => addBlock('custom')}>
-              <Plus size={12} style={{ verticalAlign: '-1px' }} /> 自訂段落
-            </button>
+        <div className="ed-body" ref={bodyRef}>
+          {/* The stepper already shows the step's number and name, so only the hint is seen; the heading stays for screen readers. */}
+          <div className="step-head">
+            <h2 className="vh">
+              第 {at + 1} 步，共 {steps.length} 步：{current.label}
+            </h2>
+            <p>{current.hint}</p>
           </div>
-        )}
-        {last && stillMissing.length > 0 && (
-          <div className="addblock needed">
-            <span>還沒選的必選積木</span>
-            {stillMissing.map((k) => (
-              <button key={k} className="chip add need" onClick={() => go(indexOf(k))}>
-                {blockLabel(k)}・{steps[indexOf(k)].label}
+          {current.id === 'job' && modeSwitch}
+          {current.id === 'job' && !kinds.includes('task') && rulesRow}
+          {(current.id === 'content' || current.id === 'params') && vars}
+          {kinds.flatMap((kind) => {
+            const present = recipe.blocks.map((b, i) => [b, i] as const).filter(([b]) => b.kind === kind && blockApplies(b, recipe.mode))
+            if (kind === 'custom') return present.map(([b, i]) => row(b, i))
+            const rows = present.length ? present.map(([b, i]) => row(b, i)) : [emptyRow(kind)]
+            return kind === 'task' && rulesRow ? [...rows, rulesRow] : rows
+          })}
+          {current.id === 'finish' && (
+            <div className="addblock">
+              <span>還想補充</span>
+              <button className="chip add" onClick={() => addBlock('custom')}>
+                <Plus size={12} style={{ verticalAlign: '-1px' }} /> 自訂段落
               </button>
-            ))}
-          </div>
-        )}
+            </div>
+          )}
+          {last && stillMissing.length > 0 && (
+            <div className="addblock needed">
+              <span>還沒選的必選積木</span>
+              {stillMissing.map((k) => (
+                <button key={k} className="chip add need" onClick={() => go(indexOf(k))}>
+                  {blockLabel(k)}・{steps[indexOf(k)].label}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
         <div className="step-nav">
           {at > 0 ? (
             <button className="btn ghost" onClick={() => go(at - 1)}>
@@ -523,7 +613,7 @@ export function Editor({ recipe, isMine, isDraft, dirty, missing, linkedBlock, o
     )
   } else {
     content = (
-      <>
+      <div className="ed-body">
         {modeSwitch}
         {vars}
         {!recipe.blocks.some((b) => b.kind === 'task' && blockApplies(b, recipe.mode)) && rulesRow}
@@ -562,7 +652,7 @@ export function Editor({ recipe, isMine, isDraft, dirty, missing, linkedBlock, o
             )}
           </div>
         )}
-      </>
+      </div>
     )
   }
 

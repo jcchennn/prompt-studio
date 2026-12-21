@@ -68,6 +68,13 @@ function backgroundOf(value: BlockValue, mode: TaskMode, format: OutputFormat): 
   return format === 'midjourney' ? `${colorName(hex).replace(/^an? /, '')} background ${hex}` : `Background color: ${colorName(hex)} (${hex}).`
 }
 
+/** The picked lettering color, said the same way. No text (不放字) means no lettering to color. */
+function inkOf(value: BlockValue, format: OutputFormat): string {
+  if (value.kind !== 'typography' || value.options.includes('none') || !isHex(value.ink)) return ''
+  const hex = value.ink.toLowerCase()
+  return format === 'midjourney' ? `${colorName(hex).replace(/^an? /, '')} lettering ${hex}` : `Lettering color: ${colorName(hex)} (${hex}).`
+}
+
 function selected(def: BlockDef | undefined, value: BlockValue, mode: TaskMode) {
   if (!def) return []
   const opts = optionsFor(def, mode)
@@ -90,7 +97,7 @@ function renderBlock(value: BlockValue, mode: TaskMode, format: OutputFormat, va
   const def = value.kind === 'custom' ? undefined : BLOCK_BY_KIND[value.kind]
   const opts = selected(def, value, mode)
   const custom = value.text ? closeCJK(interpolate(value.text, vars).trim()) : ''
-  const background = backgroundOf(value, mode, format)
+  const background = backgroundOf(value, mode, format) || inkOf(value, format)
   const topic = topicOf(value, format, vars)
 
   if (format === 'midjourney') {

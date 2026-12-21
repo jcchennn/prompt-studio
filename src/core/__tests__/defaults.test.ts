@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { assemble } from '../assemble'
 import { conflictsIn, dropConflicts, toggleOption, BLOCK_BY_KIND } from '../blocks'
-import { heldSlots, isLockedPick, withDefaults } from '../defaults'
+import { heldSlots, isLockedPick, newDraft, resetStacking, restartIn, resettable, withDefaults } from '../defaults'
 import { missingBlocks } from '../structure'
 import type { Recipe, TaskMode } from '../types'
 
@@ -63,5 +63,39 @@ describe('required choices start picked, like radio buttons', () => {
     const r = draft('transform')
     const blocks = r.blocks.map((b) => (b.kind === 'format' ? { ...b, options: ['keep-ratio'] } : b))
     expect(withDefaults({ ...r, blocks }).blocks.find((b) => b.kind === 'format')!.options).toEqual(['keep-ratio'])
+  })
+})
+
+describe('重設', () => {
+  it('is offered only on long blocks of stacking options', () => {
+    expect(resettable('preserve', 'transform')).toBe(true)
+    expect(resettable('avoid', 'generate')).toBe(true)
+    expect(resettable('mood', 'generate')).toBe(true)
+    expect(resettable('format', 'generate')).toBe(false)
+    expect(resettable('typography', 'generate')).toBe(false)
+  })
+
+  it('takes back stacking picks, keeps choose-one picks and text, and refills a required block', () => {
+    const r = newDraft([], 'generate')
+    const at = (k: string) => r.blocks.findIndex((b) => b.kind === k)
+    const color = { kind: 'color' as const, options: ['bold-playful', 'misregister', 'soft-contrast'], text: '自己寫的' }
+    const mood = { kind: 'mood' as const, options: ['quiet', 'poetic'] }
+    const blocks = r.blocks.map((b) => (b.kind === 'color' ? color : b.kind === 'mood' ? mood : b))
+    const recipe = { ...r, blocks }
+    expect(resetStacking(recipe, at('color')).blocks[at('color')]).toEqual({ kind: 'color', options: ['bold-playful'], text: '自己寫的' })
+    expect(resetStacking(recipe, at('mood')).blocks[at('mood')].options).toEqual(['warm'])
+  })
+})
+
+describe('switching mode', () => {
+  it('starts every setting over in the new mode, as a new draft would', () => {
+    const r = { ...newDraft([], 'generate'), title: '京都', occasions: ['travel' as const], variables: [{ key: 'city', label: '城市', value: '京都' }] }
+    const edited = { ...r, blocks: r.blocks.map((b) => (b.kind === 'mood' ? { ...b, options: ['quiet', 'poetic'] } : b.kind === 'subject' ? { ...b, topic: '{{city}}的街角' } : b)) }
+    for (const mode of ['transform', 'grade'] as const) {
+      const next = restartIn(edited, mode)
+      expect(next.blocks).toEqual(newDraft([], mode).blocks)
+      expect(next.variables).toEqual([])
+      expect([next.id, next.title, next.occasions, next.mode]).toEqual([r.id, '京都', ['travel'], mode])
+    }
   })
 })
