@@ -34,6 +34,7 @@ export type Look =
   | 'cutout'
   | 'japanese'
   | 'mosaic'
+  | 'geometric'
 
 /** The drawing medium (畫材) a drawn look is made with; it changes how fills and lines are laid, not the scene. */
 export type Medium = 'watercolor' | 'pencil' | 'crayon' | 'oil' | 'graphite' | 'marker'
@@ -72,11 +73,16 @@ export interface Palette {
 }
 
 export interface SketchText {
-  kind: 'hand' | 'editorial' | 'headline'
+  /** windows: the word set in giant letters, each a window onto the scene (字母窗景). */
+  kind: 'hand' | 'editorial' | 'headline' | 'windows'
   /** The lettering color a color variable in the 文字 block picks. */
   color?: string
   /** Empty when the recipe asks for text but does not say what: drawn as bars. */
   value: string
+  /** 字框: a line around each letter, with the color picked for it (otherwise the palette's ink). */
+  outline?: { weight: 'thin' | 'bold'; color?: string }
+  /** 副標: a small caption under the word, in the user's words, or '' for one the model makes up (drawn as bars). */
+  caption?: string
 }
 
 /** The canvas is shared between the original photo and the artwork. */
@@ -102,6 +108,8 @@ export interface SketchSpec {
   grain: boolean
   vignette: boolean
   tiltShift: boolean
+  /** 頂部天際線: a thin skyline strip along the top, drawn over the 字母窗景 letters. */
+  strip: boolean
   figures: 'plain' | 'bighead' | 'cute'
   people: boolean
   /** The 畫材 chosen for a drawn style, if any. */
@@ -195,6 +203,7 @@ const TECHNIQUE: [string, Technique][] = [
   ['watercolor-botanical', 'watercolor'],
   ['pixel', 'pixel'],
   ['tile-mosaic', 'mosaic'],
+  ['geometric-flat', 'flat'],
   ['tilt-shift', 'photo'],
   ['film-35mm', 'photo'],
   ['editorial-photo', 'photo'],
@@ -220,6 +229,7 @@ const LOOK_OF: Record<string, Look> = {
   'paper-cutout': 'cutout',
   japanese: 'japanese',
   'tile-mosaic': 'mosaic',
+  'geometric-flat': 'geometric',
 }
 
 /** Without a main style: a photo technique is a plain snapshot, line touches draw a picture book, nothing at all is a draft. */
@@ -252,6 +262,8 @@ const COLOR_OVERRIDE: Record<string, Partial<Palette>> = {
   mono: { colors: ['#3a3a3a', '#626262', '#8f8f8f', '#bcbcbc'], sky: '#ebeae7', ground: '#d6d5d1' },
   'bold-playful': { colors: ['#d8603f', '#e3ab3d', '#3f8f6e', '#456fb8', '#df8aa0'] },
   'different-from-original': { colors: ['#d8603f', '#456fb8', '#e3ab3d', '#3f8f6e'] },
+  // Muted, vintage travel-poster tones, as for a coastal city: aqua, sand, coral, teal.
+  'place-muted': { colors: ['#6fa8a3', '#e0c49a', '#de8f7b', '#4f7f8c', '#c9a98c'], sky: '#d5e6e2', ground: '#e6d6b8' },
   'film-warm': { colors: ['#bf8d6c', '#8a7b6e', '#dcc5a6', '#627073'], paper: '#ece1cf', sky: '#e2d5bf', ground: '#a69577' },
 }
 
@@ -287,6 +299,12 @@ function textKind(recipe: Recipe): SketchText | undefined {
   const written = b.text ? fill(b.text.replace(/[^.]*\{\{(\w+)\}\}[^.]*\.?/g, (m, key: string) => (recipe.variables.find((v) => v.key === key)?.kind === 'color' ? '' : m)), recipe) : ''
   const quoted = written.match(/["“]([^"”]*)["”]/)?.[1]?.trim() ?? ''
   const firstVar = recipe.variables.filter((v) => v.kind !== 'color').map((v) => v.value.trim()).find(Boolean) ?? ''
+  if (b.options.includes('letter-windows')) {
+    const weight: 'bold' | 'thin' | undefined = b.options.includes('outline-bold') ? 'bold' : b.options.includes('outline-thin') ? 'thin' : undefined
+    const outline = weight && { weight, ...(isHex(b.stroke) && { color: b.stroke.toLowerCase() }) }
+    const caption = b.options.includes('subline-custom') ? (b.caption?.trim() ?? '') : b.options.includes('subline-auto') ? '' : undefined
+    return { kind: 'windows', value: quoted || firstVar, ...(outline && { outline }), ...(caption !== undefined && { caption }) }
+  }
   if (/headline|title/i.test(written) || (b.options.length === 0 && recipe.blocks.some((x) => x.options.includes('gen-poster'))))
     return { kind: 'headline', value: quoted || firstVar }
   if (/handwritten/i.test(written) || b.options.includes('handwritten-bottom') || b.options.includes('centered-hand') || b.options.includes('side-hand')) return { kind: 'hand', value: quoted || firstVar }
@@ -394,6 +412,7 @@ export function sketchSpec(recipe: Recipe, occasion?: Occasion): SketchSpec {
     grain: technique === 'photo' || technique === 'riso' || style.includes('film-35mm'),
     vignette: style.includes('film-35mm'),
     tiltShift: style.includes('tilt-shift'),
+    strip: composition.includes('top-strip'),
     figures: characters.includes('big-head') ? 'bighead' : characters.includes('cute') || technique === 'clay' || technique === 'kids' ? 'cute' : 'plain',
     people: !subject.includes('no-people'),
     locals: subject.includes('locals'),

@@ -1,6 +1,7 @@
 import type { Recipe } from '../core/types'
 import folkDoodle from './results/folk-doodle.webp'
 import watercolorTiles from './results/watercolor-tiles.webp'
+import letterPostcard from './results/letter-postcard.webp'
 
 const b = (kind: Recipe['blocks'][number]['kind'], options: string[], text?: string) => ({ kind, options, text })
 
@@ -65,6 +66,40 @@ export const BUILTIN: Recipe[] = [
       b('mood', ['fresh', 'bright']),
       b('avoid', ['pixelated', 'hard-tiles', 'grid-filter', 'glossy', 'relief', 'debris', 'unrecognizable', 'text-heavy']),
       b('priority', ['restraint']),
+    ],
+  },
+  {
+    // Adapted from ai_traveler_k's prompt on Threads (2026-05-08), which credits @kinggriffindor (no earlier post of theirs
+    // found); the same text appeared on X three days later. A place's name (a city, a country or a sight) in giant letters,
+    // each letter a window onto a different scene, under a thin skyline strip. Made a landscape postcard here instead of the original 16:9 poster.
+    // The name may be typed in any language: it is spell-checked, and kept as typed or turned into the local name.
+    id: 'letter-postcard',
+    title: '旅遊地名明信片',
+    summary: '地名放成大大的字母，每個字母裡各畫一處當地風景，上方一條細細的天際線',
+    mode: 'generate',
+    occasions: ['travel'],
+    look: 'illustration',
+    tags: ['明信片', '字體', '幾何扁平', '城市', '國家', '景點'],
+    // The background is an optional picker in the last step: left empty, the palette picks it.
+    variables: [
+      // A city, a country or a sight: any place with a name to letter. The key stays `city` (saved recipes use it).
+      { key: 'city', label: '地點', value: 'Paris' },
+      { key: 'paper', label: '背景色', value: '', kind: 'color', optional: true },
+    ],
+    source: { platform: 'threads', url: 'https://www.threads.com/@ai_traveler_k/post/DYEjuPAGENv', author: 'ai_traveler_k', adapted: true },
+    // Made by the owner with this recipe's prompt (Paris, 副標 自動, no background picked).
+    result: { src: letterPostcard, width: 1536, height: 1024 },
+    blocks: [
+      b('task', ['gen-poster']),
+      { kind: 'subject', options: ['real-landmarks'], topic: 'A typographic travel postcard of {{city}}' },
+      b('style', ['geometric-flat']),
+      b('format', ['orient-landscape', 'r-2-3']),
+      b('composition', ['top-strip', 'edge-margin']),
+      b('color', ['place-muted'], 'Background color: {{paper}}.'),
+      b('typography', ['letter-windows', 'name-english', 'subline-auto', 'exact-type', 'window-detail'], 'The place name: “{{city}}”.'),
+      b('mood', ['quiet', 'refined', 'thoughtful', 'premium']),
+      b('avoid', ['photoreal', 'gradient', 'texture-noise', 'garbled-text']),
+      b('priority', ['type-first']),
     ],
   },
 ]

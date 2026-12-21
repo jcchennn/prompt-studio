@@ -13,6 +13,8 @@ export function colorName(hex: string): string {
   if (d) h = max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4
   h *= 60
 
+  // A white with no tint is not off-white: off-white reads as cream, and models paint it so.
+  if (l > 0.94 && s < 0.15) return 'a clean neutral white'
   if (l > 0.94 && s < 0.5) return 'an off-white'
   if (l < 0.1) return 'a near-black'
   if (s < 0.12) return l > 0.75 ? 'a light gray' : l > 0.45 ? 'a mid gray' : 'a dark charcoal gray'

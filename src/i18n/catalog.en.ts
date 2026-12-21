@@ -58,6 +58,7 @@ export const OPTIONS_EN: Record<string, string> = {
   // subject
   'real-landmarks': 'Real landmarks',
   'landmark-set': 'Main + minor sights',
+  'city-sampler': 'City highlights',
   'local-vehicle': 'Local transport',
   'daily-details': 'Daily details',
   locals: 'Locals',
@@ -83,6 +84,7 @@ export const OPTIONS_EN: Record<string, string> = {
   'acrylic-handmade': 'Acrylic shapes',
   risograph: 'Risograph',
   ukiyoe: 'Ukiyo-e',
+  'geometric-flat': 'Geometric flat',
   'tile-mosaic': 'Tile mosaic',
   claymation: 'Claymation',
   'film-35mm': '35mm film',
@@ -123,6 +125,7 @@ export const OPTIONS_EN: Record<string, string> = {
   simplify: 'Simplify',
   'margin-frame': 'Margins',
   'subject-first': 'Subject only',
+  'top-strip': 'Skyline strip on top',
   'hint-surroundings': 'Light surroundings',
   'half-length': 'Waist up',
   'full-length': 'Full body',
@@ -140,6 +143,7 @@ export const OPTIONS_EN: Record<string, string> = {
   misregister: 'Offset print',
   'unpainted-sky': 'Blank sky',
   pastel: 'Pastel',
+  'place-muted': 'Local muted tones',
   mono: 'Monochrome',
   'film-warm': 'Warm film',
   'cool-blue': 'Cool blue',
@@ -154,7 +158,19 @@ export const OPTIONS_EN: Record<string, string> = {
   'handwritten-bottom': 'Handwritten, bottom',
   'editorial-minimal': 'Magazine caption',
   'side-hand': 'Handwritten, side',
+  'letter-windows': 'Letter windows',
   'centered-hand': 'Handwritten, centered',
+  'name-english': 'Always English',
+  'name-as-typed': 'As typed',
+  'name-local': 'Local name',
+  'outline-thin': 'Thin outline',
+  'outline-bold': 'Bold outline',
+  'edge-margin': 'Edge margins',
+  'window-detail': 'Rich detail',
+  'subline-none': 'None',
+  'subline-auto': 'Auto',
+  'subline-custom': 'Custom',
+  'exact-type': 'Exact spelling',
   // mood
   quiet: 'Quiet',
   poetic: 'Poetic',
@@ -199,12 +215,15 @@ export const OPTIONS_EN: Record<string, string> = {
   'grid-filter': 'Grid filter',
   relief: 'Heavy relief',
   debris: 'Stray bits',
+  'texture-noise': 'Texture noise',
+  'garbled-text': 'Garbled text',
   unrecognizable: 'Unclear subject',
   // priority
   restraint: 'Restraint',
   faithful: 'True to photo',
   memory: 'Like a memory',
   'handmade-first': 'Handmade first',
+  'type-first': 'Lettering first',
 }
 
 /** Names of the choose-one groups, the lines of stacking options, and each block's line of the rest. */
@@ -225,6 +244,9 @@ export const GROUPS_EN: Record<string, string> = {
   scale: 'Subject size',
   palette: 'Palette',
   text: 'Text style',
+  'name-form': 'Place name',
+  outline: 'Outline',
+  subline: 'Caption',
   'keep-person': 'People',
   'keep-scene': 'Scene',
   'keep-light': 'Light & tone',
@@ -234,6 +256,7 @@ export const GROUPS_EN: Record<string, string> = {
   'color-paint': 'Paint',
   'color-contrast': 'Contrast',
   'color-skin': 'Skin & hair',
+  'window-scene': 'Scenes',
 }
 
 export const MORE_EN: Record<string, string> = {
@@ -243,6 +266,7 @@ export const MORE_EN: Record<string, string> = {
   style: 'Effects',
   format: 'Adjust',
   composition: 'Techniques',
+  typography: 'Typesetting',
 }
 
 /** A mode's fixed rules, as the editor lists them. */
@@ -265,5 +289,10 @@ export const RECIPES_EN: Record<string, { title: string; summary?: string; varia
     title: 'Watercolor tile mosaic',
     summary: 'The photo on top, and the same scene below rebuilt from hundreds of watercolor paper squares that scatter at the edges',
     variables: { paper: 'Background', ink: 'Text color' },
+  },
+  'letter-postcard': {
+    title: 'City name postcard',
+    summary: 'A place name in giant letters, each letter a window onto a different local scene, under a thin skyline strip',
+    variables: { city: 'Place', paper: 'Background' },
   },
 }

@@ -595,6 +595,8 @@ function townRow(cx: number): { shapes: Shape[]; pin: Pt } {
 function street(s: SketchSpec): Shape[] {
   const fig = s.figures
   const sight = s.landmark ? landmark(s.landmark, 58) : townRow(58)
+  // Inside 字母窗景's letters the street runs on as a panorama: town buildings either side of the sight, for every letter to frame.
+  if (s.text?.kind === 'windows') sight.shapes.push(...townRow(-8).shapes, ...townRow(124).shapes)
   const xs = sight.shapes.flatMap((sh) => sh.pts.map(([x]) => x))
   const [left, right] = [Math.min(...xs), Math.max(...xs)]
   // People keep to the landmark's scale, so a pair never towers over the Opera House.
@@ -872,6 +874,17 @@ function mosaic(shapes: Shape[], p: Palette, w: number, h: number, r: () => numb
 }
 
 /** Shapes that are ground, not things: they never take an outline. */
+/** The part of a polygon right of x, cut along a straight line: a clean geometric shadow. */
+function rightOf(pts: Pt[], x: number): Pt[] {
+  const out: Pt[] = []
+  pts.forEach((a, i) => {
+    const b = pts[(i + 1) % pts.length]
+    if (a[0] >= x) out.push(a)
+    if (a[0] >= x !== b[0] >= x) out.push([x, a[1] + ((b[1] - a[1]) * (x - a[0])) / (b[0] - a[0])])
+  })
+  return out
+}
+
 const unlined = (sh: Shape) => sh.soft || sh.c === 'sky' || sh.c === 'ground' || sh.c === 'blush' || sh.c === 'mouth'
 
 /**
@@ -1211,6 +1224,16 @@ function Region({ spec, look, framing, w, h, uid }: { spec: SketchSpec; look: Lo
         }
         return
       }
+      case 'geometric': {
+        // Clean vector shapes: exact edges, no line, and the right half of each colored shape in a hard shade of its own color.
+        parts.push(<path key={i} d={path(sh.pts, r)} fill={fill} opacity={alpha} />)
+        if (typeof sh.c === 'number' && !sh.soft) {
+          const xs = sh.pts.map(([x]) => x)
+          const half = rightOf(sh.pts, (Math.min(...xs) + Math.max(...xs)) / 2)
+          if (half.length > 2) parts.push(<path key={`${i}s`} d={path(half, r)} fill={mix(fill, p.ink, 0.2)} opacity={alpha} />)
+        }
+        return
+      }
       case 'ukiyoe':
         parts.push(<path key={i} d={path(sh.pts, r)} fill={fill} opacity={alpha} />)
         if (outline) parts.push(<path key={`${i}o`} d={path(sh.pts, r)} fill="none" stroke={p.ink} strokeWidth={0.85} strokeLinejoin="round" />)
@@ -1336,8 +1359,97 @@ function Lettering({ text, spec }: { text: SketchText; spec: SketchSpec }) {
   return <text x={8} y={h - 7} fill={ink} fontSize={4.6} fontWeight={600} letterSpacing={0.9} fontFamily="'Inter Tight', system-ui, sans-serif">{text.value.toUpperCase()}</text>
 }
 
+/** 頂部天際線: a thin strip of skyline, a tram, the sun, a cloud and two birds over a ground line. */
+function SkylineStrip({ spec, x, w, base }: { spec: SketchSpec; x: number; w: number; base: number }) {
+  const p = spec.palette
+  const r = rng(spec.seed ^ 0x2f1a)
+  const towers: ReactElement[] = []
+  for (let at = x, i = 0; at < x + w - 2; i++) {
+    const tw = 2.4 + r() * 3
+    const th = 2 + r() * 6.5
+    towers.push(<rect key={i} x={at} y={base - th} width={Math.min(tw, x + w - at)} height={th} fill={i % 4 === 2 ? p.colors[i % p.colors.length] : mix(p.ink, p.paper, 0.55)} />)
+    at += tw + (r() < 0.3 ? 1.5 : 0.3)
+  }
+  const tram = x + w * 0.56
+  const bird = (bx: number, by: number) => `M${bx} ${by}q0.9 -1 1.8 0q0.9 -1 1.8 0`
+  return (
+    <g>
+      <circle cx={x + w * 0.82} cy={base - 9} r={2.4} fill={p.colors[2 % p.colors.length]} />
+      <rect x={x + w * 0.2} y={base - 11} width={8} height={1.8} rx={0.9} fill={p.sky} />
+      <path d={`${bird(x + w * 0.38, base - 10)}${bird(x + w * 0.44, base - 11.5)}`} fill="none" stroke={p.ink} strokeWidth={0.3} />
+      {towers}
+      <rect x={tram} y={base - 3} width={9} height={2.6} rx={0.6} fill={p.colors[0]} />
+      {[1, 3.4, 5.8].map((dx) => <rect key={dx} x={tram + dx} y={base - 2.4} width={1.6} height={0.9} fill={p.paper} />)}
+      <rect x={x} y={base} width={w} height={0.45} fill={p.ink} opacity={0.7} />
+    </g>
+  )
+}
+
+/**
+ * 字母窗景: the word set in giant capitals at their natural proportions, each letter a window onto one panorama of the scene,
+ * tinted in turn by the palette. A short word spreads across the width with wider spacing, never stretched. Without a word,
+ * tall rounded windows stand in for the letters.
+ */
+function LetterWindows({ spec, uid, word }: { spec: SketchSpec; uid: string; word: string }) {
+  const { w, h, palette: p } = spec
+  const outline = spec.text?.outline
+  const letters = [...word.toUpperCase().replace(/[^\p{L}\p{N}]/gu, '')].slice(0, 12)
+  // A name typed in Chinese, Japanese or Korean is set as square characters, not narrow capitals.
+  const cjk = letters.some((ch) => /[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/.test(ch))
+  const n = letters.length || 5
+  const [bx, bw] = [w * 0.05, w * 0.9]
+  const top = spec.strip ? h * 0.26 : h * 0.1
+  // A caption (副標) takes a short band under the word.
+  const caption = spec.text?.caption
+  const bh = (caption !== undefined ? h * 0.8 : h * 0.92) - top
+  const cell = bw / n
+  // Inter Tight capitals are about 0.64 em wide and 0.73 em tall, CJK characters about 0.95 em each way: as tall as the
+  // band, unless the word is too long for the width; then the letters spread evenly across it.
+  const [wide, tall] = cjk ? [0.95, 0.95] : [0.64, 0.73]
+  const size = Math.min(bh / tall, (cell * 0.98) / wide)
+  const base = top + bh - (bh - size * tall) / 2
+  const glyph = (i: number, props: Record<string, unknown> = {}) =>
+    letters.length ? (
+      <text key={i} transform={`translate(${bx + cell * (i + 0.5)} ${base - (cjk ? size * 0.1 : 0)})`} textAnchor="middle" fontSize={size} fontWeight={900} fontFamily="'Inter Tight', system-ui, sans-serif" {...props}>
+        {letters[i]}
+      </text>
+    ) : (
+      <rect key={i} x={bx + cell * (i + 0.1)} y={top} width={cell * 0.8} height={bh} rx={cell * 0.18} {...props} />
+    )
+  const clip = `${uid}-letters`
+  return (
+    <>
+      <rect width={w} height={h} fill={p.paper} />
+      {spec.strip && <SkylineStrip spec={spec} x={bx} w={bw} base={h * 0.2} />}
+      <clipPath id={clip}>{Array.from({ length: n }, (_, i) => glyph(i))}</clipPath>
+      <g clipPath={`url(#${clip})`}>
+        <svg x={bx} y={top} width={bw} height={bh} viewBox={`0 0 ${bw} ${bh}`}>
+          <Region spec={{ ...spec, palette: { ...p, paper: p.sky } }} look={spec.look} framing="scene" w={bw} h={bh} uid={`${uid}w`} />
+        </svg>
+        {Array.from({ length: n }, (_, i) => glyph(i, { fill: p.colors[i % p.colors.length], opacity: 0.22 }))}
+      </g>
+      {caption !== undefined &&
+        (caption ? (
+          <text x={w / 2} y={h * 0.895} textAnchor="middle" fontSize={h * 0.045} letterSpacing={h * 0.012} fontWeight={600} fill={p.ink} fontFamily="'Inter Tight', system-ui, sans-serif">
+            {caption.toUpperCase()}
+          </text>
+        ) : (
+          <g fill={p.ink}>
+            <rect x={w / 2 - w * 0.09} y={h * 0.855} width={w * 0.18} height={h * 0.028} rx={h * 0.006} />
+            <rect x={w / 2 - w * 0.13} y={h * 0.905} width={w * 0.26} height={h * 0.014} rx={h * 0.004} opacity={0.5} />
+          </g>
+        ))}
+      {/* 字框: drawn over the windows, at an even width whatever the plate's size. */}
+      {outline &&
+        Array.from({ length: n }, (_, i) =>
+          glyph(i, { fill: 'none', stroke: outline.color ?? p.ink, strokeWidth: w * (outline.weight === 'bold' ? 0.008 : 0.003), vectorEffect: 'non-scaling-stroke', strokeLinejoin: 'round' }),
+        )}
+    </>
+  )
+}
+
 /** Grain left on top, per style; film looks get at least 0.2. */
-const GRAIN: Record<Look, number> = { riso: 0.32, film: 0.3, snapshot: 0.2, cover: 0.2, tilt: 0.15, ukiyoe: 0.16, botanical: 0.14, picturebook: 0.12, flash: 0.12, clay: 0.08, editorial: 0.06, folk: 0.05, hand: 0.12, kids: 0.06, cutout: 0.14, japanese: 0.06, mosaic: 0.1, pixel: 0, blank: 0 }
+const GRAIN: Record<Look, number> = { riso: 0.32, film: 0.3, snapshot: 0.2, cover: 0.2, tilt: 0.15, ukiyoe: 0.16, botanical: 0.14, picturebook: 0.12, flash: 0.12, clay: 0.08, editorial: 0.06, folk: 0.05, hand: 0.12, kids: 0.06, cutout: 0.14, japanese: 0.06, mosaic: 0.1, geometric: 0, pixel: 0, blank: 0 }
 
 /**
  * @param art a real result made with the recipe's prompt: drawn in place of the artwork, cropped to the
@@ -1350,6 +1462,8 @@ export function Sketch({ spec, label, art, whole, fill }: { spec: SketchSpec; la
   const uid = `sk${raw.replace(/[^a-zA-Z0-9]/g, '')}`
   const { w, h, split } = spec
   const body = useMemo(() => {
+    // 字母窗景 draws its scene inside the letters, so the lettering is the plate.
+    if (spec.text?.kind === 'windows' && !split && !art) return <LetterWindows spec={spec} uid={uid} word={spec.text.value} />
     if (!split && !art) return <Region spec={spec} look={spec.look} framing={spec.framing} w={w} h={h} uid={uid} />
     // A result made with the photo beside it already holds both parts.
     if (art && whole) return <image href={art} width={w} height={h} preserveAspectRatio="xMidYMid slice" />
@@ -1420,7 +1534,7 @@ export function Sketch({ spec, label, art, whole, fill }: { spec: SketchSpec; la
             {body}
           </g>
         )}
-        {spec.text && !art && <Lettering text={spec.text} spec={spec} />}
+        {spec.text && spec.text.kind !== 'windows' && !art && <Lettering text={spec.text} spec={spec} />}
         {spec.vignette && !art && <rect width={w} height={h} fill={`url(#${uid}-vig)`} />}
         {grain > 0 && !art && <rect width={w} height={h} filter={`url(#${uid}-grain)`} opacity={grain} style={{ mixBlendMode: 'multiply' }} />}
       </g>

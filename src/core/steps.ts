@@ -60,7 +60,7 @@ export function stepDone(step: Step, recipe: Recipe): boolean {
   const missing = new Set(missingBlocks(recipe))
   if (step.kinds.some((k) => missing.has(k))) return false
   const filled = recipe.blocks.some((b) => step.kinds.includes(b.kind) && blockFilled(b))
-  const vars = (step.id === 'content' || step.id === 'params') && recipe.variables.length > 0 && recipe.variables.every((v) => v.value.trim())
+  const vars = (step.id === 'content' || step.id === 'params') && recipe.variables.length > 0 && recipe.variables.every((v) => v.optional || v.value.trim())
   return filled || vars
 }
 

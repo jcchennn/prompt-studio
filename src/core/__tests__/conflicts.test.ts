@@ -54,7 +54,8 @@ describe.each(MODES)('picking any chip in %s', (mode) => {
   const draft = written(mode)
   const offered = BLOCKS.filter((d) => !d.modes || d.modes.includes(mode)).flatMap((d) =>
     optionsFor(d, mode)
-      .filter((o: OptionDef) => !o.hideIn?.includes(mode))
+      // As the editor offers them on a new recipe: an option that needs another (地名寫法 on 字母窗景) waits for it.
+      .filter((o: OptionDef) => !o.hideIn?.includes(mode) && !o.needs)
       .map((o) => [d.kind as Exclude<BlockKind, 'custom'>, o.id] as const),
   )
 
