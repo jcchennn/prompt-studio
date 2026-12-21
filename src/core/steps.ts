@@ -1,3 +1,4 @@
+import { msg } from '../i18n'
 import { blockApplies } from './assemble'
 import { BLOCK_BY_KIND } from './blocks'
 import type { BlockKind, Recipe, TaskMode } from './types'
@@ -11,33 +12,38 @@ import { blockFilled, missingBlocks } from './structure'
  */
 export interface Step {
   id: 'params' | 'job' | 'content' | 'look' | 'layout' | 'finish'
-  label: string
-  hint: string
+  /** Read in the interface language. */
+  readonly label: string
+  readonly hint: string
   kinds: BlockKind[]
   /** A different name and hint in a mode where the step decides something else. */
   in?: Partial<Record<TaskMode, { label: string; hint: string }>>
 }
 
+/** A step's own name and hint, read in the interface language each time (src/i18n). */
+type StepKey = 'job' | 'jobGrade' | 'content' | 'contentTransform' | 'look' | 'layout' | 'finish' | 'params'
+const named = (key: StepKey) => ({
+  get label() {
+    return msg().steps[key].label
+  },
+  get hint() {
+    return msg().steps[key].hint
+  },
+})
+const step = (id: Step['id'], key: StepKey, kinds: BlockKind[], modes?: Partial<Record<TaskMode, StepKey>>): Step =>
+  Object.defineProperties(
+    { id, kinds, label: '', hint: '', ...(modes && { in: Object.fromEntries(Object.entries(modes).map(([m, k]) => [m, named(k)])) }) },
+    Object.getOwnPropertyDescriptors(named(key)),
+  )
+
 export const STEPS: Step[] = [
-  {
-    id: 'job',
-    label: '類型與版面',
-    hint: '先決定要從零畫、轉換照片，還是只幫照片調色；再定畫布的方向和比例。',
-    kinds: ['task', 'format', 'original'],
-    // 照片調色 keeps the photo's own canvas: the step only picks the kind of work and how to adjust it.
-    in: { grade: { label: '類型', hint: '先決定要從零畫、轉換照片，還是只幫照片調色；再選要調色還是修光。' } },
-  },
-  {
-    id: 'content',
-    label: '主題',
-    hint: '寫下這次要畫的主題，想要的話再指定地點；再挑畫面裡要有哪些東西。',
-    kinds: ['preserve', 'subject'],
-    // 轉換照片 draws what the photo shows: the step decides what of the photo to keep.
-    in: { transform: { label: '保留原貌', hint: '選要留住原照的哪些地方，其他都會照新的風格重畫。' } },
-  },
-  { id: 'look', label: '風格', hint: '選一種畫風和人物的畫法，再定配色和氣氛。', kinds: ['style', 'characters', 'color', 'mood'] },
-  { id: 'layout', label: '構圖與文字', hint: '決定主體在畫面裡怎麼擺，以及畫面上要不要有字。', kinds: ['composition', 'typography'] },
-  { id: 'finish', label: '注意事項', hint: '列出不要出現的東西，以及顧不到全部時，AI 該先顧哪一點。', kinds: ['avoid', 'priority', 'custom'] },
+  // 照片調色 keeps the photo's own canvas: the step only picks the kind of work and how to adjust it (類型).
+  step('job', 'job', ['task', 'format', 'original'], { grade: 'jobGrade' }),
+  // 轉換照片 draws what the photo shows: the step decides what of the photo to keep (保留原貌).
+  step('content', 'content', ['preserve', 'subject'], { transform: 'contentTransform' }),
+  step('look', 'look', ['style', 'characters', 'color', 'mood']),
+  step('layout', 'layout', ['composition', 'typography']),
+  step('finish', 'finish', ['avoid', 'priority', 'custom']),
 ]
 
 export function stepIndexOf(kind: BlockKind): number {
@@ -58,17 +64,11 @@ export function stepDone(step: Step, recipe: Recipe): boolean {
   return filled || vars
 }
 
-/** The first step of a library recipe: its mode and task are fixed, so the step is only about the canvas, named 版面. */
-const SETTLED_JOB: Partial<Record<TaskMode, string>> = {
-  generate: '定畫布的方向和比例。',
-  transform: '定畫布的方向和比例；想要的話，再把原照放在旁邊。',
-}
-
 /** A library recipe's steps: 版面 (the first step without the task, which would change the settled style), and 構圖與文字. */
 const SETTLED: Step[] = STEPS.filter((s) => s.id === 'job' || s.id === 'layout').map((s) => (s.id === 'job' ? { ...s, kinds: s.kinds.filter((k) => k !== 'task') } : s))
 
 /** A library recipe's last step: its variables, already filled with defaults, to adjust if wanted. It holds no blocks. */
-export const PARAMS_STEP: Step = { id: 'params', label: '自訂內容', hint: '這份配方預留可以改的地方，例如城市、主角或顏色；不改也能直接用。', kinds: [] }
+export const PARAMS_STEP: Step = step('params', 'params', [])
 
 /**
  * Whether a recipe is edited as a library recipe: its look is settled, so 從零生圖 and 轉換照片 offer only
@@ -84,7 +84,7 @@ export function libraryKinds(mode: TaskMode): BlockKind[] {
 /** The steps that have something to decide in the recipe's mode; 照片調色 has no layout step. */
 export function stepsFor(recipe: Recipe, library = false): Step[] {
   if (settledIn(recipe, library)) {
-    const steps = SETTLED.map((s) => ({ ...s, ...s.in?.[recipe.mode], ...(s.id === 'job' && { label: '版面', hint: SETTLED_JOB[recipe.mode] }) }))
+    const steps = SETTLED.map((s) => ({ ...s, ...s.in?.[recipe.mode], ...(s.id === 'job' && { label: msg().steps.canvas.label, hint: msg().steps.canvas[recipe.mode as 'generate' | 'transform'] }) }))
     return recipe.variables.length ? [...steps, PARAMS_STEP] : steps
   }
   return STEPS.filter(

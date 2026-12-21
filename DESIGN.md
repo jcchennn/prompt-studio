@@ -257,7 +257,7 @@ The values above and in the frontmatter describe the default look, 展牆 (galle
 **Body Font:** the same stack, with Noto Sans TC Variable carrying Traditional Chinese, then PingFang TC, Microsoft JhengHei, system-ui
 **Label/Mono Font:** none; tabular numerals (`font-variant-numeric: tabular-nums`) for counts.
 
-**Character:** One grotesque family set tight for Latin, paired with a neutral CJK sans, so the English prompt and the Chinese interface share one voice. Hierarchy comes from weight and size, never from a second display face.
+**Character:** One grotesque family set tight for Latin, paired with a neutral CJK sans, so the English prompt and the interface, in Chinese or English, share one voice. English copy is set in sentence case with curly quotes; where it runs longer than the Chinese, only `:lang(en)` rules make room (wider line labels, a tighter mobile copy bar). Hierarchy comes from weight and size, never from a second display face.
 
 ### Hierarchy
 - **Display** (700, 1.625rem, 1.2, -0.015em, balanced wrap): the page heading on the home and gallery views ("這次想留下什麼回憶？", 配方庫).

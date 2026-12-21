@@ -1,22 +1,26 @@
 import { useEffect, useLayoutEffect, useState } from 'react'
+import { msg } from './i18n'
 import { useStored } from './store'
 
 export type ThemeMode = 'system' | 'light' | 'dark'
 export type StyleId = 'gallery' | 'handwritten' | 'sticker' | 'ticket'
 
-export const MODES: { id: ThemeMode; label: string }[] = [
-  { id: 'system', label: '跟隨系統' },
-  { id: 'light', label: '淺色' },
-  { id: 'dark', label: '深色' },
-]
+const themeMode = (id: ThemeMode) => ({
+  id,
+  get label() {
+    return msg().settings.themes[id]
+  },
+})
+export const MODES: { id: ThemeMode; readonly label: string }[] = [themeMode('system'), themeMode('light'), themeMode('dark')]
 
-/** Ids are persisted and matched by [data-style] in themes.css. */
-export const STYLES: { id: StyleId; label: string }[] = [
-  { id: 'gallery', label: '展牆' },
-  { id: 'handwritten', label: '手寫筆記' },
-  { id: 'sticker', label: '貼紙圖鑑' },
-  { id: 'ticket', label: '機票夾' },
-]
+/** Ids are persisted and matched by [data-style] in themes.css. Labels are read in the interface language. */
+const style = (id: StyleId) => ({
+  id,
+  get label() {
+    return msg().settings.styles[id]
+  },
+})
+export const STYLES: { id: StyleId; readonly label: string }[] = [style('gallery'), style('handwritten'), style('sticker'), style('ticket')]
 
 /** Faces a style needs beyond the default ones. Loaded on first use, so the default look does not pay for them. */
 const FONTS: Partial<Record<StyleId, () => Promise<unknown>>> = {

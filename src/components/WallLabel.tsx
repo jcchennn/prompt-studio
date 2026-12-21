@@ -3,12 +3,9 @@ import { Fragment, useState, type ReactNode } from 'react'
 import { hasCJK, type Assembled } from '../core/assemble'
 import { canTranslate } from '../translate'
 import type { OutputFormat, Recipe, VarDef } from '../core/types'
+import { msg, number } from '../i18n'
 
-const FORMATS: { id: OutputFormat; label: string }[] = [
-  { id: 'paragraph', label: '段落' },
-  { id: 'sections', label: '分段' },
-  { id: 'midjourney', label: 'Midjourney' },
-]
+const FORMATS: OutputFormat[] = ['paragraph', 'sections', 'midjourney']
 
 interface Props {
   recipe: Recipe
@@ -67,13 +64,15 @@ export function WallLabel(p: Props) {
   }
 
   const src = recipe.source
+  const m = msg().label
+  const chars = m.chars(number(assembled.text.length))
 
   return (
-    <section className={`labelside${expanded ? ' expanded' : ''}${p.promptOpen ? '' : ' prompt-closed'}`} aria-label="Prompt 預覽">
+    <section className={`labelside${expanded ? ' expanded' : ''}${p.promptOpen ? '' : ' prompt-closed'}`} aria-label={m.preview}>
       <button
         className="sheet-toggle mobile-only"
         aria-expanded={expanded}
-        aria-label={expanded ? '收合預覽' : '展開預覽'}
+        aria-label={expanded ? m.collapse : m.expand}
         onClick={() => setExpanded(!expanded)}
       >
         {expanded ? <ChevronDown size={18} /> : <ChevronUp size={18} />}
@@ -81,12 +80,12 @@ export function WallLabel(p: Props) {
       {p.plate}
       <button className="prompt-toggle" aria-expanded={p.promptOpen} aria-controls="wall-label" onClick={p.onTogglePrompt}>
         <span>
-          Prompt<span className="count"> · {assembled.text.length.toLocaleString()} 字元</span>
-          {recipe.mode !== 'generate' && <span className="count"> · 記得一起上傳照片</span>}
-          {p.missing.length > 0 && <span className="prompt-missing"> · 還有 {p.missing.length} 個變數沒填</span>}
+          Prompt<span className="count"> · {chars}</span>
+          {recipe.mode !== 'generate' && <span className="count"> · {m.uploadPhotos}</span>}
+          {p.missing.length > 0 && <span className="prompt-missing"> · {m.missingVars(p.missing.length)}</span>}
         </span>
         <span className="prompt-toggle-action">
-          {p.promptOpen ? '收起・看示意圖' : '查看'}
+          {p.promptOpen ? m.hide : m.show}
           {p.promptOpen ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
         </span>
       </button>
@@ -95,13 +94,13 @@ export function WallLabel(p: Props) {
         {src.image && src.image !== brokenImage && (
           <header className="label-head">
             <a className="original" href={src.url} target="_blank" rel="noreferrer">
-              <img src={src.image} alt="原作範例圖" onError={() => setBrokenImage(src.image)} />
+              <img src={src.image} alt={m.originalExample} onError={() => setBrokenImage(src.image)} />
             </a>
           </header>
         )}
 
         {segs.length === 0 ? (
-          <p className="label-empty">還沒有任何內容。在左邊加入積木、點選選項，prompt 會出現在這裡。</p>
+          <p className="label-empty">{m.empty}</p>
         ) : (
           <p className="body" aria-live="polite">
             {segs.map((s, i) => (
@@ -138,28 +137,28 @@ export function WallLabel(p: Props) {
 
         {format === 'midjourney' && hasCJK(assembled.text) &&
           (canTranslate() ? (
-            <p className="lang-note">複製時會把中文翻成英文，翻譯在瀏覽器裡完成，不會傳到別的地方。</p>
+            <p className="lang-note">{m.translateNote}</p>
           ) : (
-            <p className="lang-note warn">Midjourney 看不太懂中文，這個瀏覽器又不能自動翻譯：請把中文改寫成英文，或改用 Chrome 複製。</p>
+            <p className="lang-note warn">{m.translateWarn}</p>
           ))}
 
         {/* The source is credited under the recipe's name in the editor, where it is seen first. */}
         <footer className="credit">
-          <span className="count">{assembled.text.length.toLocaleString()} 字元</span>
+          <span className="count">{chars}</span>
         </footer>
       </article>
 
       <div className="copybar">
-        <div className="fmt" role="group" aria-label="輸出格式">
+        <div className="fmt" role="group" aria-label={m.formatGroup}>
           {FORMATS.map((f) => (
-            <button key={f.id} aria-pressed={format === f.id} onClick={() => p.onFormat(f.id)}>
-              {f.label}
+            <button key={f} aria-pressed={format === f} onClick={() => p.onFormat(f)}>
+              {m.formats[f]}
             </button>
           ))}
         </div>
         <button className={`copy ${p.copyState}`} onClick={p.onCopy} disabled={!assembled.text}>
           {p.copyState === 'done' ? <Check size={16} /> : <Copy size={16} />}
-          {p.copyState === 'done' ? '已複製' : '複製 Prompt'}
+          {p.copyState === 'done' ? m.copied : m.copy}
         </button>
       </div>
       <p className="status" role="status">{p.status}</p>

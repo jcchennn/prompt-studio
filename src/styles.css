@@ -304,6 +304,9 @@ a { color: var(--accent); text-underline-offset: 3px; text-decoration-thickness:
 .optline { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: var(--s2); align-items: start; }
 .optline-label { padding-top: 5px; font-size: var(--fs-xs); line-height: 1.4; color: var(--ink-2); }
 .optline-label em { font-style: normal; color: var(--mute); margin-left: 4px; }
+/* English names run longer than the Chinese two to four characters: a wider column, with 'pick one' on its own line. */
+:lang(en) .optline { grid-template-columns: 104px minmax(0, 1fr); }
+:lang(en) .optline-label em { display: block; margin-left: 0; }
 .chip {
   border: 1px solid var(--line); border-radius: var(--r-chip); background: var(--panel);
   padding: 3px 11px; font-family: var(--font-chip); font-size: var(--fs-sm); line-height: 1.5; color: var(--ink-2);
@@ -417,6 +420,23 @@ a { color: var(--accent); text-underline-offset: 3px; text-decoration-thickness:
 /* ---------- appearance menu ---------- */
 .appearance-btn { flex: none; background: none; border: 0; padding: 6px; margin-right: -6px; color: var(--bar-mute); display: inline-flex; border-radius: var(--r-box); }
 .appearance-btn:hover { color: var(--bar-ink); }
+/* The language menu: a globe beside the appearance button, looking like it, and a short list dropped under the bar. */
+.lang-btn {
+  flex: none; background: none; border: 0; padding: 6px; margin-right: calc(-1 * var(--s3)); border-radius: var(--r-box);
+  color: var(--bar-mute); display: inline-flex;
+}
+.lang-btn:hover { color: var(--bar-ink); }
+.lang-menu {
+  position: fixed; inset: calc(var(--topbar) - 1px) var(--s6) auto auto; margin: 0; width: 180px;
+  background: var(--panel); color: var(--ink); border: 1px solid var(--line-strong); border-radius: var(--r-box); padding: var(--s1);
+}
+.lang-menu :focus-visible { outline-color: var(--accent); }
+.lang-menu button {
+  display: flex; width: 100%; align-items: center; justify-content: space-between; gap: var(--s2);
+  padding: 8px var(--s3); background: none; border: 0; border-radius: var(--r-box); text-align: left; font-size: var(--fs-sm); color: var(--ink-2);
+}
+.lang-menu button:hover { background: var(--wall); color: var(--ink); }
+.lang-menu button[aria-pressed="true"] { color: var(--ink); font-weight: 500; }
 .appearance :focus-visible { outline-color: var(--accent); }
 .appearance {
   position: fixed; inset: calc(var(--topbar) - 1px) var(--s6) auto auto; margin: 0; width: 288px; max-width: calc(100vw - 2 * var(--s4));
@@ -425,7 +445,8 @@ a { color: var(--accent); text-underline-offset: 3px; text-decoration-thickness:
 .appearance h2 { font-size: var(--fs-sm); font-weight: 500; color: var(--mute); margin-bottom: var(--s2); }
 .appearance .segmented { display: flex; margin-bottom: var(--s4); }
 .appearance .segmented button { flex: 1; padding: 6px 0; }
-.styles { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); }
+.styles { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s2); margin-bottom: var(--s4); }
+.appearance > :last-child { margin-bottom: 0; }
 .style-option {
   display: flex; align-items: center; gap: var(--s2); padding: 8px; text-align: left; font-size: var(--fs-sm); color: var(--ink-2);
   background: none; border: 1px solid var(--line); border-radius: var(--r-box);
@@ -450,15 +471,16 @@ a { color: var(--accent); text-underline-offset: 3px; text-decoration-thickness:
   .page { padding: var(--s5); }
   .plates { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
   .topbar { padding: 0 var(--s5); gap: var(--s5); }
-  .appearance { right: var(--s5); }
+  .appearance, .lang-menu { right: var(--s5); }
 }
 
 @media (max-width: 900px) {
   :root { --topbar: 52px; }
   .mobile-only { display: inline-flex; }
   .topbar { padding: 0 var(--s4); gap: var(--s4); }
-  .appearance { right: var(--s4); }
-  .appearance-btn { margin-left: -12px; }
+  .appearance, .lang-menu { right: var(--s4); }
+  .appearance-btn, .lang-btn { margin-left: -12px; }
+  .lang-btn { margin-right: 0; }
   .tabs { gap: var(--s4); overflow-x: auto; }
   .search { display: none; }
   .search.open { display: flex; position: absolute; top: var(--topbar); left: 0; right: 0; width: auto; background: var(--bar); padding: 10px var(--s4); z-index: 20; border-bottom: 1px solid var(--bar-line); }
@@ -503,6 +525,10 @@ a { color: var(--accent); text-underline-offset: 3px; text-decoration-thickness:
   .label .body { margin-top: var(--s3); font-size: var(--fs-sm); }
   .copybar { padding: var(--s2) var(--s4) calc(var(--s2) + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); }
   .copy { padding: 11px 18px; min-width: 128px; }
+  /* English format names and Copy prompt run longer: tighter gaps keep the button on one line. */
+  :lang(en) .copybar { gap: var(--s3); }
+  :lang(en) .copybar .fmt { gap: var(--s3); }
+  :lang(en) .copy { white-space: nowrap; padding: 11px 14px; min-width: 0; }
   .status { padding: 0 var(--s4) 4px; }
   .sheet-toggle { position: absolute; top: 6px; right: var(--s3); background: none; border: 0; padding: 6px; color: var(--mute); display: inline-flex; }
 }

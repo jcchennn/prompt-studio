@@ -3,7 +3,8 @@ import { useMemo, useState, type ReactNode } from 'react'
 import { canvasLabel } from '../core/blocks'
 import { credited, creditText } from '../core/credit'
 import { sketchSpec } from '../core/sketch'
-import { LOOKS, MODE_LABEL, OCCASIONS, type ShownOccasion } from '../core/taxonomy'
+import { LOOKS, modeLabel, OCCASIONS, type ShownOccasion } from '../core/taxonomy'
+import { msg, recipeSummary, recipeTitle } from '../i18n'
 import type { Look, Occasion, Recipe, TaskMode } from '../core/types'
 import { Result } from './Result'
 import { Sketch } from './Sketch'
@@ -16,20 +17,23 @@ function ratioOf(r: Recipe) {
 function PlateCard({ recipe, occasion, fav, onOpen, onToggleFav }: { recipe: Recipe; occasion?: Occasion; fav: boolean; onOpen: () => void; onToggleFav: () => void }) {
   const spec = useMemo(() => sketchSpec(recipe, occasion), [recipe, occasion])
   const look = LOOKS.find((l) => l.id === recipe.look)?.label
-  const meta = [MODE_LABEL[recipe.mode], ratioOf(recipe), look].filter(Boolean).join(' · ')
+  const meta = [modeLabel(recipe.mode), ratioOf(recipe), look].filter(Boolean).join(' · ')
+  const m = msg()
+  const title = recipeTitle(recipe)
+  const summary = recipeSummary(recipe)
   return (
     <li className="plate-card">
       <button className="plate-open" onClick={onOpen}>
         {/* The card's meta line names the canvas, so its picture fills the frame; the editor shows the plate at its shape. */}
         <span className="frame filled">
-          {recipe.result ? <Result result={recipe.result} label={`「${recipe.title}」的 AI 成果`} /> : <Sketch spec={spec} fill />}
+          {recipe.result ? <Result result={recipe.result} label={m.plate.resultAlt(title)} /> : <Sketch spec={spec} fill />}
         </span>
-        <span className="plate-title">{recipe.title || '未命名配方'}</span>
+        <span className="plate-title">{title}</span>
         <span className="plate-meta">{meta}</span>
         {credited(recipe.source) && <span className="plate-credit">{creditText(recipe.source)}</span>}
-        {recipe.summary && <span className="plate-sum">{recipe.summary}</span>}
+        {summary && <span className="plate-sum">{summary}</span>}
       </button>
-      <button className="star" aria-pressed={fav} aria-label={fav ? `取消收藏「${recipe.title}」` : `收藏「${recipe.title}」`} onClick={onToggleFav}>
+      <button className="star" aria-pressed={fav} aria-label={fav ? m.gallery.unfavorite(title) : m.gallery.favorite(title)} onClick={onToggleFav}>
         <Star size={15} strokeWidth={1.75} fill={fav ? 'currentColor' : 'none'} />
       </button>
     </li>
@@ -55,6 +59,7 @@ export function Gallery({ head, recipes, occasion, favorites, query, onOpen, onT
   const looks = LOOKS.filter((l) => recipes.some((r) => r.look === l.id))
   const modes = (['generate', 'transform', 'grade'] as const).filter((m) => recipes.some((r) => r.mode === m))
   const shown = recipes.filter((r) => (look === 'all' || r.look === look) && (mode === 'all' || r.mode === mode))
+  const m = msg().gallery
 
   return (
     <main className="page" id="main">
@@ -62,9 +67,9 @@ export function Gallery({ head, recipes, occasion, favorites, query, onOpen, onT
       {(occasionFilter || looks.length > 1 || modes.length > 1) && (
         <div className="filters">
           {occasionFilter && (
-            <div className="textfilter" role="group" aria-label="依回憶篩選">
-              <span>回憶</span>
-              {[{ id: 'all' as const, label: '全部' }, ...OCCASIONS].map((o) => (
+            <div className="textfilter" role="group" aria-label={m.byOccasion}>
+              <span>{m.occasion}</span>
+              {[{ id: 'all' as const, label: m.all }, ...OCCASIONS].map((o) => (
                 <button key={o.id} aria-pressed={occasionFilter.value === o.id} onClick={() => occasionFilter.onChange(o.id)}>
                   {o.label}
                 </button>
@@ -72,20 +77,20 @@ export function Gallery({ head, recipes, occasion, favorites, query, onOpen, onT
             </div>
           )}
           {looks.length > 1 && (
-            <div className="textfilter" role="group" aria-label="依風格篩選">
-              <span>風格</span>
-              <button aria-pressed={look === 'all'} onClick={() => setLook('all')}>全部</button>
+            <div className="textfilter" role="group" aria-label={m.byLook}>
+              <span>{m.look}</span>
+              <button aria-pressed={look === 'all'} onClick={() => setLook('all')}>{m.all}</button>
               {looks.map((l) => (
                 <button key={l.id} aria-pressed={look === l.id} onClick={() => setLook(l.id)}>{l.label}</button>
               ))}
             </div>
           )}
           {modes.length > 1 && (
-            <div className="textfilter" role="group" aria-label="依輸入篩選">
-              <span>輸入</span>
-              <button aria-pressed={mode === 'all'} onClick={() => setMode('all')}>全部</button>
-              {modes.map((m) => (
-                <button key={m} aria-pressed={mode === m} onClick={() => setMode(m)}>{MODE_LABEL[m]}</button>
+            <div className="textfilter" role="group" aria-label={m.byMode}>
+              <span>{m.mode}</span>
+              <button aria-pressed={mode === 'all'} onClick={() => setMode('all')}>{m.all}</button>
+              {modes.map((id) => (
+                <button key={id} aria-pressed={mode === id} onClick={() => setMode(id)}>{modeLabel(id)}</button>
               ))}
             </div>
           )}
@@ -93,7 +98,7 @@ export function Gallery({ head, recipes, occasion, favorites, query, onOpen, onT
       )}
       {shown.length === 0 ? (
         <div className="empty">
-          {query ? <>找不到符合「{query}」的配方。試試風格名稱，例如「繪本」或「底片」。</> : recipes.length ? <>這個組合沒有配方，換一個篩選看看。</> : emptyHint}
+          {query ? m.noMatch(query) : recipes.length ? m.noCombo : emptyHint}
         </div>
       ) : (
         <>
@@ -102,7 +107,7 @@ export function Gallery({ head, recipes, occasion, favorites, query, onOpen, onT
               <PlateCard key={r.id} recipe={r} occasion={occasion} fav={favorites.includes(r.id)} onOpen={() => onOpen(r)} onToggleFav={() => onToggleFav(r.id)} />
             ))}
           </ul>
-          <p className="plates-note">{shown.some((r) => r.result) ? '標「AI 成果」的圖是用該配方實際生成的；其他圖是依積木規則畫出的示意，用來比較版面、配色和筆觸，不是 AI 生成的結果。' : '圖是依積木規則畫出的示意，用來比較版面、配色和筆觸，不是 AI 生成的結果。'}</p>
+          <p className="plates-note">{shown.some((r) => r.result) ? m.noteWithResults : m.note}</p>
         </>
       )}
     </main>

@@ -5,6 +5,7 @@ import { Editor, type EditorView, type ToastAction } from './components/Editor'
 import { Entry } from './components/Entry'
 import { Gallery } from './components/Gallery'
 import { ImportPanel } from './components/ImportPanel'
+import { LanguageMenu } from './components/LanguageMenu'
 import { Result } from './components/Result'
 import { Sketch } from './components/Sketch'
 import { WallLabel } from './components/WallLabel'
@@ -19,6 +20,8 @@ import { parseLocation, pathOf, type View } from './route'
 import { copyText, useStored } from './store'
 import { canTranslate, prepareTranslator, translatedNow, translateReady, translatorReady, warmUp } from './translate'
 import { useAppearance } from './theme'
+import { msg, recipeSummary, recipeTitle, varLabel } from './i18n'
+import { useLocale } from './i18n/useLocale'
 
 const BASE = import.meta.env.BASE_URL
 const TOAST_MS = 2200
@@ -59,16 +62,33 @@ function useView() {
 
 const clone = (r: Recipe): Recipe => JSON.parse(JSON.stringify(r))
 
+/** An empty state that offers two ways on: its copy reads before, button, between, button, after (src/i18n). */
+function twoActions([before, first, between, second, after]: string[], onFirst: () => void, onSecond: () => void) {
+  return (
+    <>
+      {before}
+      <button onClick={onFirst}>{first}</button>
+      {between}
+      <button onClick={onSecond}>{second}</button>
+      {after}
+    </>
+  )
+}
+
 function searchable(r: Recipe) {
   const parts = r.blocks.flatMap((b) => {
     const def = b.kind === 'custom' ? undefined : BLOCK_BY_KIND[b.kind]
     return [b.text ?? '', ...b.options.map((id) => def?.options.find((o) => o.id === id)?.label ?? '')]
   })
   const occasions = occasionsOf(r).map((id) => OCCASIONS.find((o) => o.id === id)?.label)
-  return [r.title, r.summary, r.source.author, ...r.tags, ...occasions, ...parts].join(' ').toLowerCase()
+  // Both names of a built-in recipe are found, whichever language the interface is in.
+  return [r.title, recipeTitle(r), r.summary, recipeSummary(r), r.source.author, ...r.tags, ...occasions, ...parts].join(' ').toLowerCase()
 }
 
 export default function App() {
+  // First, so every label read below is in the chosen language.
+  const language = useLocale()
+  const m = msg()
   const appearance = useAppearance()
   const [view, go] = useView()
   const [mine, setMine] = useStored<Recipe[]>('mine', [])
@@ -109,32 +129,31 @@ export default function App() {
   // A library recipe with a result shows that image; the user's own recipes and drafts show their sketch.
   const hasResult = !isMine && !isDraft && !!working.result
   const result = hasResult && !sketchOver ? working.result : undefined
-  const resultCaption =
-    (dirty ? 'AI 成果・用原本的配方生成，你調整過，結果會不同' : 'AI 成果・用這份配方實際生成的圖') +
-    (result && resultCropped(result, spec) ? '；依版面裁切' : '')
+  const resultCaption = (dirty ? m.plate.resultChanged : m.plate.resultMade) + (result && resultCropped(result, spec) ? m.plate.cropped : '')
+  const title = recipeTitle(working)
   const plate = result ? (
-    <Result key={specKey} result={result} spec={spec} label={`「${working.title}」的 AI 成果`} />
+    <Result key={specKey} result={result} spec={spec} label={m.plate.resultAlt(title)} />
   ) : (
-    <Sketch key={specKey} spec={spec} label={`示意圖：${working.title || '未命名配方'}`} />
+    <Sketch key={specKey} spec={spec} label={m.plate.sketchAlt(title)} />
   )
   const plateFigure = (caption: string, className = 'plate-figure') => (
     <figure className={className}>
       <span className="frame">{plate}</span>
       <figcaption>{result ? resultCaption : caption}</figcaption>
       {hasResult && (
-        <div className="textfilter scene-switch" role="group" aria-label="成果或示意圖">
-          <span>顯示</span>
+        <div className="textfilter scene-switch" role="group" aria-label={m.plate.resultOrSketch}>
+          <span>{m.plate.show}</span>
           <button aria-pressed={!sketchOver} onClick={() => setSketchOver(false)}>
-            AI 成果
+            {m.plate.result}
           </button>
           <button aria-pressed={sketchOver} onClick={() => setSketchOver(true)}>
-            示意圖
+            {m.plate.sketch}
           </button>
         </div>
       )}
       {!result && (
-        <div className="textfilter scene-switch" role="group" aria-label="示意圖場景">
-          <span>示意場景</span>
+        <div className="textfilter scene-switch" role="group" aria-label={m.plate.sceneGroup}>
+          <span>{m.plate.scene}</span>
           {OCCASIONS.map((o) => (
             <button key={o.id} aria-pressed={sceneOf(spec) === o.id} onClick={() => pickScene(o.id)}>
               {o.label}
@@ -204,12 +223,12 @@ export default function App() {
   const copy = async () => {
     if (missing.length) {
       setCopyState('blocked')
-      setStatus(`還差 ${missing.map((v) => `「${v.label}」`).join('、')} 沒填，填好就能複製。`)
+      setStatus(m.copy.missing(missing.map((v) => varLabel(working, v))))
       document.getElementById(`var-${missing[0].key}`)?.focus()
       return
     }
     let text = assembled.text
-    let done = '已複製，貼到 ChatGPT、Gemini 或 Midjourney 就能用'
+    let done = m.copy.done
     // Midjourney reads Chinese poorly: its copy gets the Chinese parts in English, translated in the browser.
     let startTranslator = false
     if (format === 'midjourney' && hasCJK(text)) {
@@ -217,17 +236,17 @@ export default function App() {
       const now = ahead ?? (translatorReady() ? await translateReady(text) : null)
       if (now) {
         text = now
-        done = '已複製，中文已翻成英文'
+        done = m.copy.translated
       } else if (canTranslate()) {
         // A model download must not hold the copy: copy as is, then start it.
         startTranslator = true
-        done = '已複製，中文先照原樣保留：瀏覽器正在準備翻譯，稍後再按一次複製就會翻成英文'
-      } else done = '已複製；這個瀏覽器不能自動翻譯，中文照原樣保留'
+        done = m.copy.translating
+      } else done = m.copy.noTranslator
     }
     const ok = await copyText(text)
     if (startTranslator) prepareTranslator(text)
     if (!ok) {
-      setStatus('瀏覽器擋住了剪貼簿，請手動選取預覽文字複製。')
+      setStatus(m.copy.blocked)
       return
     }
     setCopyState('done')
@@ -237,21 +256,22 @@ export default function App() {
   }
 
   const saveCopy = () => {
-    const title = isDraft ? working.title.trim() || '未命名配方' : `${working.title}（我的版本）`
+    // A copy of a library recipe is named in the language it was saved in, and keeps that name.
+    const title = isDraft ? working.title.trim() || m.untitled : `${recipeTitle(working)}${m.recipe.mineSuffix}`
     // The library's result image belongs to the library recipe: a copy is the user's own, drawn as a sketch.
     // A scene picked for the library recipe's sketch becomes the copy's own.
     const r: Recipe = { ...clone(working), ...(scene && !ownRecipe ? { occasions: [scene] } : {}), result: undefined, id: `mine-${Date.now().toString(36)}`, title, createdAt: new Date().toISOString() }
     setMine((m) => [r, ...m])
     setWorking(r)
-    flash('已存到「我的配方」')
+    flash(m.recipe.saved)
   }
 
   const remove = () => {
-    if (!window.confirm(`刪除「${working.title}」？這個動作無法復原。`)) return
+    if (!window.confirm(m.recipe.confirmDelete(title))) return
     setMine((m) => m.filter((x) => x.id !== working.id))
     setFavorites((f) => f.filter((x) => x !== working.id))
     setWorking(newDraft())
-    flash('已刪除')
+    flash(m.recipe.deleted)
     go(from.name === 'edit' ? { name: 'mine' } : from)
   }
 
@@ -263,7 +283,7 @@ export default function App() {
     reset()
     setFrom({ name: 'mine' })
     go({ name: 'edit' })
-    flash(`已匯入：${r.blocks.length} 個積木${r.variables.length ? `、${r.variables.length} 個變數` : ''}`)
+    flash(m.recipe.imported(r.blocks.length, r.variables.length))
   }
 
   const search = (value: string) => {
@@ -276,13 +296,13 @@ export default function App() {
     v.name === 'favorites' || v.name === 'mine' || v.name === 'import' ? v.name : v.name === 'edit' ? section(from) : v.name === 'start' ? 'home' : 'library'
   const current = section(view)
   const tabs = [
-    { id: 'library' as const, label: '配方庫', view: { name: 'gallery', occasion: 'all' } as View },
-    { id: 'favorites' as const, label: '收藏', n: favorites.length, view: { name: 'favorites' } as View },
-    { id: 'mine' as const, label: '我的配方', n: mine.length, view: { name: 'mine' } as View },
-    { id: 'import' as const, label: '匯入', view: { name: 'import' } as View },
+    { id: 'library' as const, label: m.nav.library, view: { name: 'gallery', occasion: 'all' } as View },
+    { id: 'favorites' as const, label: m.nav.favorites, n: favorites.length, view: { name: 'favorites' } as View },
+    { id: 'mine' as const, label: m.nav.mine, n: mine.length, view: { name: 'mine' } as View },
+    { id: 'import' as const, label: m.nav.import, view: { name: 'import' } as View },
   ]
 
-  const back = from.name === 'gallery' ? '配方庫' : from.name === 'favorites' ? '收藏' : from.name === 'mine' ? '我的配方' : '首頁'
+  const back = from.name === 'gallery' ? m.nav.library : from.name === 'favorites' ? m.nav.favorites : from.name === 'mine' ? m.nav.mine : m.nav.home
 
   let page: React.ReactNode
   if (view.name === 'start') page = <Entry onBrowse={() => go({ name: 'gallery', occasion: 'all' })} onNew={create} />
@@ -293,8 +313,8 @@ export default function App() {
       <Gallery
         head={
           <header className="page-head">
-            <h1>{q ? `搜尋「${query.trim()}」` : '配方庫'}</h1>
-            <p>{occ ? `${occ.label}：${occ.hint}。` : ''}{pool.length ? `${pool.length} 個配方，點一張開始調整。` : ''}</p>
+            <h1>{q ? m.gallery.search(query.trim()) : m.nav.library}</h1>
+            <p>{occ ? m.gallery.occasionLine(occ.label, occ.hint) : ''}{pool.length ? m.gallery.count(pool.length) : ''}</p>
           </header>
         }
         recipes={pool}
@@ -305,15 +325,9 @@ export default function App() {
         onOpen={open}
         onToggleFav={toggleFav}
         emptyHint={
-          ALL_RECIPES.length ? (
-            <>
-              這種回憶還沒有配方，配方庫正在一份一份補上。可以先<button onClick={() => go({ name: 'gallery', occasion: 'all' }, true)}>看全部配方</button>，或<button onClick={create}>從空白新建</button>。
-            </>
-          ) : (
-            <>
-              配方庫正在整理，目前還沒有配方。可以<button onClick={create}>從空白新建</button>，或<button onClick={() => go({ name: 'import' })}>匯入一段收藏的 prompt</button>。
-            </>
-          )
+          ALL_RECIPES.length
+            ? twoActions(m.gallery.emptyOccasion, () => go({ name: 'gallery', occasion: 'all' }, true), create)
+            : twoActions(m.gallery.emptyLibrary, create, () => go({ name: 'import' }))
         }
       />
     )
@@ -324,8 +338,8 @@ export default function App() {
         key={view.name}
         head={
           <header className="page-head">
-            <h1>{view.name === 'mine' ? '我的配方' : '收藏'}</h1>
-            <p>{view.name === 'mine' ? '自己新建、匯入或另存的配方，存在這個瀏覽器裡。' : '加上星號的配方。'}</p>
+            <h1>{view.name === 'mine' ? m.nav.mine : m.nav.favorites}</h1>
+            <p>{view.name === 'mine' ? m.gallery.mineLede : m.gallery.favoritesLede}</p>
           </header>
         }
         recipes={pool}
@@ -334,13 +348,7 @@ export default function App() {
         onOpen={open}
         onToggleFav={toggleFav}
         emptyHint={
-          view.name === 'favorites' ? (
-            <>還沒有收藏。點配方下方的星號，常用的就會出現在這裡。</>
-          ) : (
-            <>
-              還沒有自己的配方。可以<button onClick={create}>從空白新建</button>、<button onClick={() => go({ name: 'import' })}>匯入一段收藏的 prompt</button>。
-            </>
-          )
+          view.name === 'favorites' ? m.gallery.emptyFavorites : twoActions(m.gallery.emptyMine, create, () => go({ name: 'import' }))
         }
       />
     )
@@ -352,7 +360,7 @@ export default function App() {
           <button className="back" onClick={() => go(from.name === 'edit' ? { name: 'start' } : from)}>
             <ArrowLeft size={14} /> {back}
           </button>
-          {plateFigure('示意圖・不是 AI 生成的結果', 'plate-figure mobile-only')}
+          {plateFigure(m.plate.captionShort, 'plate-figure mobile-only')}
           <Editor
             recipe={working}
             isMine={isMine}
@@ -383,7 +391,7 @@ export default function App() {
           status={status}
           promptOpen={promptOpen}
           onTogglePrompt={() => setPromptOpen(!promptOpen)}
-          plate={plateFigure('示意圖・依積木畫出版面、配色和筆觸，不是 AI 生成的結果')}
+          plate={plateFigure(m.plate.captionLong)}
           onFormat={setFormat}
           onHoverBlock={setHoverBlock}
           onNoticed={() => setChanged(null)}
@@ -396,10 +404,10 @@ export default function App() {
     <div className={`app view-${view.name}`}>
       <header className="topbar">
         <button className="wordmark" onClick={() => go({ name: 'start' })}>Prompt Studio</button>
-        <button className="btn primary new-btn" onClick={create} aria-label="新建配方">
-          <Plus size={15} /> <span className="new-label">新建</span>
+        <button className="btn primary new-btn" onClick={create} aria-label={m.nav.newRecipe}>
+          <Plus size={15} /> <span className="new-label">{m.nav.new}</span>
         </button>
-        <nav className="tabs" aria-label="主要">
+        <nav className="tabs" aria-label={m.nav.main}>
           {tabs.map((t) => (
             <button key={t.id} className="tab" aria-current={current === t.id ? 'page' : undefined} onClick={() => go(t.view)}>
               {t.label}
@@ -407,14 +415,15 @@ export default function App() {
             </button>
           ))}
         </nav>
-        <button className="icon-btn mobile-only" aria-label="搜尋" aria-expanded={searchOpen} onClick={() => setSearchOpen(!searchOpen)}>
+        <button className="icon-btn mobile-only" aria-label={m.nav.search} aria-expanded={searchOpen} onClick={() => setSearchOpen(!searchOpen)}>
           <Search size={18} />
         </button>
         <label className={`search${searchOpen ? ' open' : ''}`}>
           <Search size={15} />
-          <span className="vh">搜尋配方</span>
-          <input type="search" value={query} onChange={(e) => search(e.target.value)} placeholder="搜尋配方、風格、回憶" />
+          <span className="vh">{m.nav.searchRecipes}</span>
+          <input type="search" value={query} onChange={(e) => search(e.target.value)} placeholder={m.nav.searchPlaceholder} />
         </label>
+        <LanguageMenu {...language} />
         <AppearanceMenu {...appearance} />
       </header>
 

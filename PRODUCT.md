@@ -48,7 +48,7 @@ Every built-in recipe carries this metadata (the library is being rebuilt to the
 - **Occasions**: one or more of the occasions above
 - **Look**: one style family, used for filtering (illustration, print, photo, craft)
 - **Input**: `generate` 從零生圖 (from text only), `transform` 轉換照片 (turns uploaded photos into something new) or `grade` 照片調色 (keeps the photo and changes only its color and light). Each mode offers only the blocks and options that make sense for it, so 照片調色 has no canvas, composition, lettering, preserve list or illustration styles. 照片調色 also adds fixed ground rules right after the task that no option can change: the photo stays untouched (nothing added, moved or redrawn; faces, makeup, hair and background as they are; no crop) and must still look like a real camera photo, with no fake AI look. Both photo modes make one result per uploaded photo and never combine photos; 轉換照片 always restyles the whole photo (no background swaps or clean-ups: those are photo edits, not styled memories)
-- **Variables**: at least one for `generate`. Labels in Chinese, sensible defaults
+- **Variables**: at least one for `generate`. Labels in Chinese, with an English label for the English interface, sensible defaults
 
 Its blocks follow the block library's order. Required blocks are marked ●, optional ones ○:
 
@@ -98,7 +98,7 @@ All current built-in styles stay, grouped into a few looks so the gallery can be
 
 ## Capabilities and Constraints
 
-- Option fragments in prompts are English. Free text the user writes may be Chinese and goes into the prompt as written (a Chinese sentence without an ending gets 。); copying in the Midjourney format translates the Chinese parts to English with the browser's on-device translator (Chrome's Translator API), so the text never leaves the browser; other browsers copy it as written, with a warning. Interface copy is Traditional Chinese.
+- Option fragments in prompts are English. Free text the user writes may be Chinese and goes into the prompt as written (a Chinese sentence without an ending gets 。); copying in the Midjourney format translates the Chinese parts to English with the browser's on-device translator (Chrome's Translator API), so the text never leaves the browser; other browsers copy it as written, with a warning. Interface copy is Traditional Chinese (Taiwan usage) and English, picked by the user or taken from the browser's language; the prompt is English in either.
 - The product never calls an image model; the photo is given to the AI tool separately, and the prompt only describes the transform.
 - Favorites and user recipes live in the browser (localStorage); no accounts.
 - Paste import decomposes text by rules, without an LLM, and the result is mapped onto the recipe structure.

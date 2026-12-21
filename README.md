@@ -17,7 +17,8 @@ npm run build      # 輸出到 dist/
 | 路徑 | 說明 |
 |---|---|
 | `src/core/blocks.ts` | 積木選項庫：每個中文選項對應一段英文 prompt；陣列順序就是堆疊順序 |
-| `src/core/taxonomy.ts` | 用途（風景、肖像、物品）與風格類別的中文名稱 |
+| `src/core/taxonomy.ts` | 用途（風景、肖像、物品）與風格類別 |
+| `src/i18n/` | 介面語言：`zh-Hant.ts`、`en.ts` 是介面文字，`catalog.en.ts` 是積木選項和內建配方的英文名稱 |
 | `src/core/structure.ts` | 配方格式的必要積木，編輯器提示和測試共用 |
 | `src/core/sketch.ts` | 把配方換算成示意圖的規則：比例、版面、配色、筆觸、主體、文字 |
 | `src/components/Sketch.tsx` | 把示意圖規則畫成 SVG |
@@ -36,6 +37,15 @@ npm run build      # 輸出到 dist/
 示意圖是依積木用程式畫的 SVG，用來比較版面、配色和筆觸，不是 AI 生成的結果。新增風格或色彩選項時，到 `src/core/sketch.ts` 的 `TECHNIQUE`、`COLOR_OVERRIDE` 補上對應，否則會退回預設畫法。
 
 收藏、「我的配方」和外觀設定存在瀏覽器 localStorage，換瀏覽器不會同步。
+
+## 語言
+
+介面有繁體中文和英文兩種，不管哪種語言，複製出來的 prompt 都是英文。第一次開啟時跟著瀏覽器語言（任何中文都顯示繁體中文，其他語言顯示英文），之後可以按頂列右側調色盤旁的地球圖示，從下拉選單切換，選擇會存在瀏覽器裡。
+
+- 介面文字都放在 `src/i18n/zh-Hant.ts` 和 `src/i18n/en.ts`，元件裡不直接寫中文或英文。新增文字時兩個檔案都要加，結構不一致 TypeScript 和測試會擋下來。
+- 積木選項、內建配方的中文名稱留在 `src/core/blocks.ts`、`src/data/recipes.ts`（方便用 `git log -S` 查名稱的調整歷史），英文名稱依 id 寫在 `src/i18n/catalog.en.ts`。新增選項或配方時沒補英文，`npm test` 會失敗。
+- 文字要在地化，不要逐字翻譯：中文用台灣用語和「」引號；英文用 sentence case、彎引號（“ ”）、正確的單複數。
+- 使用者自己取的配方名稱和輸入的文字不會被翻譯。
 
 ## 外觀
 

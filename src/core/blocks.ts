@@ -1,8 +1,11 @@
+import { localizeLabel, msg, named as inLanguage } from '../i18n'
+import { BLOCKS_EN, GROUPS_EN, MORE_EN, OPTIONS_EN, RULES_EN } from '../i18n/catalog.en'
 import type { BlockDef, BlockKind, BlockValue, OptionDef, TaskMode } from './types'
 
 /**
  * The block library. Every chip maps a Traditional Chinese label to the English
- * fragment it contributes to the final prompt. Order here is the canonical
+ * fragment it contributes to the final prompt. The English interface reads its labels from
+ * src/i18n/catalog.en.ts by id; `label` returns the one for the interface language. Order here is the canonical
  * assembly order, front-loaded for image models: what to make, what to keep
  * (photo edits), the subject and the style come first, because models weigh the
  * opening most (Midjourney and CLIP-based models especially). Details follow,
@@ -320,6 +323,12 @@ export const BLOCKS: BlockDef[] = [
   },
 ]
 
+// Every `label` below is read in the interface language from here on; the Chinese stays above, the English in src/i18n.
+for (const b of BLOCKS) {
+  localizeLabel(b, BLOCKS_EN[b.kind])
+  for (const o of b.options) localizeLabel(o, OPTIONS_EN[o.id])
+}
+
 export const BLOCK_BY_KIND = Object.fromEntries(BLOCKS.map((b) => [b.kind, b])) as Record<
   Exclude<BlockKind, 'custom'>,
   BlockDef
@@ -500,7 +509,9 @@ export function conflictsIn(blocks: BlockValue[]): Conflict[] {
 }
 
 export interface ModeRule {
-  /** What the editor shows, in Chinese. */
+  /** Names its English label in src/i18n/catalog.en.ts. */
+  id: string
+  /** What the editor shows: Chinese here, read in the interface language. */
   label: string
   text: string
 }
@@ -509,8 +520,8 @@ export interface ModeRule {
  * Sentences a mode always says, right after the task, that no option can change or remove. 照片調色
  * promises an untouched photo that still looks real, whatever color the user asks for.
  */
-const RESTYLE: ModeRule = { label: '把整張照片轉成新的風格', text: 'Restyle the uploaded photo as a new artwork in the style described below, transforming the whole scene rather than parts of it.' }
-const EACH_PHOTO: ModeRule = { label: '每張照片各做一張，不合併、不拼貼', text: 'Create one independent result for each uploaded photo. Never combine photos into a collage.' }
+const RESTYLE: ModeRule = { id: 'restyle', label: '把整張照片轉成新的風格', text: 'Restyle the uploaded photo as a new artwork in the style described below, transforming the whole scene rather than parts of it.' }
+const EACH_PHOTO: ModeRule = { id: 'each-photo', label: '每張照片各做一張，不合併、不拼貼', text: 'Create one independent result for each uploaded photo. Never combine photos into a collage.' }
 
 export const MODE_RULES: Partial<Record<TaskMode, { heading: string; rules: ModeRule[] }>> = {
   transform: { heading: 'GROUND RULES', rules: [RESTYLE, EACH_PHOTO] },
@@ -518,13 +529,15 @@ export const MODE_RULES: Partial<Record<TaskMode, { heading: string; rules: Mode
     heading: 'GROUND RULES',
     rules: [
       EACH_PHOTO,
-      { label: '原圖不動：不增減、不移動、不重畫任何東西', text: 'Do not add, remove, move or redraw anything in the photo.' },
-      { label: '五官、臉型、妝容、髮型、服裝和背景維持原樣', text: 'Faces, features, face shape, makeup, hair, clothing and background stay exactly as they are.' },
-      { label: '維持原本的比例和取景，不裁切', text: 'Keep the original aspect ratio and framing; do not crop.' },
-      { label: '要像真的照片：保留皮膚紋理，沒有 AI 假感或繪畫感', text: 'It must still look like a real, unedited camera photo with natural skin texture: no fake AI look, no painterly or illustrated effect.' },
+      { id: 'untouched', label: '原圖不動：不增減、不移動、不重畫任何東西', text: 'Do not add, remove, move or redraw anything in the photo.' },
+      { id: 'same-look', label: '五官、臉型、妝容、髮型、服裝和背景維持原樣', text: 'Faces, features, face shape, makeup, hair, clothing and background stay exactly as they are.' },
+      { id: 'no-crop', label: '維持原本的比例和取景，不裁切', text: 'Keep the original aspect ratio and framing; do not crop.' },
+      { id: 'real-photo', label: '要像真的照片：保留皮膚紋理，沒有 AI 假感或繪畫感', text: 'It must still look like a real, unedited camera photo with natural skin texture: no fake AI look, no painterly or illustrated effect.' },
     ],
   },
 }
+
+for (const rules of Object.values(MODE_RULES)) for (const r of rules.rules) if (!Object.getOwnPropertyDescriptor(r, 'label')?.get) localizeLabel(r, RULES_EN[r.id])
 
 const labelOf = (kind: Exclude<BlockKind, 'custom'>, id: string) => BLOCK_BY_KIND[kind].options.find((o) => o.id === id)?.label ?? id
 
@@ -622,6 +635,9 @@ export const GROUP_LABEL: Record<string, string> = {
   'color-skin': '膚色髮色',
 }
 
+/** A group's or line's name in the interface language. */
+export const groupLabel = (key: string) => inLanguage(GROUP_LABEL[key] ?? key, GROUPS_EN[key])
+
 /**
  * The name of a block's line of other options that stack, saying what they are: 可多選 only says how to pick,
  * which a line without 擇一 already shows. Blocks not listed fall back to 其他 (after named lines) or 可多選.
@@ -633,6 +649,13 @@ export const MORE_LABEL: Partial<Record<BlockKind, string>> = {
   style: '效果',
   format: '調整',
   composition: '構圖手法',
+}
+
+/** The name of a block's line of the other stacking options, in the interface language. */
+function moreLabel(kind: BlockKind, afterNamed: boolean): string {
+  const zh = MORE_LABEL[kind]
+  if (zh) return inLanguage(zh, MORE_EN[kind])
+  return afterNamed ? msg().blocks.other : msg().blocks.pickAny
 }
 
 export interface OptionLine {
@@ -684,14 +707,14 @@ export function optionLines(def: BlockDef, options: OptionDef[]): OptionLine[] {
   if (groups.length === 0 && named.length <= 1) return [{ label: '', exclusive: false, options, more: [] }]
   const alone = options.filter((o) => o.alone)
   const lines: OptionLine[] = groups.map((g, i) => ({
-    label: GROUP_LABEL[g] ?? g,
+    label: groupLabel(g),
     // A group with one option offered in this mode is an on/off chip, not a choice of one.
     exclusive: options.filter((o) => o.group === g).length + (i === 0 ? alone.length : 0) > 1,
     // An option that clears the whole block reads as one more choice in the first line.
     ...fold(g, [...(i === 0 ? alone : []), ...options.filter((o) => o.group === g)]),
   }))
-  for (const n of named) lines.push({ label: GROUP_LABEL[n] ?? n, exclusive: false, options: free.filter((o) => o.line === n), more: [] })
-  if (loose.length) lines.push({ label: MORE_LABEL[def.kind] ?? (named.length ? '其他' : '可多選'), exclusive: false, options: loose, more: [] })
+  for (const n of named) lines.push({ label: groupLabel(n), exclusive: false, options: free.filter((o) => o.line === n), more: [] })
+  if (loose.length) lines.push({ label: moreLabel(def.kind, named.length > 0), exclusive: false, options: loose, more: [] })
   return lines
 }
 
@@ -715,7 +738,7 @@ export function canvasOf(selected: OptionDef[]): Canvas {
   }
 }
 
-/** The canvas as the interface names it, e.g. 「4:5 直式」、「明信片 橫式」、「1:1」. */
+/** The canvas as the interface names it, e.g. 「4:5 直式」、「明信片 橫式」、「1:1」 (in English, 4:5 portrait). */
 export function canvasLabel(formatIds: string[]): string | undefined {
   const selected = formatIds.map((id) => BLOCK_BY_KIND.format.options.find((o) => o.id === id)).filter((o) => o !== undefined)
   const ratio = selected.find((o) => o.ratio)
@@ -724,12 +747,12 @@ export function canvasLabel(formatIds: string[]): string | undefined {
   const { ar } = canvasOf(selected)
   const [w, h] = ar!
   if (w === h) return ratio.label
-  const side = w > h ? '橫式' : '直式'
-  return ratio.id === 'r-postcard' ? `明信片 ${side}` : `${w}:${h} ${side}`
+  const side = w > h ? msg().blocks.landscape : msg().blocks.portrait
+  return ratio.id === 'r-postcard' ? `${msg().blocks.postcard} ${side}` : `${w}:${h} ${side}`
 }
 
 export function blockLabel(kind: BlockKind, heading?: string): string {
-  if (kind === 'custom') return heading || '自訂段落'
+  if (kind === 'custom') return heading || msg().blocks.customBlock
   return BLOCK_BY_KIND[kind].label
 }
 
