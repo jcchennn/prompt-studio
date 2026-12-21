@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { optionsFor } from '../assemble'
-import { BLOCK_BY_KIND, BLOCKS, FEATURED, FOLD_AT, GROUP_LABEL, optionLines, waiting } from '../blocks'
+import { BLOCK_BY_KIND, BLOCKS, FEATURED, FOLD_AT, GROUP_LABEL, optionLines, toggleOption, unmet, waiting } from '../blocks'
 
 const lines = (kind: keyof typeof BLOCK_BY_KIND, mode: 'generate' | 'transform' | 'grade') =>
   optionLines(BLOCK_BY_KIND[kind], optionsFor(BLOCK_BY_KIND[kind], mode)).map((l) => [l.label, l.exclusive, l.options.map((o) => o.id)])
@@ -25,13 +25,13 @@ describe('option lines', () => {
     expect(lines('composition', 'generate')).toEqual([
       ['主體大小', true, ['negative-space', 'close-up', 'margin-frame']],
       ['取景', true, ['half-length', 'full-length']],
-      ['構圖手法', false, ['subject-small', 'one-street', 'eye-level', 'symmetry', 'simplify', 'subject-first', 'hint-surroundings']],
+      ['構圖手法', false, ['subject-small', 'one-street', 'eye-level', 'symmetry', 'simplify', 'subject-first', 'top-strip', 'edge-margin', 'hint-surroundings']],
     ])
   })
 
   it('split the subject into who is in it, the pet and the rest', () => {
     expect(lines('subject', 'generate').map(([label, , ids]) => [label, ids])).toEqual([
-      ['主體安排', ['landmark-set', 'single-subject']],
+      ['主體安排', ['landmark-set', 'city-sampler', 'single-subject']],
       ['人物', ['no-people', 'solo', 'pair', 'people-group']],
       ['寵物', ['with-pet', 'pet-lead']],
       ['關係', ['family', 'friends', 'couple']],
@@ -48,14 +48,14 @@ describe('option lines', () => {
         l.more.map((o) => o.id),
       ])
     expect(offered('generate')).toEqual([
-      ['主要風格', ['hand-drawn', 'childlike', 'japanese', 'folk-flat', 'paper-cutout', 'film-35mm'], ['risograph', 'ukiyoe', 'tile-mosaic', 'claymation']],
+      ['主要風格', ['hand-drawn', 'childlike', 'japanese', 'folk-flat', 'paper-cutout', 'film-35mm'], ['risograph', 'ukiyoe', 'geometric-flat', 'tile-mosaic', 'claymation']],
       ['畫材', ['m-watercolor', 'm-colored-pencil', 'm-crayon', 'm-oil', 'm-graphite', 'm-marker'], []],
       ['效果', ['charcoal-line', 'acrylic-handmade', 'handmade', 'dissolve-edges', 'doodles'], []],
     ])
     expect(offered('transform')[0]).toEqual([
       '主要風格',
       ['hand-drawn', 'childlike', 'japanese', 'folk-flat', 'paper-cutout', 'claymation'],
-      ['risograph', 'ukiyoe', 'tile-mosaic', 'tilt-shift'],
+      ['risograph', 'ukiyoe', 'geometric-flat', 'tile-mosaic', 'tilt-shift'],
     ])
     // A short line does not fold.
     expect(offered('grade')).toEqual([['', ['film-35mm', 'compact-flash', 'editorial-photo'], []]])
@@ -73,9 +73,19 @@ describe('option lines', () => {
   })
 
   it('keep a block whose options all exclude each other on one line', () => {
-    expect(lines('typography', 'generate')).toEqual([['', true, ['none', 'handwritten-bottom', 'editorial-minimal', 'side-hand', 'centered-hand']]])
     expect(lines('task', 'generate')).toEqual([['', true, ['gen-illustration', 'gen-photo', 'gen-poster', 'gen-character']]])
     expect(lines('priority', 'transform')[0][1]).toBe(true)
+  })
+
+  it('keep the text styles apart from the typesetting that stacks on them', () => {
+    expect(lines('typography', 'generate')).toEqual([
+      ['文字樣式', true, ['none', 'handwritten-bottom', 'editorial-minimal', 'side-hand', 'letter-windows', 'centered-hand']],
+      ['地名寫法', true, ['name-english', 'name-as-typed', 'name-local']],
+      ['字框', true, ['outline-thin', 'outline-bold']],
+      ['副標', true, ['subline-none', 'subline-auto', 'subline-custom']],
+      ['窗景', false, ['window-detail']],
+      ['排字', false, ['exact-type']],
+    ])
   })
 
   it('give each original-photo choice its own line', () => {
@@ -136,7 +146,7 @@ describe('a group that follows another', () => {
 describe('the names of stacking lines', () => {
   it('split 色彩 into how it is painted, its contrast and skin and hair', () => {
     expect(lines('color', 'transform').map(([label, , ids]) => [label, ids])).toEqual([
-      ['主色調', ['bold-playful', 'extract-4', 'restrained-7', 'pastel', 'mono', 'film-warm', 'cool-blue']],
+      ['主色調', ['bold-playful', 'extract-4', 'restrained-7', 'pastel', 'place-muted', 'mono', 'film-warm', 'cool-blue']],
       ['上色', ['different-from-original', 'gouache', 'misregister', 'unpainted-sky']],
       ['對比', ['clear-vivid', 'soft-contrast', 'dehaze']],
       ['膚色髮色', ['true-skin', 'clear-skin', 'hair-sheen']],
@@ -146,5 +156,19 @@ describe('the names of stacking lines', () => {
   it('never say only 可多選 in any block or mode', () => {
     for (const mode of ['generate', 'transform', 'grade'] as const)
       for (const def of BLOCKS) expect(lines(def.kind, mode).map((l) => l[0]), `${mode}/${def.kind}`).not.toContain('可多選')
+  })
+})
+
+describe('options that need another', () => {
+  const typography = BLOCK_BY_KIND.typography
+
+  it('come and go with 字母窗景, so a plain new recipe never offers 地名寫法', () => {
+    expect(unmet(typography, 'name-local', ['side-hand'])).toBe(true)
+    expect(unmet(typography, 'name-local', ['letter-windows'])).toBe(false)
+    const on = toggleOption(typography, toggleOption(typography, ['letter-windows'], 'name-local'), 'exact-type')
+    expect(on).toEqual(['letter-windows', 'name-local', 'exact-type'])
+    // Another text style, or none, takes them back with 字母窗景.
+    expect(toggleOption(typography, on, 'side-hand')).toEqual(['side-hand'])
+    expect(toggleOption(typography, on, 'letter-windows')).toEqual([])
   })
 })

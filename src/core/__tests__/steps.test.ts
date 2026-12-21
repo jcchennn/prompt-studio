@@ -52,6 +52,9 @@ describe('a library recipe', () => {
     const empty = { ...generate, variables: generate.variables.map((v) => ({ ...v, value: '' })) }
     expect(stepDone(PARAMS_STEP, empty)).toBe(false)
     expect(stepDone(PARAMS_STEP, generate)).toBe(generate.variables.every((v) => v.value.trim() !== ''))
+    // An optional variable may stay empty (旅遊地名明信片's 背景色).
+    const city = { key: 'city', label: '地點', value: 'Paris' }
+    expect(stepDone(PARAMS_STEP, { ...generate, variables: [city, { key: 'paper', label: '背景色', value: '', kind: 'color' as const, optional: true }] })).toBe(true)
   })
 })
 

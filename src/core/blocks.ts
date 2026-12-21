@@ -88,6 +88,8 @@ export const BLOCKS: BlockDef[] = [
     options: [
       { id: 'real-landmarks', label: '真實地標', text: 'Use real, recognizable landmarks.' },
       { id: 'landmark-set', label: '主次地標', text: 'Include one main landmark slightly off-center, one secondary landmark, and one small distant scene half-hidden.', group: 'scope' },
+      // A whole city in one picture: everything it is known for, spread across the canvas rather than one main sight.
+      { id: 'city-sampler', label: '城市縮影', text: 'Gather the whole place: its iconic landmarks, famous streets and transport, local urban patterns, nearby nature, skyline, bridges, rivers or coastline where they belong, and culturally symbolic architecture, so its atmosphere is recognizable at a glance.', group: 'scope' },
       { id: 'local-vehicle', label: '在地交通', text: 'Add one local means of transport.' },
       { id: 'daily-details', label: '生活細節', text: 'Add 3–5 small everyday details.' },
       { id: 'locals', label: '在地路人', text: 'Add 5–6 ordinary locals doing everyday chores.' },
@@ -121,6 +123,7 @@ export const BLOCKS: BlockDef[] = [
       { id: 'acrylic-handmade', label: '壓克力色塊', text: 'A few bold, clearly defined acrylic-style flat color shapes with visible handmade brush marks and slightly irregular, organic edges.', modes: ['generate', 'transform'] },
       { id: 'risograph', label: '孔版印刷', text: 'Risograph print look with two or three spot inks and visible grain.', group: 'main-style', modes: ['generate', 'transform'] },
       { id: 'ukiyoe', label: '浮世繪', text: 'Japanese ukiyo-e woodblock print style with flat color areas and carved outlines.', group: 'main-style', modes: ['generate', 'transform'] },
+      { id: 'geometric-flat', label: '幾何扁平', text: 'Mid-century modern illustration in the Swiss graphic tradition: flat geometric vector shapes with perfectly clean edges, simplified forms, clean geometric shadows and subtle line-art details.', group: 'main-style', modes: ['generate', 'transform'] },
       { id: 'tile-mosaic', label: '方格拼貼', text: 'Rebuild the scene as a mosaic of hundreds of small square paper tiles on one even horizontal and vertical grid, about 30–45 tiles across the subject, nearly equal in size with only slight shifts. Each tile takes the color and value of its spot in the photo, so together they form a recognizable image; generalize the details instead of laying a grid over the photo. Thin, slightly uneven gaps of bare paper show between tiles, whose corners are soft and a little irregular. Each tile reads as its own separately colored piece of thin paper with natural variation in tone, lying almost flat with only a faint edge shadow.', group: 'main-style', modes: ['generate', 'transform'] },
       { id: 'claymation', label: '黏土動畫', text: 'Handmade claymation look with visible fingerprints and soft studio lighting.', group: 'main-style', modes: ['generate', 'transform'] },
       { id: 'film-35mm', label: '底片攝影', text: 'Shot on 35mm film with natural grain, soft highlight roll-off and slight halation.', group: 'main-style', hideIn: ['transform'] },
@@ -156,6 +159,8 @@ export const BLOCKS: BlockDef[] = [
       { id: 'r-3-4', label: '3:4', text: 'Strict 3:4 vertical composition.', turned: 'Strict 4:3 horizontal composition.', ratio: [3, 4], group: 'ratio' },
       { id: 'r-2-3', label: '2:3', text: 'Vertical 2:3 composition.', turned: 'Horizontal 3:2 composition.', ratio: [2, 3], group: 'ratio' },
       { id: 'r-9-16', label: '9:16', text: 'Vertical 9:16 composition for stories.', turned: 'Horizontal 16:9 composition.', ratio: [9, 16], group: 'ratio' },
+      // No longer offered: 橫式 with 2:3 is the same 3:2 canvas, and 邊緣留白 the margin; models size by ratio, not by millimeters.
+      // Saved recipes keep it.
       {
         id: 'r-postcard',
         label: '明信片',
@@ -163,6 +168,7 @@ export const BLOCKS: BlockDef[] = [
         turned: 'Standard postcard format, 100 × 148 mm (A6), vertical, with a small safe margin so nothing important touches the edge.',
         ratio: [3, 2],
         group: 'ratio',
+        hideIn: ['generate', 'transform', 'grade'],
       },
       // Saved before orientation had its own chips; 9:16 with 橫式 now says the same.
       { id: 'r-16-9', label: '16:9', text: 'Horizontal 16:9 composition.', turned: 'Vertical 9:16 composition.', ratio: [16, 9], group: 'ratio', hideIn: ['generate', 'transform'] },
@@ -187,6 +193,8 @@ export const BLOCKS: BlockDef[] = [
       { id: 'simplify', label: '大膽簡化', text: 'Simplify aggressively; remove unnecessary details while keeping immediate recognition.' },
       { id: 'margin-frame', label: '四周留邊', text: 'The artwork fills about 70–80% of the width of its part, centered or slightly right of center, with clear paper margins around it.', group: 'scale' },
       { id: 'subject-first', label: '只留主體', text: 'For people and single objects, keep the subject and only a little of the surroundings; for landscapes, keep the broad shapes of sky, horizon, water and land.' },
+      { id: 'top-strip', label: '頂部天際線', text: 'Run a thin panoramic strip along the top: a minimal silhouette skyline with only a few small details, such as a tram, a boat, birds or the sun, evenly spaced and quiet, to balance the heavier composition below.' },
+      { id: 'edge-margin', label: '邊緣留白', text: 'Leave a clear, even margin of plain background along all four edges, so nothing touches the edge of the canvas.' },
       { id: 'hint-surroundings', label: '環境簡筆', text: 'Suggest the surroundings with only a few lines or small color shapes.' },
       { id: 'half-length', label: '半身', text: 'Half-length framing, from the waist up.', group: 'crop' },
       { id: 'full-length', label: '全身', text: 'Full-length framing, showing the whole body from head to feet.', group: 'crop' },
@@ -219,6 +227,7 @@ export const BLOCKS: BlockDef[] = [
       { id: 'misregister', label: '色塊偏移', text: 'Slight print misregistration.', modes: ['generate', 'transform'], line: 'color-paint' },
       { id: 'unpainted-sky', label: '天空留白', text: 'Leave the large sky area as unpainted paper.', modes: ['generate', 'transform'], line: 'color-paint' },
       { id: 'pastel', label: '粉彩', text: 'Soft pastel palette.', group: 'palette' },
+      { id: 'place-muted', label: '在地柔色', text: 'A cohesive palette of only four to six muted, low-saturation colors drawn from the place itself: for example aqua, sand, coral and muted teal for a coastal city, or terracotta, beige and ochre for a desert one.', group: 'palette', modes: ['generate', 'transform'] },
       { id: 'mono', label: '單色', text: 'Monochrome palette.', group: 'palette' },
       { id: 'film-warm', label: '暖調底片', text: 'Warm, slightly faded film colors with gentle contrast and soft blacks.', group: 'palette' },
       { id: 'cool-blue', label: '藍調', text: 'Cool blue-hour tones with deep, clean shadows.', group: 'palette' },
@@ -241,7 +250,22 @@ export const BLOCKS: BlockDef[] = [
       { id: 'handwritten-bottom', label: '底部手寫', text: 'Small handwritten text at the bottom.', group: 'text' },
       { id: 'editorial-minimal', label: '雜誌小字', text: 'Optional minimal editorial text: a short title, place, year or phrase, placed naturally in the negative space. Do not force text if it does not fit.', group: 'text' },
       { id: 'side-hand', label: '側邊手寫', text: 'Optional short English phrase in a thin handwritten script, broken over two to four lines in the empty margin beside the artwork; at most one tiny, widely spaced serif word and a thin short dash may go with it. No headline, no watermark.', group: 'text' },
+      { id: 'letter-windows', label: '字母窗景', text: 'Set the place name as one giant word across the center in bold, heavy sans-serif letters (capitals in Latin script) that fill most of the canvas height, at their natural proportions, never squashed or stretched; a short name spans the width with wider letter spacing instead. Each letter or character is a window onto a different scene of the place, and the scenes flow from letter to letter like one connected panorama.', group: 'text' },
       { id: 'centered-hand', label: '置中手寫', text: 'Optional small handwritten text centered in the empty space below the artwork: a few lowercase keywords, a short phrase and a year, widely letter-spaced. Leave it out if it does not fit.', group: 'text' },
+      // How a place name is written: in English (澎湖 → Penghu), as the user typed it, or as the locals write it (威尼斯 → Venezia).
+      { id: 'name-english', label: '一律英文', text: 'Write the place name in English, whatever language it is given in, translating or romanizing it into its usual English name (for example, 澎湖 becomes Penghu, 威尼斯 becomes Venice).', group: 'name-form', needs: 'letter-windows' },
+      { id: 'name-as-typed', label: '照我輸入', text: 'Write the place name in the language and script it is given in; a name given in Chinese is set in Traditional Chinese characters.', group: 'name-form', needs: 'letter-windows' },
+      { id: 'name-local', label: '當地寫法', text: 'Write the place name the way locals write it, in their own language and script, whatever language it is given in (for example, Venice or 威尼斯 becomes Venezia).', group: 'name-form', needs: 'letter-windows' },
+      { id: 'exact-type', label: '拼字正確', text: 'Correct any misspelling of the place name to its standard spelling (for example, Kaoshiung becomes Kaohsiung), and spell the place name and any caption exactly, professionally typeset.', needs: 'letter-windows' },
+      // Rich scenes in the letters, as the original prompt asked; left off, the style's own simplification leads.
+      { id: 'window-detail', label: '細節豐富', text: 'Fill each letter with a rich, detailed scene with its own depth and perspective: iconic landmarks, famous streets and transport, local nature and characteristic architecture, mixing map-like top-down views with side-view streets.', line: 'window-scene', needs: 'letter-windows' },
+      // An outline around giant letters (字母窗景), thin or bold; its color is picked beside it (`stroke`).
+      { id: 'outline-thin', label: '細框', text: 'Outline each letter with a thin, even line.', group: 'outline', needs: 'letter-windows' },
+      { id: 'outline-bold', label: '粗框', text: 'Outline each letter with a bold, even line.', group: 'outline', needs: 'letter-windows' },
+      // A small caption under the giant word, as travel posters have: none, made up by the model, or the user's own words (`caption`).
+      { id: 'subline-none', label: '不放', text: 'The place name is the only text in the image: no caption, subtitle or small print.', group: 'subline', needs: 'letter-windows' },
+      { id: 'subline-auto', label: '自動', text: 'Under the giant word, add a small, centered caption of one or a few short lines in widely spaced capitals: the country or region, optionally with a short phrase in the local language. Every word appears only once: do not repeat the place name, and write a name that is spelled the same in the local language once, not twice; each line says something new. Keep it quiet so the word leads.', group: 'subline', needs: 'letter-windows' },
+      { id: 'subline-custom', label: '自訂', text: 'Under the giant word, add one small, centered caption in widely spaced capitals, kept quiet so the word leads; no other text.', group: 'subline', needs: 'letter-windows' },
     ],
   },
   {
@@ -305,6 +329,8 @@ export const BLOCKS: BlockDef[] = [
       { id: 'grid-filter', label: '網格濾鏡', text: 'a grid filter laid over the whole photo', modes: ['transform'] },
       { id: 'relief', label: '厚重浮雕', text: 'heavy embossing or relief', modes: ['generate', 'transform'] },
       { id: 'debris', label: '過量碎屑', text: 'excessive scattered fragments', modes: ['generate', 'transform'] },
+      { id: 'texture-noise', label: '雜訊質感', text: 'texture noise or grain', modes: ['generate', 'transform'] },
+      { id: 'garbled-text', label: '亂碼文字', text: 'misspelled, distorted or gibberish lettering and random symbols', modes: ['generate', 'transform'] },
       { id: 'unrecognizable', label: '主體難認', text: 'an unrecognizable subject', modes: ['generate', 'transform'] },
     ],
   },
@@ -319,6 +345,7 @@ export const BLOCKS: BlockDef[] = [
       { id: 'faithful', label: '忠於原照', text: 'Above all, keep the original subject recognizable and unaltered.', modes: ['transform', 'grade'] },
       { id: 'memory', label: '回憶感', text: 'It should feel like a gently misremembered memory, not a map or a postcard.' },
       { id: 'handmade-first', label: '手作優先', text: 'Prioritize a handmade, imperfect feel over polish.', modes: ['generate', 'transform'] },
+      { id: 'type-first', label: '字體優先', text: 'Prioritize exactly spelled, cleanly set lettering and crisp, print-ready edges over extra detail.', modes: ['generate', 'transform'] },
     ],
   },
 ]
@@ -344,6 +371,10 @@ export const BLOCK_ORDER: BlockKind[] = [...BLOCKS.map((b) => b.kind), 'custom']
 const against = (id: string, others: string[]) => others.map((o): [string, string] => [id, o])
 
 export const CONFLICTS: [string, string][] = [
+  // 細節豐富 fills the letters; 大膽簡化 and 環境簡筆 strip the scene down.
+  ...against('window-detail', ['simplify', 'hint-surroundings']),
+  // 邊緣留白 keeps every edge clear; 滿版直切 runs the photo to them.
+  ['edge-margin', 'orig-full-bleed'],
   ['photoreal', 'gen-photo'],
   ['photoreal', 'film-35mm'],
   ['photoreal', 'editorial-photo'],
@@ -464,7 +495,7 @@ export const CONFLICTS: [string, string][] = [
     ]),
   ),
   // Graphite is almost colorless: only 單色 fits it.
-  ...against('m-graphite', ['bold-playful', 'extract-4', 'restrained-7', 'pastel', 'film-warm', 'cool-blue']),
+  ...against('m-graphite', ['bold-playful', 'extract-4', 'restrained-7', 'pastel', 'place-muted', 'film-warm', 'cool-blue']),
   // What 保留原貌 keeps cannot be redrawn by another block.
   ...against('composition', ['negative-space', 'subject-small', 'close-up', 'symmetry', 'one-street', 'eye-level', 'half-length', 'full-length']),
   ...against('objects', ['one-street', 'simplify']),
@@ -484,6 +515,16 @@ export const CONFLICTS: [string, string][] = [
   ['subject-first', 'composition'],
   ['margin-frame', 'composition'],
   ['glossy', 'hair-sheen'],
+  // 幾何扁平 is clean vector work: nothing handmade, painted or drawn with a medium.
+  ...against('geometric-flat', [
+    'gen-photo', 'vector', 'handmade', 'handmade-first', 'charcoal-line', 'acrylic-handmade', 'gouache', 'doodles',
+    'm-watercolor', 'm-colored-pencil', 'm-crayon', 'm-oil', 'm-graphite', 'm-marker',
+  ]),
+  // 字母窗景 fills the canvas with its word; 字體優先 needs lettering; 雜訊質感 rules out grainy looks.
+  ...against('letter-windows', ['negative-space', 'subject-small']),
+  ['type-first', 'none'],
+  ...against('texture-noise', ['risograph', 'film-35mm']),
+  ['clear-vivid', 'place-muted'],
 ]
 
 export interface Conflict {
@@ -590,7 +631,10 @@ export function contradicted(blocks: BlockValue[]): Map<string, string> {
  * the library's option order, so the prompt reads the same whatever order the chips were clicked in.
  */
 export function toggleOption(def: BlockDef | undefined, selected: string[], id: string): string[] {
-  if (selected.includes(id)) return selected.filter((x) => x !== id)
+  if (selected.includes(id)) {
+    const rest = selected.filter((x) => x !== id)
+    return def ? rest.filter((x) => !unmet(def, x, rest)) : rest
+  }
   if (!def || def.single) return [id]
   const opt = def.options.find((o) => o.id === id)
   if (opt?.alone) return [id]
@@ -602,7 +646,15 @@ export function toggleOption(def: BlockDef | undefined, selected: string[], id: 
     const i = def.options.findIndex((o) => o.id === x)
     return i < 0 ? Infinity : i
   }
-  return [...selected.filter((x) => !clash(x)), id].sort((a, b) => order(a) - order(b))
+  const next = [...selected.filter((x) => !clash(x)), id]
+  // Options that need another one of the block go with it.
+  return next.filter((x) => !unmet(def, x, next)).sort((a, b) => order(a) - order(b))
+}
+
+/** Whether an option needs another of its block (`needs`) that is not among the picks. */
+export function unmet(def: BlockDef, id: string, picks: string[]): boolean {
+  const need = def.options.find((o) => o.id === id)?.needs
+  return !!need && !picks.includes(need)
 }
 
 /** Names of the exclusive option groups and of the lines of stacking options, shown in front of each line of chips. */
@@ -623,6 +675,9 @@ export const GROUP_LABEL: Record<string, string> = {
   scale: '主體大小',
   palette: '主色調',
   text: '文字樣式',
+  'name-form': '地名寫法',
+  outline: '字框',
+  subline: '副標',
   // Lines of options that stack (`line`), not choose-one groups.
   'keep-person': '人物',
   'keep-scene': '畫面',
@@ -633,6 +688,7 @@ export const GROUP_LABEL: Record<string, string> = {
   'color-paint': '上色',
   'color-contrast': '對比',
   'color-skin': '膚色髮色',
+  'window-scene': '窗景',
 }
 
 /** A group's or line's name in the interface language. */
@@ -649,6 +705,7 @@ export const MORE_LABEL: Partial<Record<BlockKind, string>> = {
   style: '效果',
   format: '調整',
   composition: '構圖手法',
+  typography: '排字',
 }
 
 /** The name of a block's line of the other stacking options, in the interface language. */

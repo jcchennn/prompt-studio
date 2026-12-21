@@ -48,6 +48,11 @@ export interface OptionDef {
   alone?: boolean
   /** Not offered as a chip in these modes, because another block does the job there; still rendered when already selected. */
   hideIn?: TaskMode[]
+  /**
+   * Offered only while this option of the same block is picked, and taken back with it: 地名寫法 and 拼字正確 mean
+   * something only when 字母窗景 letters a place name. Still shown while selected.
+   */
+  needs?: string
 }
 
 export interface BlockDef {
@@ -80,6 +85,10 @@ export interface BlockValue {
   background?: string
   /** 文字 only: the lettering color picked with the color picker, as #rrggbb. Unset leaves it to the model. */
   ink?: string
+  /** 文字 only: the letters' outline color, said only while a 字框 (細框, 粗框) is picked, as #rrggbb. */
+  stroke?: string
+  /** 文字 only: the caption's own words under the giant word, said only while 副標 is 自訂. */
+  caption?: string
   /** 主題內容 only: what to draw, in the user's own words (從零生圖 requires it). May hold {{variables}}. */
   topic?: string
   /** 主題內容 only: where it takes place, optional. Also picks the sketch's landmark. */
@@ -92,6 +101,8 @@ export interface VarDef {
   value: string
   /** A color, picked with a color picker and kept as #rrggbb; the prompt names it in English plus the code. */
   kind?: 'color'
+  /** May be left empty: the sentence that names it is then left out of the prompt, not flagged as missing. */
+  optional?: boolean
 }
 
 export type SourcePlatform = 'threads' | 'instagram' | 'civitai' | 'reddit' | 'x' | 'builtin' | 'import' | 'self'

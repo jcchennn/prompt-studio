@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { RECIPES as BUILTIN } from './fixtures'
-import { assemble, hasCJK, optionsFor } from '../assemble'
+import { assemble, hasCJK, missingVars, optionsFor } from '../assemble'
 import { BLOCKS, CONFLICTS, optionLines } from '../blocks'
 import { colorName } from '../colorName'
 import { sketchSpec } from '../sketch'
@@ -14,7 +14,9 @@ describe('background color', () => {
   it('names a picked color in plain English and keeps the code', () => {
     expect(colorName('#f3ede1')).toBe('a soft cream')
     expect(colorName('#1f3a68')).toBe('a deep blue')
-    expect(colorName('#ffffff')).toBe('an off-white')
+    expect(colorName('#ffffff')).toBe('a clean neutral white')
+    expect(colorName('#fafafa')).toBe('a clean neutral white')
+    expect(colorName('#f8f6f0')).toBe('an off-white')
     expect(colorName('#808080')).toBe('a mid gray')
   })
 
@@ -52,6 +54,55 @@ describe('lettering color', () => {
     const r = { ...withBlocks([...base.blocks.filter((b) => b.kind !== 'typography'), typo]), variables: [{ key: 'ink', label: '文字顏色', value: '#6f86a0', kind: 'color' as const }] }
     expect(sketchSpec(r).text?.color).toBe('#1f3a68')
     expect(sketchSpec({ ...r, blocks: r.blocks.map((b) => (b.kind === 'typography' ? { ...b, ink: undefined } : b)) }).text?.color).toBe('#6f86a0')
+  })
+})
+
+describe('letter outline', () => {
+  const windows = (extra: string[], stroke?: string) =>
+    withBlocks([{ kind: 'task', options: ['gen-poster'] }, { kind: 'typography', options: ['letter-windows', ...extra], text: 'The place name: “Taipei”.', ...(stroke && { stroke }) }])
+
+  it('says the outline and its color, and as a term in Midjourney', () => {
+    const r = windows(['outline-bold'], '#1F3A68')
+    expect(assemble(r, 'paragraph').text).toContain('Outline each letter with a bold, even line. Letter outline color: a deep blue (#1f3a68).')
+    expect(assemble(r, 'midjourney').text).toContain('Outline each letter with a bold, even line, deep blue letter outlines #1f3a68')
+    expect(sketchSpec(r).text?.outline).toEqual({ weight: 'bold', color: '#1f3a68' })
+  })
+
+  it('drops the color with the outline', () => {
+    const r = windows([], '#1f3a68')
+    expect(assemble(r, 'paragraph').text).not.toContain('outline')
+    expect(sketchSpec(r).text?.outline).toBeUndefined()
+    // Without a picked color the sketch draws it in the palette's ink, and the prompt leaves the color to the model.
+    expect(sketchSpec(windows(['outline-thin'])).text?.outline).toEqual({ weight: 'thin' })
+  })
+})
+
+describe('an optional variable', () => {
+  const paper = (value: string) => ({ ...withBlocks([{ kind: 'color', options: ['place-muted'], text: 'Background color: {{paper}}. Keep it calm.' }]), variables: [{ key: 'paper', label: '背景色', value, kind: 'color' as const, optional: true }] })
+
+  it('left empty, drops its sentence and is not missing', () => {
+    expect(assemble(paper(''), 'paragraph').text).not.toContain('Background')
+    expect(assemble(paper(''), 'paragraph').text).toContain('Keep it calm.')
+    expect(missingVars(paper(''))).toEqual([])
+    expect(assemble(paper('#fafafa'), 'paragraph').text).toContain('Background color: a clean neutral white (#fafafa).')
+  })
+})
+
+describe('caption under the word', () => {
+  const windows = (subline: string, caption?: string) =>
+    withBlocks([{ kind: 'task', options: ['gen-poster'] }, { kind: 'typography', options: ['letter-windows', subline], text: 'The place name: “Penghu”.', ...(caption !== undefined && { caption }) }])
+
+  it('says the caption in the user’s words only while it is 自訂', () => {
+    expect(assemble(windows('subline-custom', ' TAIWAN ·  澎湖群島 '), 'paragraph').text).toContain('The caption reads: “TAIWAN · 澎湖群島”.')
+    expect(assemble(windows('subline-custom', ' TAIWAN '), 'midjourney').text).toContain('caption "TAIWAN"')
+    expect(assemble(windows('subline-auto', 'TAIWAN'), 'paragraph').text).not.toContain('TAIWAN')
+    expect(assemble(windows('subline-none'), 'paragraph').text).toContain('the only text in the image')
+  })
+
+  it('draws the words, bars for one the model makes up, or nothing', () => {
+    expect(sketchSpec(windows('subline-custom', 'Taiwan')).text?.caption).toBe('Taiwan')
+    expect(sketchSpec(windows('subline-auto')).text?.caption).toBe('')
+    expect(sketchSpec(windows('subline-none')).text?.caption).toBeUndefined()
   })
 })
 

@@ -8,6 +8,10 @@ const VAR_RE = /\{\{\s*([\w-]+)\s*\}\}/g
 export const colorPhrase = (hex: string) => `${colorName(hex.toLowerCase())} (${hex.toLowerCase()})`
 
 export function interpolate(text: string, vars: VarDef[]): string {
+  // An optional variable left empty takes its whole sentence with it.
+  for (const v of vars) {
+    if (v.optional && !v.value.trim()) text = text.replace(new RegExp(`[^.!?。]*\\{\\{\\s*${v.key}\\s*\\}\\}[^.!?。]*[.!?。]?\\s*`, 'g'), '')
+  }
   return text.replace(VAR_RE, (_, key: string) => {
     const v = vars.find((x) => x.key === key)
     if (!v) return `[${key}]`
@@ -20,7 +24,7 @@ export function interpolate(text: string, vars: VarDef[]): string {
 export function missingVars(recipe: Recipe): VarDef[] {
   const used = new Set<string>()
   for (const b of recipe.blocks) for (const m of (b.text ?? '').matchAll(VAR_RE)) used.add(m[1])
-  return recipe.variables.filter((v) => used.has(v.key) && !v.value.trim())
+  return recipe.variables.filter((v) => used.has(v.key) && !v.optional && !v.value.trim())
 }
 
 export function optionsFor(def: BlockDef, mode: TaskMode) {
@@ -75,6 +79,20 @@ function inkOf(value: BlockValue, format: OutputFormat): string {
   return format === 'midjourney' ? `${colorName(hex).replace(/^an? /, '')} lettering ${hex}` : `Lettering color: ${colorName(hex)} (${hex}).`
 }
 
+/** The letters' outline color, while an outline (字框) is picked. */
+function strokeOf(value: BlockValue, format: OutputFormat): string {
+  if (value.kind !== 'typography' || !value.options.some((id) => id.startsWith('outline-')) || !isHex(value.stroke)) return ''
+  const hex = value.stroke.toLowerCase()
+  return format === 'midjourney' ? `${colorName(hex).replace(/^an? /, '')} letter outlines ${hex}` : `Letter outline color: ${colorName(hex)} (${hex}).`
+}
+
+/** The caption's own words, while 副標 is 自訂. */
+function captionOf(value: BlockValue, format: OutputFormat): string {
+  const words = value.caption?.replace(/\s+/g, ' ').trim()
+  if (value.kind !== 'typography' || !value.options.includes('subline-custom') || !words) return ''
+  return format === 'midjourney' ? `caption "${words}"` : `The caption reads: “${words}”.`
+}
+
 function selected(def: BlockDef | undefined, value: BlockValue, mode: TaskMode) {
   if (!def) return []
   const opts = optionsFor(def, mode)
@@ -97,7 +115,7 @@ function renderBlock(value: BlockValue, mode: TaskMode, format: OutputFormat, va
   const def = value.kind === 'custom' ? undefined : BLOCK_BY_KIND[value.kind]
   const opts = selected(def, value, mode)
   const custom = value.text ? closeCJK(interpolate(value.text, vars).trim()) : ''
-  const background = backgroundOf(value, mode, format) || inkOf(value, format)
+  const background = [backgroundOf(value, mode, format) || inkOf(value, format), strokeOf(value, format), captionOf(value, format)].filter(Boolean).join(format === 'midjourney' ? ', ' : ' ')
   const topic = topicOf(value, format, vars)
 
   if (format === 'midjourney') {

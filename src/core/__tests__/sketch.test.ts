@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { RECIPES as BUILTIN } from './fixtures'
 import { plateParts, resultCropped, sceneOf, sketchSpec } from '../sketch'
+import { BUILTIN as LIBRARY } from '../../data/recipes'
 import { missingBlocks } from '../structure'
 import type { Recipe } from '../types'
 
@@ -64,6 +65,23 @@ describe('sketchSpec', () => {
     expect(sketchSpec(get('clay-character')).framing).toBe('close')
     expect(sketchSpec(get('ukiyoe-landscape')).motif).toBe('landscape')
     expect(sketchSpec(get('tilt-shift-city')).tiltShift).toBe(true)
+  })
+
+  it('sets the place name in letter windows, in clean geometric shapes under a skyline strip', () => {
+    const r = LIBRARY.find((x) => x.id === 'letter-postcard')!
+    const spec = sketchSpec(r)
+    // 副標 is 自動: a caption the model makes up, drawn as bars.
+    expect(spec.text).toEqual({ kind: 'windows', value: 'Paris', caption: '' })
+    expect([spec.look, spec.strip, spec.landmark, spec.w / spec.h]).toEqual(['geometric', true, 'eiffel', 1.5])
+    // The background is an optional picker in 自訂內容: empty, the look's own paper; picked, that color.
+    const pink = { ...r, variables: r.variables.map((v) => (v.key === 'paper' ? { ...v, value: '#ffd6e0' } : v)) }
+    expect([spec.palette.paper === '#ffd6e0', sketchSpec(pink).palette.paper]).toEqual([false, '#ffd6e0'])
+    // The place is a variable (a city, a country or a sight): another name, another landmark and another word.
+    const tokyo = { ...r, variables: r.variables.map((v) => (v.key === 'city' ? { ...v, value: 'Tokyo' } : v)) }
+    expect([sketchSpec(tokyo).landmark, sketchSpec(tokyo).text?.value]).toEqual(['tokyo', 'Tokyo'])
+    // A name typed in Chinese is lettered as typed; a place with no known landmark gets the plain street.
+    const penghu = { ...r, variables: r.variables.map((v) => (v.key === 'city' ? { ...v, value: '澎湖' } : v)) }
+    expect([sketchSpec(penghu).landmark, sketchSpec(penghu).text?.value]).toEqual([undefined, '澎湖'])
   })
 
   it('changes the subject with the occasion it is shown for', () => {

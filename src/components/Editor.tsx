@@ -1,7 +1,7 @@
 import { ArrowLeft, ArrowRight, Check, Lock, Plus, RotateCcw, Save, Trash2, X } from 'lucide-react'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
 import { blockApplies, optionsFor } from '../core/assemble'
-import { BLOCK_BY_KIND, BLOCK_ORDER, BLOCKS, blockLabel, conflictsIn, contradicted, groupLabel, MODE_RULES, optionLines, toggleOption, waiting, type OptionLine } from '../core/blocks'
+import { BLOCK_BY_KIND, BLOCK_ORDER, BLOCKS, blockLabel, conflictsIn, contradicted, groupLabel, MODE_RULES, optionLines, toggleOption, unmet, waiting, type OptionLine } from '../core/blocks'
 import { credited } from '../core/credit'
 import { isLockedPick, resetStacking, restartIn, resettable, settle } from '../core/defaults'
 import { libraryKinds, settledIn, stepDone, stepKinds, stepsFor } from '../core/steps'
@@ -48,14 +48,14 @@ const PAPER = '#f3ede1'
 const INK = '#38393b'
 
 /** The block without one of its optional fields, so a cleared color leaves nothing behind in storage. */
-const withoutKey = (b: BlockValue, key: 'background' | 'ink'): BlockValue => {
+const withoutKey = (b: BlockValue, key: 'background' | 'ink' | 'stroke'): BlockValue => {
   const next = { ...b }
   delete next[key]
   return next
 }
 
 /** The 色彩 block's background color: a swatch that opens the system color picker, and a way back to none. */
-/** A color picker line under a block's chips: 背景色 in 色彩, 文字顏色 in 文字. */
+/** A color picker line under a block's chips: 背景色 in 色彩, 文字顏色 and 字框顏色 in 文字. */
 function ColorPick({ label, start, value, onPick, onClear }: { label: string; start: string; value?: string; onPick: (hex: string) => void; onClear?: () => void }) {
   const m = msg().editor
   return (
@@ -255,7 +255,7 @@ export function Editor({ recipe, isMine, isDraft, dirty, missing, linkedBlock, o
    * Chips for a block, one line per choose-one group plus a line of options that stack. `name` labels a block's
    * single line, when another labelled line (a color picker) follows it, so the two line up.
    */
-  const chipLines = (def: BlockDef | undefined, opts: OptionDef[], isOn: (id: string) => boolean, pick: (id: string) => void, extra: ReactNode, name?: string) => {
+  const chipLines = (def: BlockDef | undefined, opts: OptionDef[], isOn: (id: string) => boolean, pick: (id: string) => void, extra: ReactNode, name?: string, after?: Record<string, ReactNode>) => {
     const lines = (def ? optionLines(def, opts) : []).map((l, _, all) => (name && all.length === 1 ? { ...l, label: name } : l))
     const chip = (o: OptionDef) => {
       const on = isOn(o.id)
@@ -305,29 +305,67 @@ export function Editor({ recipe, isMine, isDraft, dirty, missing, linkedBlock, o
     return (
       <div className="optlines">
         {lines.map((l, k) => (
-          <div key={l.label} className="optline" role="group" aria-label={l.exclusive ? m.oneOfLabel(l.label) : l.label}>
-            <span className="optline-label" aria-hidden>
-              {l.label}
-              {l.exclusive && <em>{m.oneOf}</em>}
-            </span>
-            <div className="chips">
-              {lineChips(l)}
-              {k === lines.length - 1 && extra}
+          <Fragment key={l.label}>
+            <div className="optline" role="group" aria-label={l.exclusive ? m.oneOfLabel(l.label) : l.label}>
+              <span className="optline-label" aria-hidden>
+                {l.label}
+                {l.exclusive && <em>{m.oneOf}</em>}
+              </span>
+              <div className="chips">
+                {lineChips(l)}
+                {k === lines.length - 1 && extra}
+              </div>
             </div>
-          </div>
+            {/* A field that belongs to one line (字框顏色 to 字框, 副標文字 to 副標) sits right under it. */}
+            {after?.[l.label]}
+          </Fragment>
         ))}
       </div>
     )
   }
 
+  /**
+   * The variable a block's text writes out (the city 字母窗景 sets), when a library recipe asks for it in its own
+   * last step: the options that follow that pick (地名寫法, 拼字正確) are about the value typed, so they sit under it.
+   */
+  const byVar = (b: BlockValue) =>
+    guided && settled && b.kind !== 'custom' ? recipe.variables.find((v) => v.kind !== 'color' && b.text?.includes(`{{${v.key}}}`)) : undefined
+
+  /** 字框顏色, offered once a 字框 (細框, 粗框) is picked. */
+  const strokePick = (b: BlockValue, i: number) =>
+    b.kind === 'typography' && b.options.some((id) => id.startsWith('outline-')) ? (
+      <ColorPick label={m.outlineColor} start={INK} value={b.stroke} onPick={(hex) => setBlock(i, { ...b, stroke: hex })} onClear={() => setBlock(i, withoutKey(b, 'stroke'))} />
+    ) : null
+
+  /** 副標文字, offered once 副標 is 自訂. */
+  const captionField = (b: BlockValue, i: number) =>
+    b.kind === 'typography' && b.options.includes('subline-custom') ? (
+      <div className="optline field-line">
+        <label className="optline-label" htmlFor={`caption-${i}`}>
+          {m.caption}
+        </label>
+        <input id={`caption-${i}`} value={b.caption ?? ''} placeholder={m.captionPlaceholder} onChange={(e) => setBlock(i, { ...b, caption: e.target.value })} />
+      </div>
+    ) : null
+
+  /** The fields that belong to one line of 文字, right under it. */
+  const afterLines = (b: BlockValue, i: number) => ({ [groupLabel('outline')]: strokePick(b, i), [groupLabel('subline')]: captionField(b, i) })
+
   const row = (b: BlockValue, i: number) => {
     const def = b.kind === 'custom' ? undefined : BLOCK_BY_KIND[b.kind]
     // Options hidden in this mode stay visible while selected, so they can be turned off.
-    const offered = def ? optionsFor(def, recipe.mode).filter((o) => !o.hideIn?.includes(recipe.mode) || b.options.includes(o.id)) : []
+    // Options that need another (地名寫法 on 字母窗景) wait for it.
+    const offered = def
+      ? optionsFor(def, recipe.mode).filter(
+          (o) => !(o.needs && byVar(b)) && (b.options.includes(o.id) || (!o.hideIn?.includes(recipe.mode) && !unmet(def, o.id, b.options))),
+        )
+      : []
     // A group that waits on another (畫材 on 主要風格) stays hidden while the pick it follows rules out all of it.
     const opts = offered.filter((o) => !o.group || !waiting(o.group, offered, b.options))
     const notes = conflicts.filter((c) => c.a.block === i || c.b.block === i)
-    const textOpen = b.text !== undefined && (b.text !== '' || openText.has(i) || b.kind === 'custom')
+    // A library recipe's text that writes out a variable is the recipe's own wording: the variable is changed in 自訂內容, not the sentence.
+    const templated = library && b.kind !== 'custom' && recipe.variables.some((v) => b.text?.includes(`{{${v.key}}}`))
+    const textOpen = !templated && b.text !== undefined && (b.text !== '' || openText.has(i) || b.kind === 'custom')
     // 文字顏色 shows once there is lettering, unless a color variable in the block's text (a library recipe's) already picks it.
     const inkPick = b.kind === 'typography' && !b.options.includes('none') && !recipe.variables.some((v) => v.kind === 'color' && b.text?.includes(`{{${v.key}}}`))
     const hint = hintOf(b.kind, opts, inkPick)
@@ -371,7 +409,7 @@ export function Editor({ recipe, isMine, isDraft, dirty, missing, linkedBlock, o
             opts,
             (id) => b.options.includes(id),
             (id) => toggle(i, id),
-            !textOpen && (
+            !textOpen && !templated && (
               <button
                 className="chip add"
                 onClick={() => {
@@ -383,6 +421,7 @@ export function Editor({ recipe, isMine, isDraft, dirty, missing, linkedBlock, o
               </button>
             ),
             inkPick ? groupLabel('text') : undefined,
+            byVar(b) ? undefined : afterLines(b, i),
           )}
           {b.kind === 'color' && recipe.mode !== 'grade' && (
             <ColorPick
@@ -427,7 +466,7 @@ export function Editor({ recipe, isMine, isDraft, dirty, missing, linkedBlock, o
   /** A block the recipe does not have yet, offered in the guided view: picking an option adds it. */
   const emptyRow = (kind: Exclude<BlockKind, 'custom'>) => {
     const def = BLOCK_BY_KIND[kind]
-    const opts = optionsFor(def, recipe.mode).filter((o) => !o.hideIn?.includes(recipe.mode))
+    const opts = optionsFor(def, recipe.mode).filter((o) => !o.hideIn?.includes(recipe.mode) && !o.needs)
     const hint = hintOf(kind, opts)
     return (
       <section key={`${kind}-empty`} data-kind={kind} className="row" aria-label={def.label}>
@@ -513,11 +552,17 @@ export function Editor({ recipe, isMine, isDraft, dirty, missing, linkedBlock, o
           <label htmlFor={`var-${v.key}`}>{varLabel(recipe, v)}</label>
           {v.kind === 'color' ? (
             <div className="chips">
-              <label className="chip bg-swatch set" title={m.pickWith(varLabel(recipe, v))}>
-                <span className="dot" style={{ background: v.value }} aria-hidden />
-                {v.value.toUpperCase()}
+              <label className={`chip bg-swatch${isHex(v.value) ? ' set' : ''}`} title={m.pickWith(varLabel(recipe, v))}>
+                <span className="dot" style={isHex(v.value) ? { background: v.value } : undefined} aria-hidden />
+                {isHex(v.value) ? v.value.toUpperCase() : m.pickColor}
                 <input id={`var-${v.key}`} type="color" value={isHex(v.value) ? v.value : PAPER} onChange={(e) => setVar(v.key, e.target.value)} />
               </label>
+              {/* An optional color can go back to none: the recipe's palette picks it then. */}
+              {v.optional && isHex(v.value) && (
+                <button className="chip add" onClick={() => setVar(v.key, '')}>
+                  {m.noColor}
+                </button>
+              )}
             </div>
           ) : (
           <input
@@ -528,6 +573,16 @@ export function Editor({ recipe, isMine, isDraft, dirty, missing, linkedBlock, o
             onChange={(e) => setVar(v.key, e.target.value)}
           />
           )}
+          {recipe.blocks.map((b, i) => {
+            if (b.kind === 'custom' || byVar(b)?.key !== v.key) return null
+            const def = BLOCK_BY_KIND[b.kind]
+            const opts = optionsFor(def, recipe.mode).filter((o) => o.needs && (b.options.includes(o.id) || (!o.hideIn?.includes(recipe.mode) && !unmet(def, o.id, b.options))))
+            return opts.length ? (
+              <div key={i} className="var-opts">
+                {chipLines(def, opts, (id) => b.options.includes(id), (id) => toggle(i, id), null, undefined, afterLines(b, i))}
+              </div>
+            ) : null
+          })}
         </div>
       ))}
     </div>
