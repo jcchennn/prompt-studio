@@ -7,7 +7,8 @@
     <meta name="theme-color" content="#FAFAF9" />
     <meta name="description" content="圖片生成與照片調整的 prompt 產生器：選風格、調細節、預覽、複製。" />
     <script>
-      // Set the appearance before first paint so a dark page never flashes white. Keep in sync with src/theme.ts.
+      // Set the appearance and language before first paint so a dark page never flashes white.
+      // Keep in sync with src/theme.ts and src/i18n (detectLocale, useLocale).
       ;(function () {
         var root = document.documentElement
         var read = function (key) {
@@ -21,6 +22,17 @@
         var dark = mode === 'dark' || (mode !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)
         root.dataset.theme = dark ? 'dark' : 'light'
         root.dataset.style = read('style') || 'gallery'
+        var lang = read('locale')
+        if (lang !== 'zh-Hant' && lang !== 'en') {
+          var langs = navigator.languages || [navigator.language]
+          lang = langs.length ? 'en' : 'zh-Hant'
+          for (var i = 0; i < langs.length; i++) {
+            var l = String(langs[i]).toLowerCase()
+            if (l.indexOf('zh') === 0) { lang = 'zh-Hant'; break }
+            if (l.indexOf('en') === 0) { lang = 'en'; break }
+          }
+        }
+        root.lang = lang
       })()
     </script>
     <title>Prompt Studio</title>

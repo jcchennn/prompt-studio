@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react'
 import { plateParts, type SketchSpec } from '../core/sketch'
 import type { RecipeResult } from '../core/types'
+import { msg } from '../i18n'
 import { Sketch } from './Sketch'
 
 /**
@@ -13,7 +14,7 @@ export function Result({ result, spec, label }: { result: RecipeResult; spec?: S
     return (
       <span className="result fill">
         <img src={result.src} width={result.width} height={result.height} alt={label} loading="lazy" decoding="async" />
-        <span className="result-tag">AI 成果</span>
+        <span className="result-tag">{msg().plate.result}</span>
       </span>
     )
   const tagAt = (p: { x: number; y: number; h: number }): CSSProperties => ({
@@ -25,7 +26,7 @@ export function Result({ result, spec, label }: { result: RecipeResult; spec?: S
       <Sketch spec={spec} art={result.src} whole={result.split} label={label} />
       {(result.split ? [{ kind: 'art' as const, x: 0, y: 0, w: spec.w, h: spec.h }] : plateParts(spec)).map((p) => (
         <span key={p.kind} className={`result-tag${p.kind === 'photo' ? ' drawn' : ''}`} style={tagAt(p)}>
-          {p.kind === 'photo' ? '原照・示意' : 'AI 成果'}
+          {p.kind === 'photo' ? msg().plate.photoStandIn : msg().plate.result}
         </span>
       ))}
     </span>

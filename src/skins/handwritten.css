@@ -13,7 +13,7 @@
 /* ---------- handwriting ---------- */
 :root[data-style="handwritten"] :is(.tab, .search input, .page-head h1, .back, .textfilter, .plate-title, .intro h1, .intro-section h2, .how-title, .empty, .ed-head h1, .title-input, .btn,
   .segmented, .var label, .row h3, .addblock, .label-empty, .copybar .fmt button, .copy,
-  .field label, .appearance, .style-option, .toast) { font-family: var(--hand); }
+  .field label, .appearance, .lang-menu, .style-option, .toast) { font-family: var(--hand); }
 :root[data-style="handwritten"] .n { font-family: var(--font); }
 /* The wordmark is written in Pangolin, which has one weight: drawing it at 400 avoids a faked bold. */
 :root[data-style="handwritten"] .wordmark { font-family: "Pangolin", var(--hand); font-weight: 400; }
@@ -48,7 +48,7 @@
 :root[data-style="handwritten"] .copy:not(.blocked):not(:focus-visible) { outline: 1px solid var(--ink); outline-offset: -1px; }
 :root[data-style="handwritten"] .toast { outline: 1px solid var(--ink); outline-offset: -1px; }
 :root[data-style="handwritten"] .swatch { border-radius: 4px; }
-:root[data-style="handwritten"] .star, :root[data-style="handwritten"] .appearance-btn { border-radius: 4px; }
+:root[data-style="handwritten"] .star, :root[data-style="handwritten"] .appearance-btn, :root[data-style="handwritten"] .lang-btn { border-radius: 4px; }
 
 @media (min-width: 901px) {
   :root[data-style="handwritten"] .label { border-color: var(--ink); border-radius: 200px 10px 220px 8px / 10px 240px 9px 200px; }
