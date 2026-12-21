@@ -415,7 +415,7 @@ The editor opens in 一步一步 by default; 全部展開 shows every block at o
 A palette icon at the right end of the top bar opens a flat popover under the bar: a segmented control for the mode and a two-column grid of style buttons. Each button carries a swatch of that style's real wall, selected fill and accent in the current mode; the chosen one is filled with `--on`.
 
 ### Toast
-Ink rectangle, white 0.8125rem text, centered 32px above the bottom, rising 12px and fading in over 200ms; it closes by itself after 2.2 seconds. On mobile, where the prompt sheet holds the bottom, it drops in 12px under the top bar instead. A toast may carry one action (復原), set after the text in semibold, underlined in the text color: it then stays six seconds, waits while pointed at or focused, and closes once the action is taken.
+Ink rectangle, white 0.8125rem text, centered 12px under the top bar, dropping 12px and fading in over 200ms; it closes by itself after 2.2 seconds. It stays at the top on every screen, since the bottom holds the editor's 下一步 (an iPad held sideways puts the two side by side) and, on mobile, the prompt sheet. A toast may carry one action (復原), set after the text in semibold, underlined in the text color: it then stays six seconds, waits while pointed at or focused, and closes once the action is taken.
 
 ## Do's and Don'ts
 
