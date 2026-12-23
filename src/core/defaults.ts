@@ -66,8 +66,9 @@ export function withDefaults(recipe: Recipe, only?: Set<string>): Recipe {
   let blocks = recipe.blocks
   for (const slot of SLOTS) {
     if (!required.has(slot.kind) || (only && !only.has(slotKey(slot)))) continue
+    // A pasted recipe may hold two blocks of a kind: a pick in either holds the slot.
+    if (blocks.some((b) => b.kind === slot.kind && held(slot, b))) continue
     let i = blocks.findIndex((b) => b.kind === slot.kind)
-    if (i >= 0 && held(slot, blocks[i])) continue
     const against = contradicted(blocks)
     const choices = offered(slot.kind, recipe.mode).filter((o) => inSlot(slot, o) && !against.has(o.id))
     const pick = preferred(slot.prefer, recipe.mode).find((id) => choices.some((o) => o.id === id)) ?? choices[0]?.id
@@ -89,7 +90,10 @@ export function withDefaults(recipe: Recipe, only?: Set<string>): Recipe {
   return blocks === recipe.blocks ? recipe : { ...recipe, blocks }
 }
 
-/** Whether clicking this selected option would leave a required slot empty: then the click does nothing. */
+/**
+ * Whether clicking this selected option would leave a required slot empty: then the click does nothing. Another
+ * block of the same kind that holds the slot (a pasted recipe may have two) leaves the pick free.
+ */
 export function isLockedPick(recipe: Recipe, blockIndex: number, id: string): boolean {
   const b = recipe.blocks[blockIndex]
   if (!b || b.kind === 'custom' || !b.options.includes(id) || !requiredBlocks(recipe.mode).includes(b.kind)) return false
@@ -98,7 +102,8 @@ export function isLockedPick(recipe: Recipe, blockIndex: number, id: string): bo
   if (!o) return false
   const slot = SLOTS.find((s) => s.kind === b.kind && (!s.group || inSlot(s, o)))
   if (!slot) return false
-  return !held(slot, { ...b, options: b.options.filter((x) => x !== id) })
+  const others = recipe.blocks.filter((x, j) => j !== blockIndex && x.kind === b.kind)
+  return !held(slot, { ...b, options: b.options.filter((x) => x !== id) }) && !others.some((x) => held(slot, x))
 }
 
 /** A new recipe: every required choice already picked (an Instagram Stories canvas), ready to swap. */

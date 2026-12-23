@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { assemble } from '../assemble'
 import { conflictsIn, dropConflicts, toggleOption, BLOCK_BY_KIND } from '../blocks'
-import { heldSlots, isLockedPick, newDraft, resetStacking, restartIn, resettable, withDefaults } from '../defaults'
+import { heldSlots, isLockedPick, newDraft, resetStacking, restartIn, resettable, settle, withDefaults } from '../defaults'
+import { parsePrompt } from '../parse'
 import { missingBlocks } from '../structure'
 import type { Recipe, TaskMode } from '../types'
 
@@ -97,5 +98,28 @@ describe('switching mode', () => {
       expect(next.variables).toEqual([])
       expect([next.id, next.title, next.occasions, next.mode]).toEqual([r.id, '京都', ['travel'], mode])
     }
+  })
+})
+
+describe('a pasted recipe with two blocks of a kind', () => {
+  const pasted = parsePrompt('Make a poster of a lighthouse.\nLAYOUT: wide white margins\nRATIO: square\nSTYLE: watercolor')
+  const formats = pasted.blocks.flatMap((b, i) => (b.kind === 'format' ? [i] : []))
+
+  it('fills a required choice once, wherever it is picked', () => {
+    expect(formats).toHaveLength(2)
+    const second = formats[1]
+    const blocks = pasted.blocks.slice()
+    blocks[second] = { ...blocks[second], options: toggleOption(BLOCK_BY_KIND.format, blocks[second].options, 'r-1-1') }
+    const { recipe } = settle(pasted, blocks, second, 'r-1-1')
+    expect(recipe.blocks[formats[0]].options).toEqual([])
+    expect(assemble(recipe, 'midjourney').text.match(/--ar/g)).toHaveLength(1)
+    expect(assemble(recipe, 'paragraph').text).not.toContain('9:16')
+  })
+
+  it('leaves a pick free while the other block holds the same choice', () => {
+    const r: Recipe = { ...pasted, blocks: [...pasted.blocks, { kind: 'style', options: ['hand-drawn'] }, { kind: 'style', options: ['film-35mm'] }] }
+    const at = r.blocks.length - 2
+    expect(isLockedPick(r, at, 'hand-drawn')).toBe(false)
+    expect(isLockedPick({ ...r, blocks: r.blocks.slice(0, -1) }, at, 'hand-drawn')).toBe(true)
   })
 })
