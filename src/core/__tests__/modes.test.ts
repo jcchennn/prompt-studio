@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { assemble, optionsFor, switchMode } from '../assemble'
-import { BLOCK_BY_KIND, BLOCKS, CONFLICTS, contradicted, dropConflicts } from '../blocks'
+import { BLOCK_BY_KIND, BLOCKS, CONFLICTS, contradicted, dropConflicts, refLabel } from '../blocks'
 import { stepsFor } from '../steps'
 import { requiredBlocks } from '../structure'
 import type { Recipe, TaskMode } from '../types'
@@ -76,8 +76,8 @@ describe('contradictions', () => {
     const picked = [{ ...blocks[0], options: ['one-street'] }, blocks[1]]
     const { blocks: next, dropped } = dropConflicts([{ ...picked[0], options: ['negative-space', 'one-street'] }, picked[1]], 'one-street')
     expect(next[0].options).toEqual(['one-street'])
-    expect(dropped).toEqual(['大量留白'])
-    expect(dropConflicts(blocks, 'symmetry').dropped).toEqual(['主次地標'])
+    expect(dropped.map(refLabel)).toEqual(['大量留白'])
+    expect(dropConflicts(blocks, 'symmetry').dropped.map(refLabel)).toEqual(['主次地標'])
   })
 
   it('name the pick an option would take back', () => {

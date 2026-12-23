@@ -64,8 +64,14 @@ export function stepDone(step: Step, recipe: Recipe): boolean {
   return filled || vars
 }
 
+/** A step holding other kinds. Its name and hint stay getters: a spread here, at module load, would fix them in one language. */
+function withKinds(s: Step, kinds: BlockKind[]): Step {
+  const { label, hint } = Object.getOwnPropertyDescriptors(s)
+  return Object.defineProperties({ ...s, kinds }, { label, hint })
+}
+
 /** A library recipe's steps: 版面 (the first step without the task, which would change the settled style), and 構圖與文字. */
-const SETTLED: Step[] = STEPS.filter((s) => s.id === 'job' || s.id === 'layout').map((s) => (s.id === 'job' ? { ...s, kinds: s.kinds.filter((k) => k !== 'task') } : s))
+const SETTLED: Step[] = STEPS.filter((s) => s.id === 'job' || s.id === 'layout').map((s) => (s.id === 'job' ? withKinds(s, s.kinds.filter((k) => k !== 'task')) : s))
 
 /** A library recipe's last step: its variables, already filled with defaults, to adjust if wanted. It holds no blocks. */
 export const PARAMS_STEP: Step = step('params', 'params', [])
@@ -91,3 +97,17 @@ export function stepsFor(recipe: Recipe, library = false): Step[] {
     (s) => s.id === 'finish' || stepKinds(s, recipe.mode).length > 0 || recipe.blocks.some((b) => s.kinds.includes(b.kind) && blockApplies(b, recipe.mode)),
   ).map((s) => ({ ...s, ...s.in?.[recipe.mode] }))
 }
+
+/**
+ * Where a step is among `steps`, by id. A step that is gone gives way to the one that took its place, so saving a
+ * library recipe's copy keeps the editor where it was (自訂內容 becomes 主題, which holds the variables); else the first.
+ */
+export function stepAt(steps: Step[], id: Step['id'] | null): number {
+  const k = steps.findIndex((s) => s.id === id)
+  if (k >= 0) return k
+  const standIn = id === 'params' ? 'content' : id === 'content' ? 'params' : null
+  return Math.max(0, steps.findIndex((s) => s.id === standIn))
+}
+
+/** The step that shows the recipe's variables, if any does. */
+export const varsStep = (steps: Step[]): number => steps.findIndex((s) => s.id === 'content' || s.id === 'params')

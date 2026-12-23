@@ -7,7 +7,7 @@ import { useRoute } from './app/useRoute'
 import { ToastContext, useToast } from './app/useToast'
 import { useWorkingRecipe } from './app/useWorkingRecipe'
 import { AppearanceMenu } from './components/AppearanceMenu'
-import { Editor, EDITOR_VIEWS, type EditorView } from './components/Editor'
+import { Editor, EDITOR_VIEWS, type EditorHandle, type EditorView } from './components/Editor'
 import { Entry } from './components/Entry'
 import { Gallery } from './components/Gallery'
 import { ImportPanel } from './components/ImportPanel'
@@ -73,6 +73,9 @@ export default function App() {
   const [sketchOver, setSketchOver] = useState(false)
   /** Where the editor's back link returns to. */
   const [from, setFrom] = useState<View>({ name: 'start' })
+  /** Each recipe opened gets an editor of its own: its step, notes and open text boxes start over. */
+  const [session, setSession] = useState(0)
+  const editor = useRef<EditorHandle>(null)
 
   const assembled = useMemo(() => assemble(working, format), [working, format])
   const missing = useMemo(() => missingVars(working), [working])
@@ -81,7 +84,7 @@ export default function App() {
     assembled,
     format,
     missing,
-    onMissing: (v) => document.getElementById(`var-${v.key}`)?.focus(),
+    onMissing: (v) => editor.current?.showVar(v.key),
     onCopied: (said) => {
       setChanged(null)
       toaster.show(said)
@@ -135,17 +138,20 @@ export default function App() {
   const q = query.trim().toLowerCase()
   const matches = (r: Recipe) => !q || searchable(r).includes(q)
 
+  /** Another recipe in the editor (or the same one reverted): view choices, marks and the editor itself start over. */
   const reset = () => {
     setScene(undefined)
     setSketchOver(false)
     setChanged(null)
+    setHoverBlock(null)
     copying.clear()
+    setSession((n) => n + 1)
   }
 
   /** The toast whose 復原 reopens what the last recipe opened closed; it goes at the next edit. */
   const reopen = useRef(0)
 
-  const update = (r: Recipe, changedBlock?: number) => {
+  const update = (r: Recipe, changedBlock?: number | null) => {
     if (reopen.current) toaster.close(reopen.current)
     reopen.current = 0
     edit(r)
@@ -302,6 +308,8 @@ export default function App() {
           </button>
           {plateFigure(m.plate.captionShort, 'plate-figure mobile-only')}
           <Editor
+            key={session}
+            ref={editor}
             recipe={working}
             isMine={isMine}
             isDraft={isDraft}

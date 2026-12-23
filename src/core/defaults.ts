@@ -1,5 +1,5 @@
 import { optionsFor } from './assemble'
-import { BLOCK_BY_KIND, BLOCK_ORDER, contradicted, dropConflicts, optionLabel, toggleOption } from './blocks'
+import { BLOCK_BY_KIND, BLOCK_ORDER, contradicted, dropConflicts, toggleOption, type OptionRef } from './blocks'
 import { blockFilled, requiredBlocks } from './structure'
 import type { BlockKind, BlockValue, OptionDef, Recipe, TaskMode } from './types'
 import { varKeys } from './vars'
@@ -130,10 +130,10 @@ export function isBlank(recipe: Recipe): boolean {
 
 export interface Settled {
   recipe: Recipe
-  /** Labels of the picks the change took back, because they contradict it. */
-  dropped: string[]
-  /** Labels of the defaults given back to required choices those took away. */
-  restored: string[]
+  /** The picks the change took back, because they contradict it. */
+  dropped: OptionRef[]
+  /** The defaults given back to required choices those took away. */
+  restored: OptionRef[]
 }
 
 /**
@@ -144,9 +144,7 @@ export function settle(recipe: Recipe, blocks: BlockValue[], i: number, id: stri
   const picked = blocks[i].options.includes(id)
   const { blocks: next, dropped } = picked ? dropConflicts(blocks, id) : { blocks, dropped: [] }
   const filled = withDefaults({ ...recipe, blocks: next }, heldSlots({ ...recipe, blocks }))
-  const restored = filled.blocks.flatMap((b, k) =>
-    b.options.filter((x) => !next[k]?.options.includes(x)).map((x) => optionLabel(b.kind, x)),
-  )
+  const restored = filled.blocks.flatMap((b, k) => b.options.filter((x) => !next[k]?.options.includes(x)).map((x): OptionRef => ({ kind: b.kind, id: x })))
   return { recipe: filled, dropped, restored }
 }
 

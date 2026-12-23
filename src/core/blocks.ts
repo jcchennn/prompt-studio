@@ -387,6 +387,13 @@ export function optionOf(kind: BlockKind, id: string): OptionDef | undefined {
 /** An option's chip label in the interface language, or its id when the library no longer has it. */
 export const optionLabel = (kind: BlockKind, id: string) => optionOf(kind, id)?.label ?? id
 
+/** An option as picked in a block of a kind. Its label is read when shown, so it follows the interface language. */
+export interface OptionRef {
+  kind: BlockKind
+  id: string
+}
+export const refLabel = (r: OptionRef): string => optionLabel(r.kind, r.id)
+
 /**
  * Option pairs that contradict each other across blocks (or across groups in one block).
  * The editor flags them instead of preventing them, since the user may mean it.
@@ -554,12 +561,12 @@ export const partnersOf = (id: string): ReadonlySet<string> => PARTNERS.get(id) 
  * Picking an option takes back whatever contradicts it anywhere in the recipe, the way a group
  * takes back its other options inside one block. Returns the new blocks and the labels taken back.
  */
-export function dropConflicts(blocks: BlockValue[], id: string): { blocks: BlockValue[]; dropped: string[] } {
+export function dropConflicts(blocks: BlockValue[], id: string): { blocks: BlockValue[]; dropped: OptionRef[] } {
   const partners = partnersOf(id)
-  const dropped: string[] = []
+  const dropped: OptionRef[] = []
   const next = blocks.map((b) => {
     if (b.kind === 'custom' || !b.options.some((x) => partners.has(x))) return b
-    for (const x of b.options) if (partners.has(x)) dropped.push(optionLabel(b.kind, x))
+    for (const x of b.options) if (partners.has(x)) dropped.push({ kind: b.kind, id: x })
     return { ...b, options: b.options.filter((x) => !partners.has(x)) }
   })
   return { blocks: next, dropped }

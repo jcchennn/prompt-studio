@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { BLOCK_ORDER } from '../blocks'
-import { libraryKinds, PARAMS_STEP, STEPS, stepDone, stepIndexOf, stepKinds, stepsFor } from '../steps'
+import { setLocale } from '../../i18n'
+import { libraryKinds, PARAMS_STEP, STEPS, stepAt, stepDone, stepIndexOf, stepKinds, stepsFor, varsStep } from '../steps'
 import { RECIPES as BUILTIN } from './fixtures'
 
 describe('guided steps', () => {
@@ -46,6 +47,25 @@ describe('a library recipe', () => {
   it('keeps every step of a 照片調色 recipe, and of the user’s own recipes', () => {
     expect(stepsFor(grade, true)).toEqual(stepsFor(grade))
     expect(stepsFor(generate).map((s) => s.id)).toEqual(['job', 'content', 'look', 'layout', 'finish'])
+  })
+
+  it('keeps its place when saved as a copy: 自訂內容 becomes 主題, where the variables are', () => {
+    const library = stepsFor(generate, true)
+    const own = stepsFor(generate)
+    expect(own[stepAt(own, 'params')].id).toBe('content')
+    expect(own[stepAt(own, 'layout')].id).toBe('layout')
+    expect(library[stepAt(library, 'content')].id).toBe('params')
+    expect(stepAt(library, 'look')).toBe(0)
+    expect(stepAt(library, null)).toBe(0)
+    expect(library[varsStep(library)].id).toBe('params')
+    expect(own[varsStep(own)].id).toBe('content')
+  })
+
+  it('names its steps in the language shown', () => {
+    setLocale('en')
+    const english = stepsFor(generate, true).map((s) => s.label)
+    setLocale('zh-Hant')
+    expect(english).toEqual(['Canvas', 'Composition and text', 'Your details'])
   })
 
   it('counts the parameters step done once every variable is filled', () => {
