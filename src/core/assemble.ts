@@ -2,7 +2,7 @@ import { BLOCK_BY_KIND, blockHeading, canvasOf, MODE_RULES, rulesFor } from './b
 import { hasCJK } from './cjk'
 import { colorName, isHex } from './colorName'
 import type { BlockDef, BlockValue, OptionDef, OutputFormat, Recipe, Segment, TaskMode, VarDef } from './types'
-import { replaceVars, varKeys, withoutSentences, wordsOf } from './vars'
+import { namedColor, replaceVars, varKeys, withoutSentences, wordsOf } from './vars'
 
 /** A picked color as the prompt says it: a plain English name, then the exact code, e.g. "a soft cream (#f6f1e6)". */
 export const colorPhrase = (hex: string) => `${colorName(hex.toLowerCase())} (${hex.toLowerCase()})`
@@ -62,16 +62,19 @@ const stripEnd = (s: string) => s.trim().replace(/[.。]+$/, '')
 /** A Chinese sentence typed without an ending gets a 。, so it does not run into the English that follows. */
 const closeCJK = (s: string) => (hasCJK(s.slice(-1)) ? `${s}。` : s)
 
-/** The picked background as a sentence: a plain color name, then the exact code. Grading never repaints a background. */
-function backgroundOf(value: BlockValue, mode: TaskMode, format: OutputFormat): string {
-  if (value.kind !== 'color' || mode === 'grade' || !isHex(value.background)) return ''
+/**
+ * The picked background as a sentence: a plain color name, then the exact code. Grading never repaints a
+ * background, and a color variable the block's text names says the color instead (`namedColor`).
+ */
+function backgroundOf(value: BlockValue, mode: TaskMode, format: OutputFormat, vars: VarDef[]): string {
+  if (value.kind !== 'color' || mode === 'grade' || !isHex(value.background) || namedColor(value, vars)) return ''
   const hex = value.background.toLowerCase()
   return format === 'midjourney' ? `${colorName(hex).replace(/^an? /, '')} background ${hex}` : `Background color: ${colorName(hex)} (${hex}).`
 }
 
 /** The picked lettering color, said the same way. No text (不放字) means no lettering to color. */
-function inkOf(value: BlockValue, format: OutputFormat): string {
-  if (value.kind !== 'typography' || value.options.includes('none') || !isHex(value.ink)) return ''
+function inkOf(value: BlockValue, format: OutputFormat, vars: VarDef[]): string {
+  if (value.kind !== 'typography' || value.options.includes('none') || !isHex(value.ink) || namedColor(value, vars)) return ''
   const hex = value.ink.toLowerCase()
   return format === 'midjourney' ? `${colorName(hex).replace(/^an? /, '')} lettering ${hex}` : `Lettering color: ${colorName(hex)} (${hex}).`
 }
@@ -162,7 +165,7 @@ function renderBlock(value: BlockValue, mode: TaskMode, format: OutputFormat, va
   const def = value.kind === 'custom' ? undefined : BLOCK_BY_KIND[value.kind]
   const opts = selected(def, value, mode)
   const custom = value.text ? closeCJK(interpolate(value.text, vars).trim()) : ''
-  const background = [backgroundOf(value, mode, format) || inkOf(value, format), strokeOf(value, format), captionOf(value, format)].filter(Boolean).join(format === 'midjourney' ? ', ' : ' ')
+  const background = [backgroundOf(value, mode, format, vars) || inkOf(value, format, vars), strokeOf(value, format), captionOf(value, format)].filter(Boolean).join(format === 'midjourney' ? ', ' : ' ')
   const topic = topicOf(value, format, vars)
 
   if (format === 'midjourney') {

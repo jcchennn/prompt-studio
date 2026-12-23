@@ -50,11 +50,13 @@ describe('lettering color', () => {
     expect(assemble(r, 'paragraph').text).toBe('No text in the image.')
   })
 
-  it('colors the sketch lettering, ahead of a color variable', () => {
+  it('colors the sketch lettering with the picker, unless the text names a color variable, which then decides', () => {
     const typo = { kind: 'typography' as const, options: ['handwritten-bottom'], text: 'Lettering color: {{ink}}.', ink: '#1F3A68' }
     const r = { ...withBlocks([...base.blocks.filter((b) => b.kind !== 'typography'), typo]), variables: [{ key: 'ink', label: '文字顏色', value: '#6f86a0', kind: 'color' as const }] }
-    expect(sketchSpec(r).text?.color).toBe('#1f3a68')
-    expect(sketchSpec({ ...r, blocks: r.blocks.map((b) => (b.kind === 'typography' ? { ...b, ink: undefined } : b)) }).text?.color).toBe('#6f86a0')
+    // The picker is hidden while the text names a variable: a pick left from before says nothing, in the sketch or the prompt.
+    expect(sketchSpec(r).text?.color).toBe('#6f86a0')
+    expect(assemble(r, 'paragraph').text.match(/Lettering color/g)).toHaveLength(1)
+    expect(sketchSpec({ ...r, blocks: r.blocks.map((b) => (b.kind === 'typography' ? { ...b, text: undefined } : b)) }).text?.color).toBe('#1f3a68')
   })
 })
 
@@ -263,5 +265,16 @@ describe('color variables', () => {
     const spec = sketchSpec(vars('#1f3a68', '#c0392b'))
     expect(spec.palette.paper).toBe('#1f3a68')
     expect(spec.text).toMatchObject({ kind: 'hand', color: '#c0392b', value: '' })
+  })
+
+  it('decide the background over a picked one, so the prompt names one background and the sketch draws it', () => {
+    // A copy of 水彩方格拼貼 whose background was picked while the variable already named it.
+    const picked = vars('#f6f1e6', '#6f86a0')
+    const both = { ...picked, blocks: picked.blocks.map((b) => (b.kind === 'color' ? { ...b, background: '#1f3a5f' } : b)) }
+    const text = assemble(both, 'paragraph').text
+    expect(text.match(/Background color/g)).toHaveLength(1)
+    expect(text).toContain('#f6f1e6')
+    expect(assemble(both, 'midjourney').text).not.toContain('#1f3a5f')
+    expect(sketchSpec(both).palette.paper).toBe('#f6f1e6')
   })
 })

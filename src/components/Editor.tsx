@@ -8,7 +8,7 @@ import { libraryKinds, settledIn, stepDone, stepKinds, stepsFor } from '../core/
 import { MODES } from '../core/taxonomy'
 import { missingBlocks, requiredBlocks } from '../core/structure'
 import type { BlockDef, BlockKind, BlockValue, OptionDef, Recipe, TaskMode, VarDef } from '../core/types'
-import { blockNamesVar, namesVar } from '../core/vars'
+import { blockNamesVar, namedColor, namesVar } from '../core/vars'
 import { msg, recipeTitle, varLabel } from '../i18n'
 import { Credit } from './Credit'
 
@@ -367,8 +367,11 @@ export function Editor({ recipe, isMine, isDraft, dirty, missing, linkedBlock, o
     // A library recipe's text that writes out a variable is the recipe's own wording: the variable is changed in 自訂內容, not the sentence.
     const templated = library && b.kind !== 'custom' && recipe.variables.some((v) => namesVar(b.text, v.key))
     const textOpen = !templated && b.text !== undefined && (b.text !== '' || openText.has(i) || b.kind === 'custom')
-    // 文字顏色 shows once there is lettering, unless a color variable in the block's text (a library recipe's) already picks it.
-    const inkPick = b.kind === 'typography' && !b.options.includes('none') && !recipe.variables.some((v) => v.kind === 'color' && namesVar(b.text, v.key))
+    // 文字顏色 shows once there is lettering, and 背景色 outside 照片調色, unless a color variable in the block's text
+    // (a library recipe's) already picks the color: the variable then decides, in the prompt and the sketch alike.
+    const ownColor = !namedColor(b, recipe.variables)
+    const inkPick = b.kind === 'typography' && !b.options.includes('none') && ownColor
+    const paperPick = b.kind === 'color' && recipe.mode !== 'grade' && ownColor
     const hint = hintOf(b.kind, opts, inkPick)
     // A long block of stacking options can be reset in one click, when that would change something.
     const reset = resettable(b.kind, recipe.mode) ? resetStacking(recipe, i) : recipe
@@ -424,7 +427,7 @@ export function Editor({ recipe, isMine, isDraft, dirty, missing, linkedBlock, o
             inkPick ? groupLabel('text') : undefined,
             byVar(b) ? undefined : afterLines(b, i),
           )}
-          {b.kind === 'color' && recipe.mode !== 'grade' && (
+          {paperPick && (
             <ColorPick
               label={m.background}
               start={PAPER}

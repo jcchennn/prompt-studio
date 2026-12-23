@@ -1,4 +1,4 @@
-import type { BlockValue } from './types'
+import type { BlockValue, VarDef } from './types'
 
 /*
  * Variables in a recipe's words: `{{key}}`, spaces inside the braces allowed. One definition for the prompt,
@@ -49,3 +49,10 @@ export function withoutSentences(text: string, keys: ReadonlySet<string>): strin
   const kept = sentences(text).filter((s) => !varKeys(s).some((k) => keys.has(k)))
   return kept.join('').replace(/[^\S\n]+\n/g, '\n')
 }
+
+/**
+ * The color variable a block's free text names (watercolor-tiles' 「Background color: {{paper}}.」), if any. It
+ * decides the block's color: the block's own picker is then hidden and says nothing, so the prompt, the sketch
+ * and the variable field always name the same color.
+ */
+export const namedColor = (b: BlockValue, vars: VarDef[]) => vars.find((v) => v.kind === 'color' && namesVar(b.text, v.key))

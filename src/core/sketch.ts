@@ -1,7 +1,7 @@
 import { isHex } from './colorName'
 import { BLOCK_BY_KIND, canvasOf } from './blocks'
 import type { Occasion, Recipe, RecipeResult } from './types'
-import { namesVar, replaceVars, withoutSentences } from './vars'
+import { namedColor, replaceVars, withoutSentences } from './vars'
 
 /**
  * Turns a recipe into a description of its sketch preview: ratio, layout, palette,
@@ -283,16 +283,20 @@ function fill(text: string, recipe: Recipe): string {
   return replaceVars(text, (key) => recipe.variables.find((x) => x.key === key)?.value.trim() ?? '')
 }
 
-/** The value of a color variable a block's free text names, if any. */
-function pickedColor(recipe: Recipe, kind: string): string | undefined {
-  const text = recipe.blocks.filter((b) => b.kind === kind).map((b) => b.text ?? '').join(' ')
-  return recipe.variables.find((v) => v.kind === 'color' && isHex(v.value) && namesVar(text, v.key))?.value.toLowerCase()
+/**
+ * A block's color: the color variable its text names decides when there is one (empty, it gives none, as in the
+ * prompt); otherwise the block's own picker.
+ */
+function colorOf(recipe: Recipe, kind: 'color' | 'typography', own: 'background' | 'ink'): string | undefined {
+  const blocks = recipe.blocks.filter((b) => b.kind === kind)
+  const named = blocks.map((b) => namedColor(b, recipe.variables)).find(Boolean)
+  const hex = named ? named.value : blocks.map((b) => b[own]).find(isHex)
+  return isHex(hex) ? hex.toLowerCase() : undefined
 }
 
 function textOf(recipe: Recipe): SketchText | undefined {
   const t = textKind(recipe)
-  const ink = recipe.blocks.find((b) => b.kind === 'typography')?.ink
-  const color = isHex(ink) ? ink.toLowerCase() : pickedColor(recipe, 'typography')
+  const color = colorOf(recipe, 'typography', 'ink')
   return t && color ? { ...t, color } : t
 }
 
@@ -375,7 +379,7 @@ export function sketchSpec(recipe: Recipe, occasion?: Occasion): SketchSpec {
   const technique: Technique =
     TECHNIQUE.find(([id]) => style.includes(id))?.[1] ??
     (recipe.mode === 'grade' || task.includes('gen-photo') || task.includes('tf-grade') ? 'photo' : medium ? 'line' : 'blank')
-  const background = recipe.blocks.find((b) => b.kind === 'color' && isHex(b.background))?.background ?? pickedColor(recipe, 'color')
+  const background = colorOf(recipe, 'color', 'background')
 
   let palette = { ...BASE[technique], colors: [...BASE[technique].colors] }
   for (const id of color) palette = { ...palette, ...COLOR_OVERRIDE[id] }
