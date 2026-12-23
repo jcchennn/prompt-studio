@@ -1,7 +1,8 @@
 import { Check, ChevronDown, ChevronUp, Copy } from 'lucide-react'
-import { Fragment, useState, type ReactNode } from 'react'
-import { hasCJK, type Assembled } from '../core/assemble'
-import { canTranslate } from '../translate'
+import { Fragment, useState, useSyncExternalStore, type ReactNode } from 'react'
+import type { Assembled } from '../core/assemble'
+import { hasCJK } from '../core/cjk'
+import { canTranslate, onTranslateSupport } from '../translate'
 import type { OutputFormat, Recipe, VarDef } from '../core/types'
 import { msg, number } from '../i18n'
 
@@ -28,6 +29,8 @@ interface Props {
 }
 
 const esc = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+/** A value as a whole word where it starts or ends with a letter, so a city named Art never marks “artwork”. */
+const word = (t: string) => `${/^\w/.test(t) ? '\\b' : ''}${esc(t)}${/\w$/.test(t) ? '\\b' : ''}`
 
 /** Marks filled variable values in gallery blue and unfilled ones in red. Display only; copied text is unchanged. */
 function markVars(text: string, vars: VarDef[], missing: VarDef[]) {
@@ -35,7 +38,7 @@ function markVars(text: string, vars: VarDef[], missing: VarDef[]) {
   const filled = vars.filter((v) => v.value.trim().length >= 2 && !missing.includes(v)).map((v) => v.value.trim())
   const tokens = [...miss, ...filled]
   if (!tokens.length) return text
-  const re = new RegExp(`(${tokens.map(esc).join('|')})`, 'g')
+  const re = new RegExp(`(${tokens.map(word).join('|')})`, 'g')
   return text.split(re).map((part, i) =>
     miss.includes(part) ? (
       <span key={i} className="var-missing">{part}</span>
@@ -47,21 +50,19 @@ function markVars(text: string, vars: VarDef[], missing: VarDef[]) {
   )
 }
 
+/** Lower-cases a first letter that only starts a sentence: "Gradients" reads "gradients", "HDR halos" stays. */
+const lowerFirst = (s: string) => (/^\p{Lu}\p{Ll}/u.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s)
+
 export function WallLabel(p: Props) {
   const [expanded, setExpanded] = useState(false)
   const [brokenImage, setBrokenImage] = useState<string>()
+  const translates = useSyncExternalStore(onTranslateSupport, canTranslate, canTranslate)
   const { recipe, assembled, format } = p
   // The Avoid note is typeset as its own line on the label (paragraph/sections); copy text is unaffected.
+  // Everything else reads exactly as copied: each segment keeps the separator and heading assemble gave it.
   const avoidSeg = format === 'midjourney' ? undefined : assembled.segments.find((s) => s.kind === 'avoid')
   const segs = assembled.segments.filter((s) => s !== avoidSeg)
   const avoidText = avoidSeg?.text.replace(/^avoid:?\s*/i, '').replace(/\.$/, '').replace(/\n/g, ', ')
-  const multiline = segs.some((s) => s.text.includes('\n'))
-  const sep = (i: number) => {
-    if (i === 0) return ''
-    if (format === 'sections') return '\n\n'
-    if (format === 'midjourney') return segs[i].heading === 'PARAMS' ? ' ' : ', '
-    return multiline ? '\n\n' : ' '
-  }
 
   const src = recipe.source
   const m = msg().label
@@ -80,7 +81,7 @@ export function WallLabel(p: Props) {
       {p.plate}
       <button className="prompt-toggle" aria-expanded={p.promptOpen} aria-controls="wall-label" onClick={p.onTogglePrompt}>
         <span>
-          Prompt<span className="count"> · {chars}</span>
+          {m.prompt}<span className="count"> · {chars}</span>
           {recipe.mode !== 'generate' && <span className="count"> · {m.uploadPhotos}</span>}
           {p.missing.length > 0 && <span className="prompt-missing"> · {m.missingVars(p.missing.length)}</span>}
         </span>
@@ -105,7 +106,7 @@ export function WallLabel(p: Props) {
           <p className="body" aria-live="polite">
             {segs.map((s, i) => (
               <Fragment key={`${s.blockIndex}-${i}`}>
-                {sep(i)}
+                {i > 0 && s.sep}
                 <span
                   className={`seg${p.linkedBlock === s.blockIndex ? ' linked' : ''}${p.changedBlock === s.blockIndex ? ' changed' : ''}`}
                   onMouseEnter={() => {
@@ -114,7 +115,7 @@ export function WallLabel(p: Props) {
                   }}
                   onMouseLeave={() => p.onHoverBlock(null)}
                 >
-                  {format === 'sections' && !(i === 0 && s.kind === 'task') && <span className="hd">{s.heading}</span>}
+                  {s.titled && <span className="hd">{s.heading}</span>}
                   {markVars(s.text, recipe.variables, p.missing)}
                 </span>
               </Fragment>
@@ -131,12 +132,12 @@ export function WallLabel(p: Props) {
             }}
             onMouseLeave={() => p.onHoverBlock(null)}
           >
-            Avoid — {avoidText.charAt(0).toLowerCase() + avoidText.slice(1)}
+            Avoid — {lowerFirst(avoidText)}
           </p>
         )}
 
         {format === 'midjourney' && hasCJK(assembled.text) &&
-          (canTranslate() ? (
+          (translates ? (
             <p className="lang-note">{m.translateNote}</p>
           ) : (
             <p className="lang-note warn">{m.translateWarn}</p>

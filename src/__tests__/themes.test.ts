@@ -37,13 +37,15 @@ const PAIRS = [
   ['ok-ink', 'ok'],
 ]
 
-// Tokens only some styles set: their own top bar, and a hue per kind of block
+// Tokens only some styles set: their own top bar, a hue per kind of block, and colors their skin draws with
 const OPTIONAL_PAIRS = [
   ['bar-ink', 'bar'],
   ['bar-mute', 'bar'],
+  ['bar-on-ink', 'bar-on'],
+  ['bar-on-ink', 'bar-on-hover'],
   ...[1, 2, 3, 4, 5].flatMap((i) => [['on-ink', `hue-${i}`], [`hue-${i}`, 'wall'], [`hue-${i}`, 'accent-tint']]),
 ]
-const isOptional = (token: string) => /^(bar|hue-)/.test(token)
+const isOptional = (token: string) => /^(bar|hue-|deco-)/.test(token)
 
 const palettes = STYLES.flatMap((s) => [
   { name: `${s.id} light`, selector: `[data-style="${s.id}"]` },

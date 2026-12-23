@@ -2,18 +2,15 @@
 :root[data-style="ticket"] {
   --font: "Barlow Semi Condensed", "Noto Sans TC Variable", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
   --font-chip: "Inter Tight", var(--font);
-  --carrier-red: #d7263d;
-  --coupon-head: #12306b;
 }
-:root[data-style="ticket"][data-theme="dark"] { --coupon-head: #2a4a94; }
-:root[data-style="ticket"] .topbar { box-shadow: inset 0 -4px 0 var(--carrier-red); }
+:root[data-style="ticket"] .topbar { box-shadow: inset 0 -4px 0 var(--deco-carrier-red); }
 :root[data-style="ticket"] .tab[aria-current="page"]::after { bottom: 3px; }
 
 @media (min-width: 901px) {
   :root[data-style="ticket"] .label {
     background-image:
-      linear-gradient(var(--coupon-head), var(--coupon-head)),
-      linear-gradient(var(--carrier-red), var(--carrier-red)),
+      linear-gradient(var(--deco-coupon-head), var(--deco-coupon-head)),
+      linear-gradient(var(--deco-carrier-red), var(--deco-carrier-red)),
       radial-gradient(circle, var(--wall) 0 3.5px, transparent 4px);
     background-size: 100% 14px, 100% 4px, 16px 16px;
     background-position: 0 0, 0 14px, 4px 22px;

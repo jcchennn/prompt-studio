@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import { isOccasion, OCCASION_OF } from '../core/taxonomy'
+import { PAGES } from '../pages'
 import { parseLocation, pathOf, type View } from '../route'
 
 const VIEWS: View[] = [
@@ -44,5 +46,24 @@ describe('routes', () => {
   it('an unknown path or one outside the base opens the home page', () => {
     expect(parseLocation('/nope', '', '/')).toEqual({ name: 'start' })
     expect(parseLocation('/elsewhere/all', '', '/prompt-studio/')).toEqual({ name: 'start' })
+  })
+})
+
+describe('an occasion in the path', () => {
+  it('is one of the occasion ids, never a property every object has', () => {
+    expect(isOccasion('travel')).toBe(true)
+    expect(isOccasion('pet')).toBe(true)
+    for (const key of ['toString', 'constructor', '__proto__', 'hasOwnProperty']) {
+      expect(isOccasion(key)).toBe(false)
+      expect(parseLocation(`/${key}`, '', '/')).toEqual({ name: 'start' })
+    }
+  })
+})
+
+describe('the pages the build writes', () => {
+  it('give every view and every retired occasion a page, each opening a view', () => {
+    for (const v of VIEWS) if (v.name !== 'start') expect(PAGES, pathOf(v, '/')).toContain(pathOf(v, '/').slice(1))
+    for (const id of Object.keys(OCCASION_OF)) expect(PAGES).toContain(id)
+    for (const page of PAGES) expect(parseLocation(`/${page}`, '', '/').name, page).not.toBe('start')
   })
 })

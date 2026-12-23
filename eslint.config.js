@@ -11,7 +11,6 @@ export default tseslint.config(
     files: ['**/*.{ts,tsx}'],
     languageOptions: {
       ecmaVersion: 2020,
-      globals: globals.browser,
     },
     plugins: {
       'react-hooks': reactHooks,
@@ -25,4 +24,7 @@ export default tseslint.config(
       ],
     },
   },
+  // The app runs in the browser; the crawler, the Vite config and the tests (vitest) run in Node.
+  { files: ['src/**/*.{ts,tsx}'], languageOptions: { globals: globals.browser } },
+  { files: ['scripts/**/*.ts', 'vite.config.ts', 'src/**/__tests__/**/*.{ts,tsx}'], languageOptions: { globals: globals.node } },
 )

@@ -79,6 +79,9 @@ export const zhHant = {
     unfavorite: (title: string) => `取消收藏「${title}」`,
     noMatch: (q: string) => `找不到符合「${q}」的配方。試試風格名稱，例如「繪本」或「底片」。`,
     noCombo: '這個組合沒有配方，換一個篩選看看。',
+    /** Under a page's heading while the top bar's search narrows it. */
+    filtered: (q: string) => `只列出符合「${q}」的配方。`,
+    clearSearch: '清除搜尋',
     noteWithResults: '標「AI 成果」的圖是用該配方實際生成的；其他圖是依積木規則畫出的示意，用來比較版面、配色和筆觸，不是 AI 生成的結果。',
     note: '圖是依積木規則畫出的示意，用來比較版面、配色和筆觸，不是 AI 生成的結果。',
     // Empty states read around their buttons: before, button, between, button, after.
@@ -114,12 +117,22 @@ export const zhHant = {
     blocked: '瀏覽器擋住了剪貼簿，請手動選取預覽文字複製。',
   },
 
+  crash: {
+    title: '畫面出了點問題',
+    body: '你的配方都還在。重新載入通常就能恢復；如果還是一樣，就從一份新配方開始，「我的配方」和收藏都不受影響，剛才開著的配方也會另外留一份。',
+    reload: '重新載入',
+    fresh: '從新配方開始',
+  },
+
   recipe: {
     mineSuffix: '（我的版本）',
     saved: '已存到「我的配方」',
     confirmDelete: (title: string) => `刪除「${title}」？這個動作無法復原。`,
     deleted: '已刪除',
     imported: (blocks: number, vars: number) => `已匯入：${blocks} 個積木${vars ? `、${vars} 個變數` : ''}`,
+    /** Another recipe took the place of work that was never saved; the toast's 復原 brings it back. */
+    closed: (title: string) => `已關閉沒存的「${title}」。`,
+    importedOver: (blocks: number, vars: number, title: string) => `已匯入：${blocks} 個積木${vars ? `、${vars} 個變數` : ''}。已關閉沒存的「${title}」。`,
   },
 
   editor: {
@@ -135,6 +148,7 @@ export const zhHant = {
     modeGroup: '任務類型',
     switchTo: (mode: string) => `換成${mode}，後面的設定都會重設`,
     switched: (mode: string) => `已換成「${mode}」，後面的設定都重設了。`,
+    switchedBack: (mode: string) => `已換回「${mode}」，原本的設定都回來了。`,
     undo: '復原',
     swapped: (label: string, dropped: string[], restored: string[]) =>
       `選了「${label}」，已取消和它矛盾的${list(dropped)}${restored.length ? `，改選${list(restored)}` : ''}。`,
@@ -144,6 +158,10 @@ export const zhHant = {
     required: '必選',
     optional: '選填',
     pickOne: '單選',
+    /** Joins a block's hints (必選・單選). */
+    hints: (parts: string[]) => parts.join('・'),
+    /** A required block still missing, on the last step's chip: the block and the step it is decided in. */
+    neededIn: (block: string, step: string) => `${block}・${step}`,
     oneOf: '擇一',
     oneOfLabel: (line: string) => `${line}，擇一`,
     collapse: '收合',
@@ -154,7 +172,7 @@ export const zhHant = {
     resetAll: '取消這裡可多選的選項',
     customText: '自訂文字',
     customTextLabel: (block: string) => `${block}的自訂文字`,
-    customTextPlaceholder: '寫一句補充，中文或英文都可以，可以用 {{變數}}',
+    customTextPlaceholder: '寫一句補充，中文或英文都可以',
     removeBlock: (block: string) => `移除「${block}」積木`,
     background: '背景色',
     textColor: '文字顏色',
@@ -174,6 +192,7 @@ export const zhHant = {
     varPlaceholder: (label: string) => `輸入${label}`,
     rules: '固定規則',
     rulesHint: '一定會加，不能改',
+    rulesOwnTask: '任務已經寫明怎麼處理照片，所以不加',
     steps: '步驟',
     stepDone: '（已完成）',
     stepOf: (at: number, total: number, label: string) => `第 ${at} 步，共 ${total} 步：${label}`,
@@ -212,6 +231,8 @@ export const zhHant = {
   },
 
   label: {
+    /** The folded prompt's name, before its length. */
+    prompt: 'Prompt',
     preview: 'Prompt 預覽',
     collapse: '收合預覽',
     expand: '展開預覽',
@@ -234,7 +255,11 @@ export const zhHant = {
     title: '匯入 prompt',
     defaultTitle: '匯入的配方',
     lede: '把在 Threads、Instagram 收藏的 prompt 整段貼進來，系統會自動切成積木，存進「我的配方」。',
-    rules: ['全大寫的標題行（FORMAT、COLOR、AVOID…）和「風格：」這類標籤，會變成各自的積木', '【倫敦】、[城市]、{角色} 這類括號會變成可以填寫的變數', '「指令：」前面的作者說明會自動略過'],
+    rules: [
+      '全大寫的標題行（FORMAT、COLOR、AVOID…）和「風格：」這類標籤，會變成各自的積木；NO TEXT 這類全大寫的句子照原樣保留',
+      '【倫敦】、[城市]、{角色}、{{city}} 這類括號會變成可以填寫的變數',
+      '「指令：」或「Prompt:」前面的作者說明會自動略過',
+    ],
     name: '名稱',
     namePlaceholder: '例如：復古旅行繪本',
     url: '原文連結（選填，會顯示在出處）',

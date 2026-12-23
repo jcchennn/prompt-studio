@@ -1,29 +1,27 @@
 import { Check, Globe } from 'lucide-react'
+import { useRef } from 'react'
 import { LOCALES, msg, type Locale } from '../i18n'
+import { PopoverMenu, type PopoverHandle } from './PopoverMenu'
 
 /**
  * The top bar's language menu: a globe that drops down every language, each named in itself and marked with its own
- * lang, so a reader who cannot read the page still finds theirs. Uses the native popover, like the appearance menu.
+ * lang, so a reader who cannot read the page still finds theirs. A pick closes it.
  */
 export function LanguageMenu({ locale, setLocale }: { locale: Locale; setLocale: (l: Locale) => void }) {
   const label = msg().settings.language
+  const menu = useRef<PopoverHandle>(null)
   const pick = (l: Locale) => {
     setLocale(l)
-    document.getElementById('language')?.hidePopover()
+    menu.current?.close()
   }
   return (
-    <>
-      <button className="lang-btn" popoverTarget="language" aria-label={label} title={label}>
-        <Globe size={18} strokeWidth={1.75} />
-      </button>
-      <div id="language" className="lang-menu" popover="auto" role="dialog" aria-label={label}>
-        {LOCALES.map((l) => (
-          <button key={l.id} lang={l.id} aria-pressed={locale === l.id} onClick={() => pick(l.id)}>
-            {l.name}
-            {locale === l.id && <Check size={14} aria-hidden />}
-          </button>
-        ))}
-      </div>
-    </>
+    <PopoverMenu ref={menu} label={label} buttonClass="lang-btn" icon={<Globe size={18} strokeWidth={1.75} />} className="lang-menu">
+      {LOCALES.map((l) => (
+        <button key={l.id} lang={l.id} aria-pressed={locale === l.id} onClick={() => pick(l.id)}>
+          {l.name}
+          {locale === l.id && <Check size={14} aria-hidden />}
+        </button>
+      ))}
+    </PopoverMenu>
   )
 }

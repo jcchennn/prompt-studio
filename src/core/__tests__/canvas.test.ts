@@ -8,6 +8,7 @@ const recipe = (format: string[]): Recipe => ({
   id: 'canvas-test',
   title: 't',
   mode: 'generate',
+  tags: [],
   variables: [],
   source: { platform: 'self' },
   blocks: [

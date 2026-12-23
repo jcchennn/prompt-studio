@@ -13,11 +13,13 @@ export const MAX_LENGTH = 1800
 export const normalize = (s: string) => s.replace(/\s+/g, ' ').trim()
 
 const REJECT: [string, RegExp][] = [
-  ['Stable Diffusion 語法', /<lora:|\([^()]*:\s*\d(\.\d+)?\)|\bBREAK\b|\bscore_\d|\{\{|\bmasterpiece\b|\bbest quality\b|\babsurdres\b/i],
+  ['Stable Diffusion 語法', /<lora:|\([^()]*:\s*\d(\.\d+)?\)|\bscore_\d|\{\{|\bmasterpiece\b|\bbest quality\b|\babsurdres\b/i],
+  // Only the keyword in capitals: "waves break on the rocks" is a sentence.
+  ['Stable Diffusion 語法', /\bBREAK\b/],
   // some_token, or bare lowercase words trailing after the last sentence ("… sunlight. gloompalette, ethrift")
   ['模型觸發詞', /\b\w+_\w+\b|[.!?]\s[a-z]\w*(,\s?\w+)*$/],
   ['結構化標記', /(^|\s)#{1,4}\s|^\s*[[{]/],
-  ['不適合公開', /\b(nsfw|nude|naked|nudity|topless|lingerie|cleavage|busty|breasts?|erotic|sexy|seductive|gore|corpses?|bloody|bodies)\b/i],
+  ['不適合公開', /\b(nsfw|nude|naked|nudity|topless|lingerie|cleavage|busty|breasts?|erotic|sexy|seductive|gore|corpses?|bloody|bodies(?!\s+of\s+water))\b/i],
 ]
 
 /** Why a prompt is not worth reading as inspiration, or null when it is. */

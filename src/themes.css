@@ -39,6 +39,12 @@
   --bar-ink: var(--ink);
   --bar-mute: var(--mute);
   --bar-on: var(--on);
+  --bar-on-hover: var(--on-hover);
+  --bar-on-ink: var(--on-ink);
+
+  /* A dot of color (the background swatch) and the corner of a highlighted sentence. */
+  --r-dot: 50%;
+  --r-mark: 2px;
 }
 [data-theme="dark"],
 [data-style="gallery"][data-theme="dark"] {
@@ -137,6 +143,8 @@
   --bar-ink: #2a2d52;
   --bar-mute: #7a3555;
   --bar-on: #b03571;
+  --bar-on-hover: #9c2f64;
+  --bar-on-ink: #ffffff;
 
   --hue-1: #b03571;
   --hue-2: #2563b8;
@@ -173,6 +181,8 @@
   --bar-ink: #f3f3ff;
   --bar-mute: #e0b6dc;
   --bar-on: #ff9fcb;
+  --bar-on-hover: #f285b8;
+  --bar-on-ink: #1f2340;
 
   --hue-1: #ff9fcb;
   --hue-2: #92c5ff;
@@ -208,6 +218,12 @@
   --bar-ink: #ffffff;
   --bar-mute: #b8c8ea;
   --bar-on: #ffffff;
+  --bar-on-hover: #dce6f7;
+  --bar-on-ink: #12306b;
+
+  /* What the ticket skin draws: the carrier line and the coupon's head. */
+  --deco-carrier-red: #d7263d;
+  --deco-coupon-head: #12306b;
 
   --r-box: 4px;
   --r-chip: 3px;
@@ -238,4 +254,9 @@
   --bar-ink: #ffffff;
   --bar-mute: #b8c8ea;
   --bar-on: #ffffff;
+  --bar-on-hover: #dce6f7;
+  --bar-on-ink: #102a60;
+
+  --deco-carrier-red: #d7263d;
+  --deco-coupon-head: #2a4a94;
 }

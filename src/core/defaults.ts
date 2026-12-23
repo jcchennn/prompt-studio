@@ -1,7 +1,8 @@
 import { optionsFor } from './assemble'
-import { BLOCK_BY_KIND, BLOCK_ORDER, contradicted, dropConflicts, toggleOption } from './blocks'
+import { BLOCK_BY_KIND, BLOCK_ORDER, contradicted, dropConflicts, toggleOption, type OptionRef } from './blocks'
 import { blockFilled, requiredBlocks } from './structure'
 import type { BlockKind, BlockValue, OptionDef, Recipe, TaskMode } from './types'
+import { varKeys } from './vars'
 
 /*
  * Required choices work like radio buttons: each holds a pick from the start, and a pick can only be
@@ -66,8 +67,9 @@ export function withDefaults(recipe: Recipe, only?: Set<string>): Recipe {
   let blocks = recipe.blocks
   for (const slot of SLOTS) {
     if (!required.has(slot.kind) || (only && !only.has(slotKey(slot)))) continue
+    // A pasted recipe may hold two blocks of a kind: a pick in either holds the slot.
+    if (blocks.some((b) => b.kind === slot.kind && held(slot, b))) continue
     let i = blocks.findIndex((b) => b.kind === slot.kind)
-    if (i >= 0 && held(slot, blocks[i])) continue
     const against = contradicted(blocks)
     const choices = offered(slot.kind, recipe.mode).filter((o) => inSlot(slot, o) && !against.has(o.id))
     const pick = preferred(slot.prefer, recipe.mode).find((id) => choices.some((o) => o.id === id)) ?? choices[0]?.id
@@ -89,7 +91,10 @@ export function withDefaults(recipe: Recipe, only?: Set<string>): Recipe {
   return blocks === recipe.blocks ? recipe : { ...recipe, blocks }
 }
 
-/** Whether clicking this selected option would leave a required slot empty: then the click does nothing. */
+/**
+ * Whether clicking this selected option would leave a required slot empty: then the click does nothing. Another
+ * block of the same kind that holds the slot (a pasted recipe may have two) leaves the pick free.
+ */
 export function isLockedPick(recipe: Recipe, blockIndex: number, id: string): boolean {
   const b = recipe.blocks[blockIndex]
   if (!b || b.kind === 'custom' || !b.options.includes(id) || !requiredBlocks(recipe.mode).includes(b.kind)) return false
@@ -98,7 +103,8 @@ export function isLockedPick(recipe: Recipe, blockIndex: number, id: string): bo
   if (!o) return false
   const slot = SLOTS.find((s) => s.kind === b.kind && (!s.group || inSlot(s, o)))
   if (!slot) return false
-  return !held(slot, { ...b, options: b.options.filter((x) => x !== id) })
+  const others = recipe.blocks.filter((x, j) => j !== blockIndex && x.kind === b.kind)
+  return !held(slot, { ...b, options: b.options.filter((x) => x !== id) }) && !others.some((x) => held(slot, x))
 }
 
 /** A new recipe: every required choice already picked (an Instagram Stories canvas), ready to swap. */
@@ -116,12 +122,18 @@ export function newDraft(occasions: Recipe['occasions'] = [], mode: TaskMode = '
   })
 }
 
+/** A draft holding nothing but what ＋ 新建 or a mode switch gave it: closing it loses nothing. */
+export function isBlank(recipe: Recipe): boolean {
+  if (recipe.title.trim() || recipe.variables.length) return false
+  return JSON.stringify(recipe.blocks) === JSON.stringify(newDraft(recipe.occasions, recipe.mode).blocks)
+}
+
 export interface Settled {
   recipe: Recipe
-  /** Labels of the picks the change took back, because they contradict it. */
-  dropped: string[]
-  /** Labels of the defaults given back to required choices those took away. */
-  restored: string[]
+  /** The picks the change took back, because they contradict it. */
+  dropped: OptionRef[]
+  /** The defaults given back to required choices those took away. */
+  restored: OptionRef[]
 }
 
 /**
@@ -132,10 +144,27 @@ export function settle(recipe: Recipe, blocks: BlockValue[], i: number, id: stri
   const picked = blocks[i].options.includes(id)
   const { blocks: next, dropped } = picked ? dropConflicts(blocks, id) : { blocks, dropped: [] }
   const filled = withDefaults({ ...recipe, blocks: next }, heldSlots({ ...recipe, blocks }))
-  const restored = filled.blocks.flatMap((b, k) =>
-    b.kind === 'custom' ? [] : b.options.filter((x) => !next[k]?.options.includes(x)).map((x) => BLOCK_BY_KIND[b.kind as Kind].options.find((o) => o.id === x)?.label ?? x),
-  )
+  const restored = filled.blocks.flatMap((b, k) => b.options.filter((x) => !next[k]?.options.includes(x)).map((x): OptionRef => ({ kind: b.kind, id: x })))
   return { recipe: filled, dropped, restored }
+}
+
+/**
+ * A click on chip `id` in block `i`, as the editor makes it: the only pick of a required choice stays (null, nothing
+ * changes); any other click toggles the chip, then the recipe settles.
+ */
+export function clickOption(recipe: Recipe, i: number, id: string): Settled | null {
+  if (isLockedPick(recipe, i, id)) return null
+  const b = recipe.blocks[i]
+  const blocks = recipe.blocks.slice()
+  blocks[i] = { ...b, options: toggleOption(b.kind === 'custom' ? undefined : BLOCK_BY_KIND[b.kind], b.options, id) }
+  return settle(recipe, blocks, i, id)
+}
+
+/** Where a new block of this kind goes: before the first block that comes after it in the canonical order. */
+export function placeFor(blocks: BlockValue[], kind: BlockKind): number {
+  const order = BLOCK_ORDER.indexOf(kind)
+  const at = blocks.findIndex((b) => BLOCK_ORDER.indexOf(b.kind) > order)
+  return at < 0 ? blocks.length : at
 }
 
 /** A block offering at least this many options that stack in a mode is long enough to get 重設. */
@@ -167,10 +196,35 @@ export function resetStacking(recipe: Recipe, i: number): Recipe {
 }
 
 /**
- * Switching between 從零生圖, 轉換照片 and 照片調色 starts the recipe over in the new mode: every block and
- * variable is dropped and the required choices get their defaults, as in a new draft. The recipe keeps what
- * is not a setting: its id, name, scene (occasions), tags, source and creation time.
+ * Switching between 從零生圖, 轉換照片 and 照片調色 starts the recipe over in the new mode: every pick is dropped
+ * and the required choices get their defaults, as in a new draft. What the user wrote is not a setting: blocks
+ * with free text stay, without their picks, with the variables that text names (an import read as the wrong
+ * mode keeps its text). The recipe also keeps its id, name, scene (occasions), tags, source and creation time.
  */
 export function restartIn(recipe: Recipe, mode: TaskMode): Recipe {
-  return withDefaults({ ...recipe, mode, blocks: [], variables: [] })
+  const blocks = recipe.blocks
+    .filter((b) => b.text?.trim())
+    .map((b): BlockValue => ({ kind: b.kind, ...(b.heading && { heading: b.heading }), options: [], text: b.text }))
+  const named = new Set(blocks.flatMap((b) => varKeys(b.text)))
+  return withDefaults({ ...recipe, mode, blocks, variables: recipe.variables.filter((v) => named.has(v.key)) })
+}
+
+/** Mode switches in the editor with nothing else changed between them. */
+export interface SwitchRun {
+  /** The recipe as it was before the first switch. */
+  before: Recipe
+  /** What the last switch made. */
+  after: Recipe
+}
+
+/**
+ * The editor's mode switch (`restartIn`). While the recipe is still what the last switch made, the run goes on from
+ * the recipe before its first switch: switching on and on never loses it, and switching back to its mode brings it
+ * back as it was (the run then ends, `run: null`). Any other recipe starts a new run.
+ */
+export function switchIn(recipe: Recipe, mode: TaskMode, last?: SwitchRun | null): { next: Recipe; run: SwitchRun | null } {
+  const before = last && last.after === recipe ? last.before : recipe
+  if (mode === before.mode) return { next: before, run: null }
+  const next = restartIn(before, mode)
+  return { next, run: { before, after: next } }
 }

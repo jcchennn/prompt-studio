@@ -1,5 +1,4 @@
-import { hasCJK } from './core/assemble'
-import { replaceCJK, replaceKnown } from './core/cjk'
+import { hasCJK, replaceCJK, replaceKnown } from './core/cjk'
 
 /*
  * Translates the Chinese in a Midjourney prompt to English with the browser's own on-device translator
@@ -12,46 +11,88 @@ import { replaceCJK, replaceKnown } from './core/cjk'
  * device; and a copy never waits on a download: it copies first, then starts the download.
  */
 
+type Availability = 'unavailable' | 'downloadable' | 'downloading' | 'available'
+
 interface Translator {
   translate(input: string): Promise<string>
 }
 interface TranslatorFactory {
-  availability(o: { sourceLanguage: string; targetLanguage: string }): Promise<'unavailable' | 'downloadable' | 'downloading' | 'available'>
+  availability(o: { sourceLanguage: string; targetLanguage: string }): Promise<Availability>
   create(o: { sourceLanguage: string; targetLanguage: string }): Promise<Translator>
 }
 
 const api = () => (globalThis as { Translator?: TranslatorFactory }).Translator
 const SOURCES = ['zh-Hant', 'zh']
 
-/** Whether this browser can translate on its own. */
-export const canTranslate = () => api() !== undefined
+/** Whether Chinese to English is possible here: unknown until the browser has been asked. */
+let supported: boolean | undefined
+const listeners = new Set<() => void>()
+
+/** Whether this browser can translate on its own: it has the API, and has not said it lacks Chinese to English. */
+export const canTranslate = () => api() !== undefined && supported !== false
+
+/** Calls `listener` when `canTranslate` changes; returns the unsubscribe. */
+export function onTranslateSupport(listener: () => void): () => void {
+  listeners.add(listener)
+  return () => listeners.delete(listener)
+}
+
+/** Each source's availability; asking never downloads anything or uses up a click. */
+async function availabilities(t: TranslatorFactory): Promise<Availability[]> {
+  const states = await Promise.all(
+    SOURCES.map((sourceLanguage) => t.availability({ sourceLanguage, targetLanguage: 'en' }).catch((): Availability => 'unavailable')),
+  )
+  const next = states.some((s) => s !== 'unavailable')
+  if (supported !== next) {
+    supported = next
+    for (const l of listeners) l()
+  }
+  return states
+}
 
 let ready: Promise<Translator | null> | undefined
 let current: Translator | null = null
 /** Each Chinese phrase once, so a copy finds what was translated while the user edited. */
 const memo = new Map<string, string>()
 
-/** The translator, created once (a download starts here if the model is missing, so call it after a click). */
-function translator(): Promise<Translator | null> {
+/**
+ * The translator, created once. Only after a click (`download`) may it be one whose model still has to
+ * download: creating that uses up the click. Without one, only a model already on this device is used.
+ */
+function translator(download: boolean): Promise<Translator | null> {
   const t = api()
   if (!t) return Promise.resolve(null)
-  ready ??= (async () => {
-    for (const sourceLanguage of SOURCES) {
-      if ((await t.availability({ sourceLanguage, targetLanguage: 'en' })) !== 'unavailable') return t.create({ sourceLanguage, targetLanguage: 'en' })
-    }
-    return null
+  if (ready) return ready
+  const pending = (async () => {
+    const states = await availabilities(t)
+    const i = states.findIndex((s) => (download ? s !== 'unavailable' : s === 'available'))
+    return i < 0 ? null : t.create({ sourceLanguage: SOURCES[i], targetLanguage: 'en' })
   })().catch(() => null)
-  const pending = ready
+  ready = pending
   void pending.then((x) => {
     current = x
-    // A failed attempt (download refused, no space) may work after the next click.
+    // A failed attempt (download refused, no space, no model yet) may work after the next click.
     if (!x && ready === pending) ready = undefined
   })
   return pending
 }
 
+/** Forgets a translator that failed, so the next copy starts a new one instead of waiting on it forever. */
+function forget(t: Translator) {
+  if (current !== t) return
+  current = null
+  ready = undefined
+}
+
 const translateWith = (t: Translator) => async (s: string) => {
-  if (!memo.has(s)) memo.set(s, await t.translate(s))
+  if (!memo.has(s)) {
+    try {
+      memo.set(s, await t.translate(s))
+    } catch (e) {
+      forget(t)
+      throw e
+    }
+  }
   return memo.get(s)!
 }
 
@@ -77,7 +118,7 @@ export async function translateReady(text: string, wait = 2500): Promise<string 
 
 /** Starts the translator after a copy, downloading its model if needed; later copies are translated. */
 export function prepareTranslator(text: string): void {
-  void translator().then((t) => t && replaceCJK(text, translateWith(t)).catch(() => undefined))
+  void translator(true).then((t) => t && replaceCJK(text, translateWith(t)).catch(() => undefined))
 }
 
 /**
@@ -85,14 +126,9 @@ export function prepareTranslator(text: string): void {
  * for a click). The copy then finds every phrase already translated.
  */
 export async function warmUp(text: string): Promise<void> {
-  const t = api()
-  if (!t || !hasCJK(text)) return
+  if (!api() || !hasCJK(text)) return
   try {
-    if (!current) {
-      const states = await Promise.all(SOURCES.map((sourceLanguage) => t.availability({ sourceLanguage, targetLanguage: 'en' })))
-      if (!states.includes('available')) return
-    }
-    const tr = await translator()
+    const tr = await translator(false)
     if (tr) await replaceCJK(text, translateWith(tr))
   } catch {
     /* the copy will try again */

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { blockApplies, optionsFor } from '../assemble'
-import { BLOCK_BY_KIND, BLOCK_ORDER, BLOCKS, CONFLICTS, conflictsIn, contradicted, toggleOption } from '../blocks'
-import { isLockedPick, newDraft, settle } from '../defaults'
+import { BLOCKS, CONFLICTS, conflictsIn, contradicted } from '../blocks'
+import { clickOption, newDraft, placeFor } from '../defaults'
 import { missingBlocks } from '../structure'
 import type { BlockKind, OptionDef, Recipe, TaskMode } from '../types'
 
@@ -12,17 +12,14 @@ const rendersIn = (id: string, mode: TaskMode) => {
   return (!hit.block.modes || hit.block.modes.includes(mode)) && (!hit.option.modes || hit.option.modes.includes(mode))
 }
 
-/** A click on a chip, as the editor makes it: toggle (adding the block when it is missing), then settle. */
+/** A click on a chip, as the editor makes it (`clickOption`), adding the block first when the recipe has none of its kind. */
 function click(r: Recipe, kind: Exclude<BlockKind, 'custom'>, id: string): Recipe {
-  const blocks = r.blocks.slice()
-  let i = blocks.findIndex((b) => b.kind === kind && blockApplies(b, r.mode))
+  let i = r.blocks.findIndex((b) => b.kind === kind && blockApplies(b, r.mode))
   if (i < 0) {
-    i = blocks.findIndex((b) => BLOCK_ORDER.indexOf(b.kind) > BLOCK_ORDER.indexOf(kind))
-    if (i < 0) i = blocks.length
-    blocks.splice(i, 0, { kind, options: [] })
-  } else if (isLockedPick(r, i, id)) return r
-  blocks[i] = { ...blocks[i], options: toggleOption(BLOCK_BY_KIND[kind], blocks[i].options, id) }
-  return settle(r, blocks, i, id).recipe
+    i = placeFor(r.blocks, kind)
+    r = { ...r, blocks: [...r.blocks.slice(0, i), { kind, options: [] }, ...r.blocks.slice(i)] }
+  }
+  return clickOption(r, i, id)?.recipe ?? r
 }
 
 describe('the contradiction table', () => {

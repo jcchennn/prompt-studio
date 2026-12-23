@@ -69,6 +69,9 @@ a { color: var(--accent); text-underline-offset: 3px; text-decoration-thickness:
 .topbar :focus-visible { outline-color: var(--bar-ink); }
 .wordmark { font-weight: 700; font-size: 1rem; letter-spacing: 0.02em; white-space: nowrap; background: none; border: 0; padding: 0; color: inherit; }
 .new-btn { flex: none; margin-left: calc(-1 * var(--s3)); }
+/* The one creative action is the top bar's own "on" color, so it stands out on any bar. */
+.btn.primary.new-btn { background: var(--bar-on); color: var(--bar-on-ink); border-color: var(--bar-on); }
+.btn.primary.new-btn:hover { background: var(--bar-on-hover); border-color: var(--bar-on-hover); }
 .tabs { display: flex; gap: var(--s5); height: 100%; }
 .tab {
   background: none; border: 0; padding: 0; height: 100%;
@@ -94,6 +97,7 @@ a { color: var(--accent); text-underline-offset: 3px; text-decoration-thickness:
 .page-head { margin-bottom: var(--s5); }
 .page-head h1 { font-size: var(--fs-xl); font-weight: 700; letter-spacing: -0.015em; line-height: 1.2; text-wrap: balance; }
 .page-head p { margin-top: 6px; color: var(--mute); font-size: var(--fs-sm); }
+.page-head .clear-search { margin-left: var(--s2); background: none; border: 0; padding: 0; color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
 .back {
   display: inline-flex; align-items: center; gap: 6px; background: none; border: 0; padding: 2px 0; margin-bottom: var(--s3);
   color: var(--mute); font-size: var(--fs-sm);
@@ -183,7 +187,10 @@ a { color: var(--accent); text-underline-offset: 3px; text-decoration-thickness:
 .plate-figure { margin: 0 0 var(--s4); flex: none; }
 .plate-figure .frame { height: clamp(140px, 21vh, 220px); padding: 0; place-items: center; }
 .plate-figure .sketch { animation: redraw 220ms var(--ease); }
+/* PlateFrame starts the fade over, without rebuilding the plate, by switching between these twin keyframes. */
+.plate-figure [data-redraw="again"] .sketch { animation-name: redraw-again; }
 @keyframes redraw { from { opacity: 0.55; } }
+@keyframes redraw-again { from { opacity: 0.55; } }
 .entry-note { margin-top: var(--s5); font-size: var(--fs-xs); color: var(--mute); }
 .plate-figure figcaption { margin-top: var(--s2); font-size: var(--fs-xs); color: var(--mute); text-align: center; }
 .scene-switch { justify-content: center; margin-top: var(--s1); }
@@ -327,7 +334,7 @@ a { color: var(--accent); text-underline-offset: 3px; text-decoration-thickness:
 .subject-fields input:focus, .field-line input:focus { border-color: var(--accent); }
 .chip.bg-swatch { position: relative; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; font-variant-numeric: tabular-nums; }
 .chip.bg-swatch input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; border: 0; padding: 0; cursor: pointer; }
-.chip.bg-swatch .dot { width: 12px; height: 12px; border-radius: 50%; border: 1px solid var(--line-strong); }
+.chip.bg-swatch .dot { width: 12px; height: 12px; border-radius: var(--r-dot); border: 1px solid var(--line-strong); }
 .chip.bg-swatch:not(.set) { color: var(--mute); border-style: dashed; }
 .chip.bg-swatch:not(.set) .dot { border-style: dashed; }
 .chip.bg-swatch:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -356,7 +363,7 @@ a { color: var(--accent); text-underline-offset: 3px; text-decoration-thickness:
   margin-top: var(--s5); font-size: var(--fs-md); line-height: 1.75; max-width: 62ch; white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-.seg { border-radius: 2px; transition: background-color 200ms var(--ease), box-shadow 200ms var(--ease); }
+.seg { border-radius: var(--r-mark); transition: background-color 200ms var(--ease), box-shadow 200ms var(--ease); }
 .seg.linked { background: var(--accent-tint); box-shadow: 0 0 0 2px var(--accent-tint); }
 .seg.changed { box-shadow: inset 0 -2px 0 var(--accent); }
 .seg .hd { display: block; font-size: var(--fs-xs); letter-spacing: 0.08em; color: var(--mute); font-weight: 500; }
@@ -398,7 +405,11 @@ a { color: var(--accent); text-underline-offset: 3px; text-decoration-thickness:
 .field { display: grid; gap: 4px; }
 .field label { font-size: var(--fs-sm); color: var(--mute); font-weight: 500; }
 .field input { border: 1px solid var(--line-strong); background: var(--panel); padding: 8px 10px; outline: none; border-radius: var(--r-box); }
-.import .actions { display: flex; gap: var(--s2); align-items: center; }
+.import .actions, .crash .actions { display: flex; gap: var(--s2); align-items: center; }
+/* The error page, in place of a page that could not be drawn. */
+.crash { max-width: 62ch; }
+.crash h1 { font-size: var(--fs-xl); font-weight: 700; letter-spacing: -0.015em; line-height: 1.2; }
+.crash p { margin: var(--s3) 0 var(--s5); color: var(--ink-2); line-height: 1.7; }
 .import .note { color: var(--mute); font-size: var(--fs-sm); }
 
 /* ---------- toast ---------- */

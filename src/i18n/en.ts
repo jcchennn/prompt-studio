@@ -87,6 +87,8 @@ export const en: Messages = {
     unfavorite: (title) => `Remove “${title}” from favorites`,
     noMatch: (q) => `No recipes match “${q}”. Try a style, such as “watercolor” or “film”.`,
     noCombo: 'No recipes match these filters. Try another combination.',
+    filtered: (q) => `Showing only recipes that match “${q}”.`,
+    clearSearch: 'Clear search',
     noteWithResults: 'Images tagged “AI result” were made with that recipe. The rest are sketches drawn from the blocks to compare layout, color and strokes, not AI output.',
     note: 'These are sketches drawn from the blocks to compare layout, color and strokes, not AI output.',
     emptyOccasion: ['No recipes for this kind of memory yet; more are on the way. ', 'See all recipes', ' or ', 'start from blank', '.'],
@@ -121,12 +123,21 @@ export const en: Messages = {
     blocked: 'Your browser blocked the clipboard. Select the preview text and copy it yourself.',
   },
 
+  crash: {
+    title: 'Something went wrong',
+    body: 'Your recipes are safe. Reloading usually fixes this. If it doesn’t, start from a new recipe: My recipes and Favorites stay as they are, and a copy of the recipe you had open is kept.',
+    reload: 'Reload',
+    fresh: 'Start a new recipe',
+  },
+
   recipe: {
     mineSuffix: ' (my version)',
     saved: 'Saved to My recipes',
     confirmDelete: (title) => `Delete “${title}”? This can’t be undone.`,
     deleted: 'Deleted',
     imported: (blocks, vars) => `Imported ${plural(blocks, 'block')}${vars ? ` and ${plural(vars, 'variable')}` : ''}`,
+    closed: (title) => `Closed “${title}” without saving.`,
+    importedOver: (blocks, vars, title) => `Imported ${plural(blocks, 'block')}${vars ? ` and ${plural(vars, 'variable')}` : ''}. Closed “${title}” without saving.`,
   },
 
   editor: {
@@ -142,6 +153,7 @@ export const en: Messages = {
     modeGroup: 'Task type',
     switchTo: (mode) => `Switch to “${mode}”; everything after it starts over`,
     switched: (mode) => `Switched to “${mode}”. Everything after it has been reset.`,
+    switchedBack: (mode) => `Back to “${mode}”, with your settings as they were.`,
     undo: 'Undo',
     swapped: (label, dropped, restored) => `Picking “${label}” removed ${list(dropped)}, which contradicts it${restored.length ? `, and picked ${list(restored)} instead` : ''}.`,
     clash: (a, b) => `“${a}” and “${b}” contradict each other. Keep one.`,
@@ -150,6 +162,8 @@ export const en: Messages = {
     required: 'Required',
     optional: 'Optional',
     pickOne: 'Pick one',
+    hints: (parts) => parts.join(' · '),
+    neededIn: (block, step) => `${block} (${step})`,
     oneOf: 'pick one',
     oneOfLabel: (line) => `${line}, pick one`,
     collapse: 'Show less',
@@ -160,7 +174,7 @@ export const en: Messages = {
     resetAll: 'Clear the options you can stack here',
     customText: 'Your own text',
     customTextLabel: (block) => `Your own text for ${block}`,
-    customTextPlaceholder: 'Add a line in English or Chinese. You can use {{variables}}.',
+    customTextPlaceholder: 'Add a line in English or Chinese',
     removeBlock: (block) => `Remove the “${block}” block`,
     background: 'Background',
     textColor: 'Text color',
@@ -180,6 +194,7 @@ export const en: Messages = {
     varPlaceholder: (label) => `Enter ${label.toLowerCase()}`,
     rules: 'Ground rules',
     rulesHint: 'Always included, can’t be changed',
+    rulesOwnTask: 'Left out: your task already says what to do with the photo',
     steps: 'Steps',
     stepDone: ' (done)',
     stepOf: (at, total, label) => `Step ${at} of ${total}: ${label}`,
@@ -218,6 +233,7 @@ export const en: Messages = {
   },
 
   label: {
+    prompt: 'Prompt',
     preview: 'Prompt preview',
     collapse: 'Collapse preview',
     expand: 'Expand preview',
@@ -240,7 +256,11 @@ export const en: Messages = {
     title: 'Import a prompt',
     defaultTitle: 'Imported recipe',
     lede: 'Paste a whole prompt you saved from Threads or Instagram. It is split into blocks and saved to My recipes.',
-    rules: ['All-caps heading lines (FORMAT, COLOR, AVOID…) and labels like “Style:” each become a block', 'Brackets like 【London】, [city] or {character} become variables you can fill in', 'An author’s note before a line reading “Prompt:” is skipped'],
+    rules: [
+      'All-caps heading lines (FORMAT, COLOR, AVOID…) and labels like “Style:” each become a block; all-caps sentences like NO TEXT stay as written',
+      'Brackets like 【London】, [city], {character} or {{city}} become variables you can fill in',
+      'An author’s note before “Prompt:” is skipped',
+    ],
     name: 'Name',
     namePlaceholder: 'e.g. Retro travel picture book',
     url: 'Link to the original (optional, shown as the source)',

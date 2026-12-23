@@ -1,66 +1,41 @@
 import { ArrowLeft, Plus, Search } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
+import { Toast } from './app/Toast'
+import { useCopyPrompt } from './app/useCopyPrompt'
+import { useMedia } from './app/useMedia'
+import { useRecipes } from './app/useRecipes'
+import { useRoute } from './app/useRoute'
+import { ToastContext, useToast } from './app/useToast'
+import { useWorkingRecipe } from './app/useWorkingRecipe'
 import { AppearanceMenu } from './components/AppearanceMenu'
-import { Editor, type EditorView, type ToastAction } from './components/Editor'
+import { Editor, EDITOR_VIEWS, type EditorHandle, type EditorView } from './components/Editor'
+import type { Locale } from './i18n'
 import { Entry } from './components/Entry'
 import { Gallery } from './components/Gallery'
 import { ImportPanel } from './components/ImportPanel'
 import { LanguageMenu } from './components/LanguageMenu'
+import { PlateFrame } from './components/PlateFrame'
 import { Result } from './components/Result'
 import { Sketch } from './components/Sketch'
 import { WallLabel } from './components/WallLabel'
-import { assemble, hasCJK, missingVars } from './core/assemble'
-import { newDraft } from './core/defaults'
-import { BLOCK_BY_KIND } from './core/blocks'
-import { resultCropped, sceneOf, sketchSpec } from './core/sketch'
+import { assemble, missingVars } from './core/assemble'
+import { isBlank, newDraft } from './core/defaults'
+import { optionOf } from './core/blocks'
+import { booleanFrom, FORMATS, oneOf } from './core/persisted'
+import { resultCropped, sceneOf, sketchSpec, type SketchSpec } from './core/sketch'
 import { inOccasion, occasionsOf, OCCASIONS, type ShownOccasion } from './core/taxonomy'
 import type { OutputFormat, Recipe } from './core/types'
 import { ALL_RECIPES } from './data/recipes'
-import { parseLocation, pathOf, type View } from './route'
-import { copyText, useStored } from './store'
-import { canTranslate, prepareTranslator, translatedNow, translateReady, translatorReady, warmUp } from './translate'
+import type { View } from './route'
+import { useStored } from './store'
 import { useAppearance } from './theme'
 import { msg, recipeSummary, recipeTitle, varLabel } from './i18n'
 import { useLocale } from './i18n/useLocale'
 
-const BASE = import.meta.env.BASE_URL
-const TOAST_MS = 2200
-/** Long enough to read the line and reach its button. */
-const ACTION_TOAST_MS = 6000
-
-interface Toast {
-  text: string
-  action?: ToastAction
-}
-const here = () => parseLocation(location.pathname, location.hash, BASE)
-
-function useView() {
-  const [view, setView] = useState<View>(here)
-  useEffect(() => {
-    const onPop = () => {
-      const v = here()
-      // An old hash link, a retired occasion or an unknown path is rewritten to the view's own path, without a new history entry.
-      if (location.pathname !== pathOf(v, BASE) || location.hash) history.replaceState(null, '', pathOf(v, BASE))
-      setView(v)
-    }
-    onPop()
-    window.addEventListener('popstate', onPop)
-    return () => window.removeEventListener('popstate', onPop)
-  }, [])
-  /** `replace` swaps the current entry (a filter click) instead of adding a page to go back through. */
-  const go = (v: View, replace = false) => {
-    const path = pathOf(v, BASE)
-    if (location.pathname !== path) {
-      if (replace) history.replaceState(null, '', path)
-      else history.pushState(null, '', path)
-    }
-    setView(v)
-    if (!replace) window.scrollTo(0, 0)
-  }
-  return [view, go] as const
-}
-
 const clone = (r: Recipe): Recipe => JSON.parse(JSON.stringify(r))
+
+/** Where the editor becomes one column (styles.css): the plate moves from over the prompt to above the editor. */
+const NARROW = '(max-width: 900px)'
 
 /** An empty state that offers two ways on: its copy reads before, button, between, button, after (src/i18n). */
 function twoActions([before, first, between, second, after]: string[], onFirst: () => void, onSecond: () => void) {
@@ -76,10 +51,7 @@ function twoActions([before, first, between, second, after]: string[], onFirst: 
 }
 
 function searchable(r: Recipe) {
-  const parts = r.blocks.flatMap((b) => {
-    const def = b.kind === 'custom' ? undefined : BLOCK_BY_KIND[b.kind]
-    return [b.text ?? '', ...b.options.map((id) => def?.options.find((o) => o.id === id)?.label ?? '')]
-  })
+  const parts = r.blocks.flatMap((b) => [b.text ?? '', ...b.options.map((id) => optionOf(b.kind, id)?.label ?? '')])
   const occasions = occasionsOf(r).map((id) => OCCASIONS.find((o) => o.id === id)?.label)
   // Both names of a built-in recipe are found, whichever language the interface is in.
   return [r.title, recipeTitle(r), r.summary, recipeSummary(r), r.source.author, ...r.tags, ...occasions, ...parts].join(' ').toLowerCase()
@@ -90,19 +62,19 @@ export default function App() {
   const language = useLocale()
   const m = msg()
   const appearance = useAppearance()
-  const [view, go] = useView()
-  const [mine, setMine] = useStored<Recipe[]>('mine', [])
-  const [favorites, setFavorites] = useStored<string[]>('favorites', [])
-  const [format, setFormat] = useStored<OutputFormat>('format', 'paragraph')
-  const [working, setWorking] = useStored<Recipe>('working', newDraft())
-  const [promptOpen, setPromptOpen] = useStored<boolean>('promptOpen', false)
-  const [editorView, setEditorView] = useStored<EditorView>('editorView', 'steps')
+  const narrow = useMedia(NARROW)
+  const [view, go] = useRoute()
+  const { mine, favorites, saveMine, addMine, removeMine, toggleFavorite } = useRecipes()
+  // A favorite whose recipe is gone (deleted elsewhere, or retired from the library) is not counted or listed.
+  const favoriteRecipes = useMemo(() => [...mine, ...ALL_RECIPES].filter((r) => favorites.includes(r.id)), [mine, favorites])
+  const { working, isMine, isDraft, dirty, result: libraryResult, open: openRecipe, edit, revert: revertRecipe } = useWorkingRecipe(mine, saveMine)
+  const [format, setFormat] = useStored<OutputFormat>('format', 'paragraph', { read: oneOf(FORMATS) })
+  const [promptOpen, setPromptOpen] = useStored<boolean>('promptOpen', false, { read: booleanFrom })
+  const [editorView, setEditorView] = useStored<EditorView>('editorView', 'steps', { read: oneOf(EDITOR_VIEWS) })
+  const { toast, toaster, hold, release } = useToast()
   const [query, setQuery] = useState('')
   const [hoverBlock, setHoverBlock] = useState<number | null>(null)
   const [changed, setChanged] = useState<number | null>(null)
-  const [copyState, setCopyState] = useState<'idle' | 'done' | 'blocked'>('idle')
-  const [status, setStatus] = useState('')
-  const [toast, setToast] = useState<Toast | null>(null)
   const [searchOpen, setSearchOpen] = useState(false)
   /** The scene picked for a library recipe's sketch: a view choice that leaves the recipe as it is. */
   const [scene, setScene] = useState<ShownOccasion | undefined>(undefined)
@@ -110,35 +82,47 @@ export default function App() {
   const [sketchOver, setSketchOver] = useState(false)
   /** Where the editor's back link returns to. */
   const [from, setFrom] = useState<View>({ name: 'start' })
-  const timer = useRef<number | undefined>(undefined)
-
-  const isMine = mine.some((r) => r.id === working.id)
-  const isDraft = working.id.startsWith('draft-')
-  const original = useMemo(() => [...ALL_RECIPES, ...mine].find((r) => r.id === working.id), [working.id, mine])
-  const dirty = !!original && !isMine && JSON.stringify(original) !== JSON.stringify(working)
+  /** Each recipe opened gets an editor of its own: its step, notes and open text boxes start over. */
+  const [session, setSession] = useState(0)
+  const editor = useRef<EditorHandle>(null)
 
   const assembled = useMemo(() => assemble(working, format), [working, format])
   const missing = useMemo(() => missingVars(working), [working])
+  const copying = useCopyPrompt({
+    recipe: working,
+    assembled,
+    format,
+    missing,
+    onMissing: (v) => editor.current?.showVar(v.key),
+    onCopied: (said) => {
+      setChanged(null)
+      toaster.show(said)
+    },
+  })
   const occasionShown = from.name === 'gallery' && from.occasion !== 'all' ? from.occasion : undefined
   // The user's own recipes and drafts keep their scene in their occasions; a library recipe's is only a view.
   const ownRecipe = isMine || isDraft
-  const spec = useMemo(() => sketchSpec(working, ownRecipe ? undefined : (scene ?? occasionShown)), [working, ownRecipe, scene, occasionShown])
+  const specKey = useMemo(
+    () => JSON.stringify(sketchSpec(working, ownRecipe ? undefined : (scene ?? occasionShown))),
+    [working, ownRecipe, scene, occasionShown],
+  )
+  // One spec object per drawing: an edit the plate does not show (a title, a word it does not draw) leaves the plate alone.
+  const spec = useMemo(() => JSON.parse(specKey) as SketchSpec, [specKey])
   const pickScene = (o: ShownOccasion) => (ownRecipe ? update({ ...working, occasions: [o] }) : setScene(o))
-  // Remounting on change replays the short redraw fade, so the user sees the plate follow each edit.
-  const specKey = useMemo(() => JSON.stringify(spec), [spec])
   // A library recipe with a result shows that image; the user's own recipes and drafts show their sketch.
-  const hasResult = !isMine && !isDraft && !!working.result
-  const result = hasResult && !sketchOver ? working.result : undefined
+  const hasResult = !!libraryResult
+  const result = !sketchOver ? libraryResult : undefined
   const resultCaption = (dirty ? m.plate.resultChanged : m.plate.resultMade) + (result && resultCropped(result, spec) ? m.plate.cropped : '')
   const title = recipeTitle(working)
   const plate = result ? (
-    <Result key={specKey} result={result} spec={spec} label={m.plate.resultAlt(title)} />
+    <Result result={result} spec={spec} label={m.plate.resultAlt(title)} />
   ) : (
-    <Sketch key={specKey} spec={spec} label={m.plate.sketchAlt(title)} />
+    <Sketch spec={spec} label={m.plate.sketchAlt(title)} />
   )
+  // Drawn only where it shows: above the editor on a narrow screen, else over the folded prompt.
   const plateFigure = (caption: string, className = 'plate-figure') => (
     <figure className={className}>
-      <span className="frame">{plate}</span>
+      <PlateFrame drawing={specKey}>{plate}</PlateFrame>
       <figcaption>{result ? resultCaption : caption}</figcaption>
       {hasResult && (
         <div className="textfilter scene-switch" role="group" aria-label={m.plate.resultOrSketch}>
@@ -166,124 +150,122 @@ export default function App() {
 
   const q = query.trim().toLowerCase()
   const matches = (r: Recipe) => !q || searchable(r).includes(q)
+  /** While the top bar's search narrows a page, its head offers the way back to everything (on mobile the field is folded away). */
+  const clearSearch = q ? (
+    <button className="clear-search" onClick={() => setQuery('')}>
+      {m.gallery.clearSearch}
+    </button>
+  ) : null
 
-  /** Show a toast; an empty message takes it down. One with an action stays longer and waits while pointed at or focused. */
-  const flash = useCallback((msg: string, action?: ToastAction) => {
-    window.clearTimeout(timer.current)
-    if (!msg) return setToast(null)
-    setToast({ text: msg, action })
-    timer.current = window.setTimeout(() => setToast(null), action ? ACTION_TOAST_MS : TOAST_MS)
-  }, [])
-  const holdToast = () => window.clearTimeout(timer.current)
-  const releaseToast = () => {
-    window.clearTimeout(timer.current)
-    timer.current = window.setTimeout(() => setToast(null), TOAST_MS)
-  }
-
-  useEffect(() => () => window.clearTimeout(timer.current), [])
-
+  /** Another recipe in the editor (or the same one reverted): view choices, marks and the editor itself start over. */
   const reset = () => {
     setScene(undefined)
     setSketchOver(false)
     setChanged(null)
-    setCopyState('idle')
-    setStatus('')
+    setHoverBlock(null)
+    copying.clear()
+    setSession((n) => n + 1)
   }
 
-  const update = (r: Recipe, changedBlock?: number) => {
-    setWorking(r)
-    setCopyState('idle')
-    setStatus('')
+  /** The toast whose 復原 reopens what the last recipe opened closed; it goes at the next edit. */
+  const reopen = useRef(0)
+
+  const update = (r: Recipe, changedBlock?: number | null) => {
+    if (reopen.current) toaster.close(reopen.current)
+    reopen.current = 0
+    edit(r)
+    copying.clear()
     if (changedBlock !== undefined) setChanged(changedBlock)
-    if (isMine) setMine((m) => m.map((x) => (x.id === r.id ? r : x)))
+  }
+
+  /**
+   * Puts another recipe in the editor. Work that lives only in the open one (a draft with something in it, a library
+   * recipe's edits) is not lost without a word: the toast names it, and its 復原 brings it back.
+   */
+  const replace = (next: Recipe, imported?: { blocks: number; variables: number }) => {
+    const before = working
+    // The name of the work that would be lost, if any.
+    const lost = isDraft ? (isBlank(before) ? undefined : before.title.trim() || m.untitled) : dirty ? recipeTitle(before) : undefined
+    openRecipe(next)
+    reset()
+    if (!lost) {
+      if (imported) toaster.show(m.recipe.imported(imported.blocks, imported.variables))
+      return
+    }
+    reopen.current = toaster.show(imported ? m.recipe.importedOver(imported.blocks, imported.variables, lost) : m.recipe.closed(lost), {
+      action: {
+        label: m.editor.undo,
+        run: () => {
+          reopen.current = 0
+          openRecipe(before)
+          reset()
+          go({ name: 'edit' })
+        },
+      },
+    })
   }
 
   const open = (r: Recipe) => {
-    setWorking(clone(r))
-    reset()
+    // The recipe already open keeps its edits.
+    if (r.id !== working.id) replace(clone(r))
     if (view.name !== 'edit') setFrom(view)
     go({ name: 'edit' })
+  }
+
+  /** 還原: a library recipe back as the library has it. */
+  const revert = () => {
+    revertRecipe()
+    reset()
   }
 
   const create = () => {
     const occasion = view.name === 'gallery' && view.occasion !== 'all' ? view.occasion : undefined
-    setWorking(newDraft(occasion ? [occasion] : []))
-    reset()
+    replace(newDraft(occasion ? [occasion] : []))
     if (view.name !== 'edit') setFrom(view)
     go({ name: 'edit' })
-  }
-
-  // Midjourney copies get their Chinese translated: start while the user is still editing, so the copy is instant.
-  useEffect(() => {
-    if (format !== 'midjourney' || !hasCJK(assembled.text)) return
-    const t = window.setTimeout(() => void warmUp(assembled.text), 500)
-    return () => window.clearTimeout(t)
-  }, [format, assembled.text])
-
-  const copy = async () => {
-    if (missing.length) {
-      setCopyState('blocked')
-      setStatus(m.copy.missing(missing.map((v) => varLabel(working, v))))
-      document.getElementById(`var-${missing[0].key}`)?.focus()
-      return
-    }
-    let text = assembled.text
-    let done = m.copy.done
-    // Midjourney reads Chinese poorly: its copy gets the Chinese parts in English, translated in the browser.
-    let startTranslator = false
-    if (format === 'midjourney' && hasCJK(text)) {
-      const ahead = canTranslate() ? translatedNow(text) : null
-      const now = ahead ?? (translatorReady() ? await translateReady(text) : null)
-      if (now) {
-        text = now
-        done = m.copy.translated
-      } else if (canTranslate()) {
-        // A model download must not hold the copy: copy as is, then start it.
-        startTranslator = true
-        done = m.copy.translating
-      } else done = m.copy.noTranslator
-    }
-    const ok = await copyText(text)
-    if (startTranslator) prepareTranslator(text)
-    if (!ok) {
-      setStatus(m.copy.blocked)
-      return
-    }
-    setCopyState('done')
-    setChanged(null)
-    flash(done)
-    window.setTimeout(() => setCopyState((s) => (s === 'done' ? 'idle' : s)), 1800)
   }
 
   const saveCopy = () => {
     // A copy of a library recipe is named in the language it was saved in, and keeps that name.
     const title = isDraft ? working.title.trim() || m.untitled : `${recipeTitle(working)}${m.recipe.mineSuffix}`
     // The library's result image belongs to the library recipe: a copy is the user's own, drawn as a sketch.
-    // A scene picked for the library recipe's sketch becomes the copy's own.
-    const r: Recipe = { ...clone(working), ...(scene && !ownRecipe ? { occasions: [scene] } : {}), result: undefined, id: `mine-${Date.now().toString(36)}`, title, createdAt: new Date().toISOString() }
-    setMine((m) => [r, ...m])
-    setWorking(r)
-    flash(m.recipe.saved)
+    // The scene the library recipe's sketch was showing (picked, or the gallery's) becomes the copy's own.
+    const shown = ownRecipe ? undefined : (scene ?? occasionShown)
+    // Like its name, its summary and variable labels are kept in the language it was saved in.
+    const r: Recipe = {
+      ...clone(working),
+      ...(shown ? { occasions: [shown] } : {}),
+      summary: recipeSummary(working),
+      variables: working.variables.map((v) => ({ ...v, label: varLabel(working, v) })),
+      result: undefined,
+      id: `mine-${Date.now().toString(36)}`,
+      title,
+      createdAt: new Date().toISOString(),
+    }
+    addMine(r)
+    openRecipe(r)
+    toaster.show(m.recipe.saved)
   }
 
   const remove = () => {
     if (!window.confirm(m.recipe.confirmDelete(title))) return
-    setMine((m) => m.filter((x) => x.id !== working.id))
-    setFavorites((f) => f.filter((x) => x !== working.id))
-    setWorking(newDraft())
-    flash(m.recipe.deleted)
-    go(from.name === 'edit' ? { name: 'mine' } : from)
+    removeMine(working.id)
+    openRecipe(newDraft())
+    toaster.show(m.recipe.deleted)
+    go(from)
   }
 
-  const toggleFav = (id: string) => setFavorites((f) => (f.includes(id) ? f.filter((x) => x !== id) : [...f, id]))
-
   const imported = (r: Recipe) => {
-    setMine((m) => [r, ...m])
-    setWorking(r)
-    reset()
+    addMine(r)
+    replace(r, { blocks: r.blocks.length, variables: r.variables.length })
     setFrom({ name: 'mine' })
     go({ name: 'edit' })
-    flash(m.recipe.imported(r.blocks.length, r.variables.length))
+  }
+
+  /** A toast says what just happened, in the language it was said in: a new language starts without it. */
+  const changeLocale = (l: Locale) => {
+    language.setLocale(l)
+    toaster.close()
   }
 
   const search = (value: string) => {
@@ -297,12 +279,12 @@ export default function App() {
   const current = section(view)
   const tabs = [
     { id: 'library' as const, label: m.nav.library, view: { name: 'gallery', occasion: 'all' } as View },
-    { id: 'favorites' as const, label: m.nav.favorites, n: favorites.length, view: { name: 'favorites' } as View },
+    { id: 'favorites' as const, label: m.nav.favorites, n: favoriteRecipes.length, view: { name: 'favorites' } as View },
     { id: 'mine' as const, label: m.nav.mine, n: mine.length, view: { name: 'mine' } as View },
     { id: 'import' as const, label: m.nav.import, view: { name: 'import' } as View },
   ]
 
-  const back = from.name === 'gallery' ? m.nav.library : from.name === 'favorites' ? m.nav.favorites : from.name === 'mine' ? m.nav.mine : m.nav.home
+  const back = from.name === 'gallery' ? m.nav.library : from.name === 'favorites' ? m.nav.favorites : from.name === 'mine' ? m.nav.mine : from.name === 'import' ? m.nav.import : m.nav.home
 
   let page: React.ReactNode
   if (view.name === 'start') page = <Entry onBrowse={() => go({ name: 'gallery', occasion: 'all' })} onNew={create} />
@@ -314,7 +296,11 @@ export default function App() {
         head={
           <header className="page-head">
             <h1>{q ? m.gallery.search(query.trim()) : m.nav.library}</h1>
-            <p>{occ ? m.gallery.occasionLine(occ.label, occ.hint) : ''}{pool.length ? m.gallery.count(pool.length) : ''}</p>
+            <p>
+              {occ ? m.gallery.occasionLine(occ.label, occ.hint) : ''}
+              {pool.length ? m.gallery.count(pool.length) : ''}
+              {clearSearch}
+            </p>
           </header>
         }
         recipes={pool}
@@ -323,7 +309,7 @@ export default function App() {
         favorites={favorites}
         query={query.trim()}
         onOpen={open}
-        onToggleFav={toggleFav}
+        onToggleFav={toggleFavorite}
         emptyHint={
           ALL_RECIPES.length
             ? twoActions(m.gallery.emptyOccasion, () => go({ name: 'gallery', occasion: 'all' }, true), create)
@@ -332,7 +318,7 @@ export default function App() {
       />
     )
   } else if (view.name === 'favorites' || view.name === 'mine') {
-    const pool = (view.name === 'mine' ? mine : [...mine, ...ALL_RECIPES].filter((r) => favorites.includes(r.id))).filter(matches)
+    const pool = (view.name === 'mine' ? mine : favoriteRecipes).filter(matches)
     page = (
       <Gallery
         key={view.name}
@@ -340,13 +326,19 @@ export default function App() {
           <header className="page-head">
             <h1>{view.name === 'mine' ? m.nav.mine : m.nav.favorites}</h1>
             <p>{view.name === 'mine' ? m.gallery.mineLede : m.gallery.favoritesLede}</p>
+            {q && (
+              <p>
+                {m.gallery.filtered(query.trim())}
+                {clearSearch}
+              </p>
+            )}
           </header>
         }
         recipes={pool}
         favorites={favorites}
         query={query.trim()}
         onOpen={open}
-        onToggleFav={toggleFav}
+        onToggleFav={toggleFavorite}
         emptyHint={
           view.name === 'favorites' ? m.gallery.emptyFavorites : twoActions(m.gallery.emptyMine, create, () => go({ name: 'import' }))
         }
@@ -357,11 +349,13 @@ export default function App() {
     page = (
       <div className="work">
         <div className="edit-col">
-          <button className="back" onClick={() => go(from.name === 'edit' ? { name: 'start' } : from)}>
+          <button className="back" onClick={() => go(from)}>
             <ArrowLeft size={14} /> {back}
           </button>
-          {plateFigure(m.plate.captionShort, 'plate-figure mobile-only')}
+          {narrow && plateFigure(m.plate.captionShort, 'plate-figure mobile-only')}
           <Editor
+            key={session}
+            ref={editor}
             recipe={working}
             isMine={isMine}
             isDraft={isDraft}
@@ -370,13 +364,12 @@ export default function App() {
             linkedBlock={hoverBlock}
             onHoverBlock={setHoverBlock}
             onChange={update}
-            onReset={() => original && open(original)}
+            onReset={revert}
             onSaveCopy={saveCopy}
             onDelete={remove}
             view={editorView}
             onView={setEditorView}
             onFinish={() => setPromptOpen(true)}
-            onToast={flash}
           />
         </div>
 
@@ -387,70 +380,51 @@ export default function App() {
           missing={missing}
           linkedBlock={hoverBlock}
           changedBlock={changed}
-          copyState={copyState}
-          status={status}
+          copyState={copying.copyState}
+          status={copying.status}
           promptOpen={promptOpen}
           onTogglePrompt={() => setPromptOpen(!promptOpen)}
-          plate={plateFigure(m.plate.captionLong)}
+          plate={narrow || promptOpen ? undefined : plateFigure(m.plate.captionLong)}
           onFormat={setFormat}
           onHoverBlock={setHoverBlock}
           onNoticed={() => setChanged(null)}
-          onCopy={copy}
+          onCopy={copying.copy}
         />
       </div>
     )
 
   return (
-    <div className={`app view-${view.name}`}>
-      <header className="topbar">
-        <button className="wordmark" onClick={() => go({ name: 'start' })}>Prompt Studio</button>
-        <button className="btn primary new-btn" onClick={create} aria-label={m.nav.newRecipe}>
-          <Plus size={15} /> <span className="new-label">{m.nav.new}</span>
-        </button>
-        <nav className="tabs" aria-label={m.nav.main}>
-          {tabs.map((t) => (
-            <button key={t.id} className="tab" aria-current={current === t.id ? 'page' : undefined} onClick={() => go(t.view)}>
-              {t.label}
-              {t.n !== undefined && t.n > 0 && <span className="n">{t.n}</span>}
-            </button>
-          ))}
-        </nav>
-        <button className="icon-btn mobile-only" aria-label={m.nav.search} aria-expanded={searchOpen} onClick={() => setSearchOpen(!searchOpen)}>
-          <Search size={18} />
-        </button>
-        <label className={`search${searchOpen ? ' open' : ''}`}>
-          <Search size={15} />
-          <span className="vh">{m.nav.searchRecipes}</span>
-          <input type="search" value={query} onChange={(e) => search(e.target.value)} placeholder={m.nav.searchPlaceholder} />
-        </label>
-        <LanguageMenu {...language} />
-        <AppearanceMenu {...appearance} />
-      </header>
-
-      {page}
-
-      <div
-        className={`toast${toast ? ' show' : ''}${toast?.action ? ' has-action' : ''}`}
-        role="status"
-        aria-live="polite"
-        onMouseEnter={toast?.action ? holdToast : undefined}
-        onMouseLeave={toast?.action ? releaseToast : undefined}
-        onFocus={toast?.action ? holdToast : undefined}
-        onBlur={toast?.action ? releaseToast : undefined}
-      >
-        {toast?.text}
-        {toast?.action && (
-          <button
-            className="toast-action"
-            onClick={() => {
-              toast.action?.run()
-              flash('')
-            }}
-          >
-            {toast.action.label}
+    <ToastContext value={toaster}>
+      <div className={`app view-${view.name}`}>
+        <header className="topbar">
+          <button className="wordmark" onClick={() => go({ name: 'start' })}>Prompt Studio</button>
+          <button className="btn primary new-btn" onClick={create} aria-label={m.nav.newRecipe}>
+            <Plus size={15} /> <span className="new-label">{m.nav.new}</span>
           </button>
-        )}
+          <nav className="tabs" aria-label={m.nav.main}>
+            {tabs.map((t) => (
+              <button key={t.id} className="tab" aria-current={current === t.id ? 'page' : undefined} onClick={() => go(t.view)}>
+                {t.label}
+                {t.n !== undefined && t.n > 0 && <span className="n">{t.n}</span>}
+              </button>
+            ))}
+          </nav>
+          <button className="icon-btn mobile-only" aria-label={m.nav.search} aria-expanded={searchOpen} onClick={() => setSearchOpen(!searchOpen)}>
+            <Search size={18} />
+          </button>
+          <label className={`search${searchOpen ? ' open' : ''}`}>
+            <Search size={15} />
+            <span className="vh">{m.nav.searchRecipes}</span>
+            <input type="search" value={query} onChange={(e) => search(e.target.value)} placeholder={m.nav.searchPlaceholder} />
+          </label>
+          <LanguageMenu locale={language.locale} setLocale={changeLocale} />
+          <AppearanceMenu {...appearance} />
+        </header>
+        {/* Right under the top bar in reading order too, as it is on screen, so its 復原 is a few stops away. */}
+        <Toast toast={toast} onClose={toaster.close} onHold={hold} onRelease={release} />
+
+        {page}
       </div>
-    </div>
+    </ToastContext>
   )
 }

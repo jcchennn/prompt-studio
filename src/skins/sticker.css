@@ -1,6 +1,7 @@
 /* 角色貼紙圖鑑: rounded face, white sticker edges, and a fixed hue for each kind of block. */
 :root[data-style="sticker"] {
-  --font: "Huninn", "Noto Sans TC Variable", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+  /* No Noto here: Huninn has every character the interface uses, and while Huninn loads the browser would fetch the next web font in the stack. */
+  --font: "Huninn", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
   --font-chip: "Inter Tight", var(--font);
 }
 :root[data-style="sticker"] .row:is([data-kind="task"], [data-kind="characters"], [data-kind="avoid"]) { --on: var(--hue-1); }

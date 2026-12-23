@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { assemble, optionsFor, switchMode } from '../assemble'
-import { BLOCK_BY_KIND, BLOCKS, CONFLICTS, contradicted, dropConflicts } from '../blocks'
+import { BLOCK_BY_KIND, BLOCKS, CONFLICTS, contradicted, dropConflicts, refLabel } from '../blocks'
 import { stepsFor } from '../steps'
 import { requiredBlocks } from '../structure'
 import type { Recipe, TaskMode } from '../types'
@@ -57,7 +57,7 @@ describe('照片調色 mode', () => {
 
   it('says only the fixed task in a 轉換照片 recipe saved with an old task', () => {
     for (const id of ['tf-grade', 'tf-bg', 'tf-restyle', 'tf-each']) {
-      const old: Recipe = { id: 'old', title: '', mode: 'transform', variables: [], source: { platform: 'self' }, blocks: [{ kind: 'task', options: [id] }] }
+      const old: Recipe = { id: 'old', title: '', mode: 'transform', tags: [], variables: [], source: { platform: 'self' }, blocks: [{ kind: 'task', options: [id] }] }
       const text = assemble(old, 'paragraph').text
       expect(text).toMatch(/^Restyle the uploaded photo/)
       expect(text.split('Restyle the uploaded photo')).toHaveLength(2)
@@ -76,8 +76,8 @@ describe('contradictions', () => {
     const picked = [{ ...blocks[0], options: ['one-street'] }, blocks[1]]
     const { blocks: next, dropped } = dropConflicts([{ ...picked[0], options: ['negative-space', 'one-street'] }, picked[1]], 'one-street')
     expect(next[0].options).toEqual(['one-street'])
-    expect(dropped).toEqual(['大量留白'])
-    expect(dropConflicts(blocks, 'symmetry').dropped).toEqual(['主次地標'])
+    expect(dropped.map(refLabel)).toEqual(['大量留白'])
+    expect(dropConflicts(blocks, 'symmetry').dropped.map(refLabel)).toEqual(['主次地標'])
   })
 
   it('name the pick an option would take back', () => {

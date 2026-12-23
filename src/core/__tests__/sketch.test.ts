@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { RECIPES as BUILTIN } from './fixtures'
-import { plateParts, resultCropped, sceneOf, sketchSpec } from '../sketch'
+import { BLOCK_BY_KIND } from '../blocks'
+import { LOOK_OF, plateParts, resultCropped, sceneOf, sketchSpec, TECHNIQUE } from '../sketch'
 import { BUILTIN as LIBRARY } from '../../data/recipes'
 import { missingBlocks } from '../structure'
 import type { Recipe } from '../types'
@@ -54,9 +55,31 @@ describe('sketchSpec', () => {
       ['art', 80, 80],
     ])
     const square = { src: '', width: 800, height: 800 }
-    expect(resultCropped(square, { w: 100, h: 100 } as never)).toBe(false)
-    expect(resultCropped(square, { w: 90, h: 160 } as never)).toBe(true)
-    expect(resultCropped(square, { w: 100, h: 100, split: { dir: 'h', first: 'photo', share: 0.5 } } as never)).toBe(true)
+    expect(resultCropped(square, { w: 100, h: 100, ratio: [1, 1] } as never)).toBe(false)
+    expect(resultCropped(square, { w: 90, h: 160, ratio: [9, 16] } as never)).toBe(true)
+    expect(resultCropped(square, { w: 100, h: 100, ratio: [1, 1], split: { dir: 'h', first: 'photo', share: 0.5 } } as never)).toBe(true)
+  })
+
+  it('reads a result made at the canvas as uncropped, though the plate rounds it (16:9 is 120 × 68)', () => {
+    const wide = sketchSpec({ ...get('travel-picturebook'), blocks: [{ kind: 'format', options: ['r-16-9'] }] })
+    expect([wide.w, wide.h, wide.ratio]).toEqual([120, 68, [16, 9]])
+    expect(resultCropped({ src: '', width: 1920, height: 1080 }, wide)).toBe(false)
+  })
+
+  it('draws every main style in a hand of its own: a missing entry would fall back without a word', () => {
+    const main = BLOCK_BY_KIND.style.options.filter((o) => o.group === 'main-style')
+    expect(main.length).toBeGreaterThan(10)
+    for (const o of main) {
+      expect(LOOK_OF[o.id], o.id).toBeDefined()
+      expect(TECHNIQUE.some(([id]) => id === o.id), o.id).toBe(true)
+    }
+  })
+
+  it('lets a touch decide the technique only without a main style', () => {
+    const r = get('travel-picturebook')
+    const mosaic = sketchSpec({ ...r, blocks: [{ kind: 'style', options: ['charcoal-line', 'tile-mosaic'] }] })
+    expect([mosaic.technique, mosaic.touches.charcoal]).toEqual(['mosaic', true])
+    expect(sketchSpec({ ...r, blocks: [{ kind: 'style', options: ['charcoal-line'] }] }).technique).toBe('line')
   })
 
   it('draws posters, characters and woodblock landscapes', () => {
@@ -93,6 +116,14 @@ describe('sketchSpec', () => {
   it('keeps the same wobble seed while the recipe is edited', () => {
     const r = get('folk-doodle')
     expect(sketchSpec({ ...r, blocks: r.blocks.slice(0, 2) }).seed).toBe(sketchSpec(r).seed)
+  })
+
+  it('is plain data that survives JSON, which the editor keys its plate on', () => {
+    for (const r of [...LIBRARY, ...BUILTIN])
+      for (const occasion of [undefined, 'travel', 'people', 'object'] as const) {
+        const spec = sketchSpec(r, occasion)
+        expect(JSON.parse(JSON.stringify(spec)), `${r.id} ${occasion}`).toEqual(spec)
+      }
   })
 
   it('draws an empty recipe as a blank outline', () => {

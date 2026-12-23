@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { RECIPES as BUILTIN } from './fixtures'
 import { assemble, missingVars, switchMode } from '../assemble'
 import { BLOCK_BY_KIND, conflictsIn, toggleOption } from '../blocks'
+import { settle } from '../defaults'
 import { parsePrompt } from '../parse'
+import { BUILTIN as LIBRARY } from '../../data/recipes'
 import type { Recipe } from '../types'
 
 describe('assemble', () => {
@@ -39,8 +41,8 @@ describe('assemble', () => {
     expect(assemble(r, 'paragraph').text).toContain('The theme is [城市].')
   })
 
-  it('every builtin recipe assembles to non-empty text in all formats', () => {
-    for (const r of BUILTIN)
+  it('every builtin recipe, shipped or kept as a fixture, assembles to non-empty text in all formats', () => {
+    for (const r of [...LIBRARY, ...BUILTIN])
       for (const f of ['paragraph', 'sections', 'midjourney'] as const) expect(assemble(r, f).text.length).toBeGreaterThan(40)
   })
 })
@@ -48,11 +50,12 @@ describe('assemble', () => {
 describe('switchMode', () => {
   const taskLine = (r: Recipe) => assemble(r, 'paragraph').segments.find((s) => s.kind === 'task')?.text
 
-  it('keeps a task instruction when the task also has free text', () => {
+  it('adds no task in 轉換照片: its fixed rules restyle, right after the task’s free text', () => {
     const recipe = BUILTIN.find((r) => r.id === 'travel-picturebook')!
-    expect(taskLine(switchMode(recipe, 'transform'))).toBe(
-      'Restyle the uploaded photo as a new artwork in the style described below, transforming the whole scene rather than parts of it. The theme is Kyoto.',
-    )
+    const switched = switchMode(recipe, 'transform')
+    expect(switched.blocks.find((b) => b.kind === 'task')).toEqual(recipe.blocks.find((b) => b.kind === 'task'))
+    expect(taskLine(switched)).toBe('The theme is Kyoto.')
+    expect(assemble(switched, 'paragraph').text).toContain('The theme is Kyoto. Restyle the uploaded photo as a new artwork')
   })
 
   it('restores the original task for every builtin recipe when switching back', () => {
@@ -122,5 +125,31 @@ describe('toggleOption', () => {
 
   it('unselects an option that is on', () => {
     expect(toggleOption(format, ['r-1-1', 'split-h'], 'r-1-1')).toEqual(['split-h'])
+  })
+
+  it('keeps a recipe’s own pick order, so a click and its undo read the same', () => {
+    // 旅遊地名明信片 says its caption before the type details, unlike the library: its prompt is pinned.
+    const postcard = LIBRARY.find((r) => r.id === 'letter-postcard')!
+    const i = postcard.blocks.findIndex((b) => b.kind === 'typography')
+    const picks = postcard.blocks[i].options
+    const on = toggleOption(typography, picks, 'outline-thin')
+    expect(on.filter((x) => x !== 'outline-thin')).toEqual(picks)
+    expect(toggleOption(typography, on, 'outline-thin')).toEqual(picks)
+
+    // Through the editor's click: the recipe, and so its prompt, comes back unchanged.
+    const click = (r: Recipe, id: string) => {
+      const blocks = r.blocks.slice()
+      blocks[i] = { ...blocks[i], options: toggleOption(typography, blocks[i].options, id) }
+      return settle(r, blocks, i, id).recipe
+    }
+    expect(click(click(postcard, 'outline-thin'), 'outline-thin')).toEqual(postcard)
+    expect(click(click(postcard, 'subline-custom'), 'subline-auto')).toEqual(postcard)
+  })
+
+  it('puts a swapped pick where the old one was, and new picks in library order', () => {
+    expect(toggleOption(typography, ['letter-windows', 'subline-auto', 'exact-type'], 'subline-none')).toEqual(['letter-windows', 'subline-none', 'exact-type'])
+    const avoid = BLOCK_BY_KIND.avoid
+    const clicked = ['busy', 'gradient', 'photoreal'].reduce((picks, id) => toggleOption(avoid, picks, id), [] as string[])
+    expect(clicked).toEqual(['photoreal', 'gradient', 'busy'])
   })
 })
