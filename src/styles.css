@@ -398,7 +398,11 @@ a { color: var(--accent); text-underline-offset: 3px; text-decoration-thickness:
 .field { display: grid; gap: 4px; }
 .field label { font-size: var(--fs-sm); color: var(--mute); font-weight: 500; }
 .field input { border: 1px solid var(--line-strong); background: var(--panel); padding: 8px 10px; outline: none; border-radius: var(--r-box); }
-.import .actions { display: flex; gap: var(--s2); align-items: center; }
+.import .actions, .crash .actions { display: flex; gap: var(--s2); align-items: center; }
+/* The error page, in place of a page that could not be drawn. */
+.crash { max-width: 62ch; }
+.crash h1 { font-size: var(--fs-xl); font-weight: 700; letter-spacing: -0.015em; line-height: 1.2; }
+.crash p { margin: var(--s3) 0 var(--s5); color: var(--ink-2); line-height: 1.7; }
 .import .note { color: var(--mute); font-size: var(--fs-sm); }
 
 /* ---------- toast ---------- */

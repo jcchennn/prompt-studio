@@ -40,7 +40,8 @@ export interface ToastAction {
   run: () => void
 }
 
-export type EditorView = 'steps' | 'all'
+export const EDITOR_VIEWS = ['steps', 'all'] as const
+export type EditorView = (typeof EDITOR_VIEWS)[number]
 
 /** What the picker opens on before a color is chosen: the warm paper most plates are drawn on. */
 import { isHex } from '../core/colorName'

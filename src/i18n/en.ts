@@ -121,6 +121,13 @@ export const en: Messages = {
     blocked: 'Your browser blocked the clipboard. Select the preview text and copy it yourself.',
   },
 
+  crash: {
+    title: 'Something went wrong',
+    body: 'Your recipes are safe. Reloading usually fixes this. If it doesn’t, start from a new recipe: My recipes and Favorites stay as they are, and a copy of the recipe you had open is kept.',
+    reload: 'Reload',
+    fresh: 'Start a new recipe',
+  },
+
   recipe: {
     mineSuffix: ' (my version)',
     saved: 'Saved to My recipes',

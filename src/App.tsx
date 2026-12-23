@@ -1,7 +1,7 @@
 import { ArrowLeft, Plus, Search } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { AppearanceMenu } from './components/AppearanceMenu'
-import { Editor, type EditorView, type ToastAction } from './components/Editor'
+import { Editor, EDITOR_VIEWS, type EditorView, type ToastAction } from './components/Editor'
 import { Entry } from './components/Entry'
 import { Gallery } from './components/Gallery'
 import { ImportPanel } from './components/ImportPanel'
@@ -12,6 +12,7 @@ import { WallLabel } from './components/WallLabel'
 import { assemble, missingVars } from './core/assemble'
 import { hasCJK } from './core/cjk'
 import { newDraft } from './core/defaults'
+import { booleanFrom, FORMATS, idsFrom, oneOf, recipeFrom, recipesFrom } from './core/persisted'
 import { optionOf } from './core/blocks'
 import { resultCropped, sceneOf, sketchSpec } from './core/sketch'
 import { inOccasion, occasionsOf, OCCASIONS, type ShownOccasion } from './core/taxonomy'
@@ -89,12 +90,13 @@ export default function App() {
   const m = msg()
   const appearance = useAppearance()
   const [view, go] = useView()
-  const [mine, setMine] = useStored<Recipe[]>('mine', [])
-  const [favorites, setFavorites] = useStored<string[]>('favorites', [])
-  const [format, setFormat] = useStored<OutputFormat>('format', 'paragraph')
-  const [working, setWorking] = useStored<Recipe>('working', newDraft())
-  const [promptOpen, setPromptOpen] = useStored<boolean>('promptOpen', false)
-  const [editorView, setEditorView] = useStored<EditorView>('editorView', 'steps')
+  const [mine, setMine] = useStored<Recipe[]>('mine', [], { read: recipesFrom })
+  const [favorites, setFavorites] = useStored<string[]>('favorites', [], { read: idsFrom })
+  const [format, setFormat] = useStored<OutputFormat>('format', 'paragraph', { read: oneOf(FORMATS) })
+  // The open recipe is this tab's own: another tab may have another open.
+  const [working, setWorking] = useStored<Recipe>('working', () => newDraft(), { sync: false, read: recipeFrom })
+  const [promptOpen, setPromptOpen] = useStored<boolean>('promptOpen', false, { read: booleanFrom })
+  const [editorView, setEditorView] = useStored<EditorView>('editorView', 'steps', { read: oneOf(EDITOR_VIEWS) })
   const [query, setQuery] = useState('')
   const [hoverBlock, setHoverBlock] = useState<number | null>(null)
   const [changed, setChanged] = useState<number | null>(null)
