@@ -33,6 +33,11 @@ export interface OptionDef {
   id: string
   label: string
   text: string
+  /**
+   * The fragment in a Midjourney copy, when it must differ from `text`: a copy treats any Chinese in it as the user's
+   * own words and translates it, so an example written in Chinese is left out there.
+   */
+  midjourney?: string
   /** The canvas shape this option sets, in its own orientation; Midjourney gets it as `--ar`. */
   ratio?: [number, number]
   /** The text when the user turns the canvas to the other orientation. */
@@ -152,5 +157,9 @@ export interface Segment {
   blockIndex: number
   kind: BlockKind
   heading: string
+  /** What comes before it in the copied prompt: nothing for the first, then a space, a comma or a blank line. */
+  sep: string
+  /** Whether the copied prompt prints the heading on a line of its own above the text (the 分段 format). */
+  titled: boolean
   text: string
 }

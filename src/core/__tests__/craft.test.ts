@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { RECIPES as BUILTIN } from './fixtures'
-import { assemble, hasCJK, missingVars, optionsFor } from '../assemble'
+import { assemble, missingVars, optionsFor } from '../assemble'
+import { hasCJK } from '../cjk'
 import { BLOCKS, CONFLICTS, optionLines } from '../blocks'
 import { colorName } from '../colorName'
 import { sketchSpec } from '../sketch'

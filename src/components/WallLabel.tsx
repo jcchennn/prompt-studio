@@ -1,7 +1,8 @@
 import { Check, ChevronDown, ChevronUp, Copy } from 'lucide-react'
-import { Fragment, useState, type ReactNode } from 'react'
-import { hasCJK, type Assembled } from '../core/assemble'
-import { canTranslate } from '../translate'
+import { Fragment, useState, useSyncExternalStore, type ReactNode } from 'react'
+import type { Assembled } from '../core/assemble'
+import { hasCJK } from '../core/cjk'
+import { canTranslate, onTranslateSupport } from '../translate'
 import type { OutputFormat, Recipe, VarDef } from '../core/types'
 import { msg, number } from '../i18n'
 
@@ -47,21 +48,19 @@ function markVars(text: string, vars: VarDef[], missing: VarDef[]) {
   )
 }
 
+/** Lower-cases a first letter that only starts a sentence: "Gradients" reads "gradients", "HDR halos" stays. */
+const lowerFirst = (s: string) => (/^\p{Lu}\p{Ll}/u.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s)
+
 export function WallLabel(p: Props) {
   const [expanded, setExpanded] = useState(false)
   const [brokenImage, setBrokenImage] = useState<string>()
+  const translates = useSyncExternalStore(onTranslateSupport, canTranslate, canTranslate)
   const { recipe, assembled, format } = p
   // The Avoid note is typeset as its own line on the label (paragraph/sections); copy text is unaffected.
+  // Everything else reads exactly as copied: each segment keeps the separator and heading assemble gave it.
   const avoidSeg = format === 'midjourney' ? undefined : assembled.segments.find((s) => s.kind === 'avoid')
   const segs = assembled.segments.filter((s) => s !== avoidSeg)
   const avoidText = avoidSeg?.text.replace(/^avoid:?\s*/i, '').replace(/\.$/, '').replace(/\n/g, ', ')
-  const multiline = segs.some((s) => s.text.includes('\n'))
-  const sep = (i: number) => {
-    if (i === 0) return ''
-    if (format === 'sections') return '\n\n'
-    if (format === 'midjourney') return segs[i].heading === 'PARAMS' ? ' ' : ', '
-    return multiline ? '\n\n' : ' '
-  }
 
   const src = recipe.source
   const m = msg().label
@@ -105,7 +104,7 @@ export function WallLabel(p: Props) {
           <p className="body" aria-live="polite">
             {segs.map((s, i) => (
               <Fragment key={`${s.blockIndex}-${i}`}>
-                {sep(i)}
+                {i > 0 && s.sep}
                 <span
                   className={`seg${p.linkedBlock === s.blockIndex ? ' linked' : ''}${p.changedBlock === s.blockIndex ? ' changed' : ''}`}
                   onMouseEnter={() => {
@@ -114,7 +113,7 @@ export function WallLabel(p: Props) {
                   }}
                   onMouseLeave={() => p.onHoverBlock(null)}
                 >
-                  {format === 'sections' && !(i === 0 && s.kind === 'task') && <span className="hd">{s.heading}</span>}
+                  {s.titled && <span className="hd">{s.heading}</span>}
                   {markVars(s.text, recipe.variables, p.missing)}
                 </span>
               </Fragment>
@@ -131,12 +130,12 @@ export function WallLabel(p: Props) {
             }}
             onMouseLeave={() => p.onHoverBlock(null)}
           >
-            Avoid — {avoidText.charAt(0).toLowerCase() + avoidText.slice(1)}
+            Avoid — {lowerFirst(avoidText)}
           </p>
         )}
 
         {format === 'midjourney' && hasCJK(assembled.text) &&
-          (canTranslate() ? (
+          (translates ? (
             <p className="lang-note">{m.translateNote}</p>
           ) : (
             <p className="lang-note warn">{m.translateWarn}</p>

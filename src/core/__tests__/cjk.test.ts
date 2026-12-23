@@ -11,6 +11,12 @@ describe('translating the Chinese in a prompt', () => {
     expect(cjkRuns('No Chinese here.')).toEqual([])
   })
 
+  it('never reaches across a Midjourney parameter, and leaves full-width punctuation in English alone', () => {
+    expect(cjkRuns('加一隻橘貓 --no 文字')).toEqual(['加一隻橘貓', '文字'])
+    expect(cjkRuns('Kyoto，Japan')).toEqual([])
+    expect(replaceKnown('Kyoto，Japan', new Map())).toBe('Kyoto，Japan')
+  })
+
   it('replaces only the Chinese, dropping a period the Midjourney commas do not want', async () => {
     expect(await replaceCJK('Use real landmarks, 加一隻橘貓, warm --ar 4:5', fake)).toBe('Use real landmarks, <加一隻橘貓>, warm --ar 4:5')
   })

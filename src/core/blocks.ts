@@ -254,9 +254,24 @@ export const BLOCKS: BlockDef[] = [
       { id: 'letter-windows', label: '字母窗景', text: 'Set the place name as one giant word across the center in bold, heavy sans-serif letters (capitals in Latin script) that fill most of the canvas height, at their natural proportions, never squashed or stretched; a short name spans the width with wider letter spacing instead. Each letter or character is a window onto a different scene of the place, and the scenes flow from letter to letter like one connected panorama.', group: 'text' },
       { id: 'centered-hand', label: '置中手寫', text: 'Optional small handwritten text centered in the empty space below the artwork: a few lowercase keywords, a short phrase and a year, widely letter-spaced. Leave it out if it does not fit.', group: 'text' },
       // How a place name is written: in English (澎湖 → Penghu), as the user typed it, or as the locals write it (威尼斯 → Venezia).
-      { id: 'name-english', label: '一律英文', text: 'Write the place name in English, whatever language it is given in, translating or romanizing it into its usual English name (for example, 澎湖 becomes Penghu, 威尼斯 becomes Venice).', group: 'name-form', needs: 'letter-windows' },
+      // Their examples are in Chinese, which a Midjourney copy would take for the user's own words and translate: Midjourney gets them without.
+      {
+        id: 'name-english',
+        label: '一律英文',
+        text: 'Write the place name in English, whatever language it is given in, translating or romanizing it into its usual English name (for example, 澎湖 becomes Penghu, 威尼斯 becomes Venice).',
+        midjourney: 'Write the place name in English, whatever language it is given in, translating or romanizing it into its usual English name',
+        group: 'name-form',
+        needs: 'letter-windows',
+      },
       { id: 'name-as-typed', label: '照我輸入', text: 'Write the place name in the language and script it is given in; a name given in Chinese is set in Traditional Chinese characters.', group: 'name-form', needs: 'letter-windows' },
-      { id: 'name-local', label: '當地寫法', text: 'Write the place name the way locals write it, in their own language and script, whatever language it is given in (for example, Venice or 威尼斯 becomes Venezia).', group: 'name-form', needs: 'letter-windows' },
+      {
+        id: 'name-local',
+        label: '當地寫法',
+        text: 'Write the place name the way locals write it, in their own language and script, whatever language it is given in (for example, Venice or 威尼斯 becomes Venezia).',
+        midjourney: 'Write the place name the way locals write it, in their own language and script, whatever language it is given in',
+        group: 'name-form',
+        needs: 'letter-windows',
+      },
       { id: 'exact-type', label: '拼字正確', text: 'Correct any misspelling of the place name to its standard spelling (for example, Kaoshiung becomes Kaohsiung), and spell the place name and any caption exactly, professionally typeset.', needs: 'letter-windows' },
       // Rich scenes in the letters, as the original prompt asked; left off, the style's own simplification leads.
       { id: 'window-detail', label: '細節豐富', text: 'Fill each letter with a rich, detailed scene with its own depth and perspective: iconic landmarks, famous streets and transport, local nature and characteristic architecture, mixing map-like top-down views with side-view streets.', line: 'window-scene', needs: 'letter-windows' },
