@@ -1,5 +1,5 @@
 import { isHex } from './colorName'
-import { BLOCK_BY_KIND, canvasOf } from './blocks'
+import { canvasOf, optionOf } from './blocks'
 import type { Occasion, Recipe, RecipeResult } from './types'
 import { namedColor, replaceVars, withoutSentences } from './vars'
 
@@ -378,7 +378,7 @@ export function sketchSpec(recipe: Recipe, occasion?: Occasion): SketchSpec {
   const characters = opts('characters')
   const original = opts('original')
 
-  const ratio = canvasOf(format.map((id) => BLOCK_BY_KIND.format.options.find((o) => o.id === id)).filter((o) => o !== undefined)).ar ?? [4, 5]
+  const ratio = canvasOf(format.map((id) => optionOf('format', id)).filter((o) => o !== undefined)).ar ?? [4, 5]
   const medium = style.map((id) => MEDIUM_OF[id]).find(Boolean)
   // A medium with no main style is drawn by hand.
   const technique: Technique =

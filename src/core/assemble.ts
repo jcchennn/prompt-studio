@@ -63,27 +63,33 @@ const stripEnd = (s: string) => s.trim().replace(/[.。]+$/, '')
 const closeCJK = (s: string) => (hasCJK(s.slice(-1)) ? `${s}。` : s)
 
 /**
- * The picked background as a sentence: a plain color name, then the exact code. Grading never repaints a
- * background, and a color variable the block's text names says the color instead (`namedColor`).
+ * A color picked in a block, the one way every picker says it: a sentence with a plain color name, then the exact
+ * code ("Background color: a soft cream (#f6f1e6)."), or a Midjourney phrase ("soft cream background #f6f1e6").
+ */
+function saidColor(hex: string, format: OutputFormat, label: string, noun: string): string {
+  const code = hex.toLowerCase()
+  return format === 'midjourney' ? `${colorName(code).replace(/^an? /, '')} ${noun} ${code}` : `${label}: ${colorPhrase(code)}.`
+}
+
+/**
+ * The picked background. Grading never repaints a background, and a color variable the block's text names says
+ * the color instead (`namedColor`).
  */
 function backgroundOf(value: BlockValue, mode: TaskMode, format: OutputFormat, vars: VarDef[]): string {
   if (value.kind !== 'color' || mode === 'grade' || !isHex(value.background) || namedColor(value, vars)) return ''
-  const hex = value.background.toLowerCase()
-  return format === 'midjourney' ? `${colorName(hex).replace(/^an? /, '')} background ${hex}` : `Background color: ${colorName(hex)} (${hex}).`
+  return saidColor(value.background, format, 'Background color', 'background')
 }
 
-/** The picked lettering color, said the same way. No text (不放字) means no lettering to color. */
+/** The picked lettering color. No text (不放字) means no lettering to color. */
 function inkOf(value: BlockValue, format: OutputFormat, vars: VarDef[]): string {
   if (value.kind !== 'typography' || value.options.includes('none') || !isHex(value.ink) || namedColor(value, vars)) return ''
-  const hex = value.ink.toLowerCase()
-  return format === 'midjourney' ? `${colorName(hex).replace(/^an? /, '')} lettering ${hex}` : `Lettering color: ${colorName(hex)} (${hex}).`
+  return saidColor(value.ink, format, 'Lettering color', 'lettering')
 }
 
 /** The letters' outline color, while an outline (字框) is picked. */
 function strokeOf(value: BlockValue, format: OutputFormat): string {
   if (value.kind !== 'typography' || !value.options.some((id) => id.startsWith('outline-')) || !isHex(value.stroke)) return ''
-  const hex = value.stroke.toLowerCase()
-  return format === 'midjourney' ? `${colorName(hex).replace(/^an? /, '')} letter outlines ${hex}` : `Letter outline color: ${colorName(hex)} (${hex}).`
+  return saidColor(value.stroke, format, 'Letter outline color', 'letter outlines')
 }
 
 /** The caption's own words, while 副標 is 自訂. */

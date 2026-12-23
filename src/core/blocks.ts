@@ -774,7 +774,7 @@ export function canvasOf(selected: OptionDef[]): Canvas {
 
 /** The canvas as the interface names it, e.g. 「4:5 直式」、「明信片 橫式」、「1:1」 (in English, 4:5 portrait). */
 export function canvasLabel(formatIds: string[]): string | undefined {
-  const selected = formatIds.map((id) => BLOCK_BY_KIND.format.options.find((o) => o.id === id)).filter((o) => o !== undefined)
+  const selected = formatIds.map((id) => optionOf('format', id)).filter((o) => o !== undefined)
   const ratio = selected.find((o) => o.ratio)
   const orient = selected.find((o) => o.orient)
   if (!ratio) return selected.find((o) => o.id === 'keep-ratio')?.label ?? orient?.label
