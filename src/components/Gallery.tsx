@@ -1,5 +1,5 @@
 import { Star } from 'lucide-react'
-import { useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { canvasLabel } from '../core/blocks'
 import { credited, creditText } from '../core/credit'
 import { sketchSpec } from '../core/sketch'
@@ -14,6 +14,27 @@ function ratioOf(r: Recipe) {
   return canvasLabel(r.blocks.find((b) => b.kind === 'format')?.options ?? [])
 }
 
+/**
+ * A card's frame, which draws its picture once the card comes near the screen: a long gallery (my recipes may
+ * hold dozens) does not draw every plate on opening. The frame keeps its size, so nothing moves as it fills.
+ */
+function CardFrame({ children }: { children: ReactNode }) {
+  const frame = useRef<HTMLSpanElement>(null)
+  const [near, setNear] = useState(() => typeof IntersectionObserver === 'undefined')
+  useEffect(() => {
+    const el = frame.current
+    if (near || !el) return
+    const watch = new IntersectionObserver((entries) => entries.some((e) => e.isIntersecting) && setNear(true), { rootMargin: '50% 0px' })
+    watch.observe(el)
+    return () => watch.disconnect()
+  }, [near])
+  return (
+    <span ref={frame} className="frame filled">
+      {near && children}
+    </span>
+  )
+}
+
 function PlateCard({ recipe, occasion, fav, onOpen, onToggleFav }: { recipe: Recipe; occasion?: Occasion; fav: boolean; onOpen: () => void; onToggleFav: () => void }) {
   const spec = useMemo(() => sketchSpec(recipe, occasion), [recipe, occasion])
   const look = LOOKS.find((l) => l.id === recipe.look)?.label
@@ -25,9 +46,9 @@ function PlateCard({ recipe, occasion, fav, onOpen, onToggleFav }: { recipe: Rec
     <li className="plate-card">
       <button className="plate-open" onClick={onOpen}>
         {/* The card's meta line names the canvas, so its picture fills the frame; the editor shows the plate at its shape. */}
-        <span className="frame filled">
+        <CardFrame>
           {recipe.result ? <Result result={recipe.result} label={m.plate.resultAlt(title)} /> : <Sketch spec={spec} fill />}
-        </span>
+        </CardFrame>
         <span className="plate-title">{title}</span>
         <span className="plate-meta">{meta}</span>
         {credited(recipe.source) && <span className="plate-credit">{creditText(recipe.source)}</span>}
