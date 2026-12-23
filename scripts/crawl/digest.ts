@@ -1,7 +1,8 @@
 import { normalize, tagsFor, titleFor, type RawPost } from './filter.ts'
 
 // Titles and author names are other people's text: drop characters that mean something in Markdown or ping someone.
-const plain = (s: string) => s.replace(/[`*_@#[\]<>|\\]/g, ' ').replace(/\s+/g, ' ').trim()
+// `&` goes too: GitHub reads &commat;name or &#64;name as @name, which would mention that user.
+const plain = (s: string) => s.replace(/[`*_@#[\]<>|\\&]/g, ' ').replace(/\s+/g, ' ').trim()
 
 /** The body of the weekly inspiration issue. Prompts sit in code blocks, so their text cannot format or ping anything. */
 export function digest(picked: RawPost[], rejected: Record<string, number>, checked: number): string {

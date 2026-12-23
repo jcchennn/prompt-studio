@@ -67,7 +67,7 @@ The interface reads in Traditional Chinese (`zh-Hant`, Taiwan usage, the source 
 `scripts/crawl/` fetches popular Civitai posts, filters them (`filter.ts`) and writes a Markdown digest (`digest.ts`). `.github/workflows/crawl.yml` runs it weekly and opens a GitHub issue. The crawler is inspiration for the owner only: it never writes recipes or anything the site ships. To add a platform, write a fetcher that returns `RawPost[]`.
 
 - Node runs the scripts directly by stripping types, with no bundler. Runtime imports need the `.ts` extension, including inside any `src/` file the crawler loads. Vite and vitest accept extensionless imports, so only `npm run crawl` reveals the mistake. CI uses Node 24.
-- Prompts, titles and author names in the digest are other people's text. Prompts go in fenced code blocks with backticks replaced, and names go through `plain`, so they cannot format the issue or mention anyone.
+- Prompts, titles and author names in the digest are other people's text. Prompts go in fenced code blocks with backticks replaced, and names go through `plain` (which drops `&` too: GitHub reads `&commat;name` as a mention), so they cannot format the issue or mention anyone. Filter patterns must not catch ordinary English: `BREAK` counts only in capitals, and "bodies of water" is no reason to skip a prompt (`crawl.test.ts` keeps such a sentence).
 
 ### Deployment
 

@@ -26,6 +26,7 @@ describe('rejectReason', () => {
     ['模型觸發詞', `${GOOD} gloompalette, ethrift`],
     ['結構化標記', `# THE CHARACTER ${GOOD}`],
     ['不適合公開', `${GOOD} She wears lingerie.`],
+    ['Stable Diffusion 語法', `${GOOD} BREAK a lighthouse`],
     ['標籤堆疊', '1girl, solo, long hair, blue eyes, smile, school uniform, outdoors, sky, clouds, tree, wind, petals, looking at viewer, upper body.'],
     ['不是英文', '一座安靜的港口小鎮在清晨甦醒，漁船停靠在石造碼頭旁。'.repeat(6)],
   ])('%s', (reason, text) => expect(rejectReason(text)).toBe(reason))
@@ -75,6 +76,20 @@ describe('digest', () => {
     expect(body).not.toContain('@evil')
     expect(body).toContain('略過：太短 2')
   })
+
+  it('leaves no HTML entity that GitHub would read as a mention outside the fenced prompt', () => {
+    const body = digest([post('2', `&commat;someone ${GOOD}`, 900, '&#64;octocat')], {}, 1)
+    // Inside the code fence an entity stays literal text; the title and the author line are Markdown.
+    const [outside, fenced] = body.split('```text')
+    expect(outside).not.toContain('&')
+    expect(fenced).toContain('&commat;someone')
+  })
+})
+
+describe('rejectReason, on ordinary words', () => {
+  it('keeps a prompt where waves break or the bodies are bodies of water', () => {
+    expect(rejectReason(`${GOOD} Waves break against the bodies of water around the pier.`)).toBeNull()
+  })
 })
 
 describe('civitai toPost', () => {
@@ -96,6 +111,13 @@ describe('civitai toPost', () => {
       image: 'https://image.civitai.com/a/b/width=450/b.jpeg',
       reactions: 10,
     })
+  })
+
+  it('counts a reaction the API leaves out as none', () => {
+    const some = { likeCount: 1, heartCount: 2, laughCount: 3 }
+    expect(toPost({ ...image, stats: some })?.source.reactions).toBe(6)
+    expect(toPost({ ...image, stats: { ...some, laughCount: null } })?.source.reactions).toBe(3)
+    expect(toPost({ ...image, stats: null })?.source.reactions).toBe(0)
   })
 
   it('drops images without a prompt or not rated safe', () => {

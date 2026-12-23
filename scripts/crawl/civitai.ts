@@ -1,5 +1,7 @@
 import type { RawPost } from './filter.ts'
 
+const REACTIONS = ['likeCount', 'heartCount', 'laughCount', 'cryCount'] as const
+
 /** The parts of GET /api/v1/images this crawler reads. */
 export interface CivitaiImage {
   id: number
@@ -7,7 +9,8 @@ export interface CivitaiImage {
   type: string
   nsfwLevel: string
   username: string | null
-  stats: { likeCount: number; heartCount: number; laughCount: number; cryCount: number }
+  /** A count the API leaves out, or sends as null, counts as none. */
+  stats: Partial<Record<(typeof REACTIONS)[number], number | null>> | null
   meta: { prompt?: string } | null
 }
 
@@ -18,7 +21,7 @@ const FIRST_PAGE =
 export function toPost(image: CivitaiImage): RawPost | null {
   const prompt = image.meta?.prompt
   if (!prompt || image.type !== 'image' || image.nsfwLevel !== 'None') return null
-  const { likeCount, heartCount, laughCount, cryCount } = image.stats
+  const stats = image.stats ?? {}
   return {
     id: `civitai-${image.id}`,
     prompt,
@@ -27,7 +30,7 @@ export function toPost(image: CivitaiImage): RawPost | null {
       url: `https://civitai.com/images/${image.id}`,
       ...(image.username && { author: image.username }),
       ...(image.url.startsWith('https://image.civitai.com/') && { image: image.url.replace('/original=true/', '/width=450/') }),
-      reactions: likeCount + heartCount + laughCount + cryCount,
+      reactions: REACTIONS.reduce((n, k) => n + (stats[k] ?? 0), 0),
     },
   }
 }
