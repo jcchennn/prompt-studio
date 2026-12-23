@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { assemble } from '../assemble'
 import { conflictsIn, dropConflicts, toggleOption, BLOCK_BY_KIND } from '../blocks'
-import { heldSlots, isLockedPick, newDraft, resetStacking, restartIn, resettable, settle, switchIn, withDefaults } from '../defaults'
+import { heldSlots, isBlank, isLockedPick, newDraft, resetStacking, restartIn, resettable, settle, switchIn, withDefaults } from '../defaults'
 import { parsePrompt } from '../parse'
 import { missingBlocks } from '../structure'
 import type { Recipe, TaskMode } from '../types'
@@ -127,6 +127,22 @@ describe("the editor's mode switch", () => {
     expect(two.run?.before).toBe(renamed)
     expect(two.next).toEqual(restartIn(renamed, 'generate'))
     expect(two.next.blocks.find((b) => b.kind === 'mood')?.options).toEqual(['warm'])
+  })
+})
+
+describe('a draft worth keeping', () => {
+  it('is blank as ＋ 新建 or a mode switch leaves it', () => {
+    const draft = newDraft(['travel'])
+    expect(isBlank(draft)).toBe(true)
+    expect(isBlank(restartIn(draft, 'generate'))).toBe(true)
+  })
+
+  it('holds something once it has a name, a variable or any other pick', () => {
+    const draft = newDraft([], 'generate')
+    expect(isBlank({ ...draft, title: '阿嬤的八十大壽' })).toBe(false)
+    expect(isBlank({ ...draft, variables: [{ key: 'city', label: '城市', value: '' }] })).toBe(false)
+    expect(isBlank({ ...draft, blocks: draft.blocks.map((b) => (b.kind === 'subject' ? { ...b, topic: '全家在餐廳慶生' } : b)) })).toBe(false)
+    expect(isBlank({ ...draft, blocks: draft.blocks.map((b) => (b.kind === 'mood' ? { ...b, options: ['quiet'] } : b)) })).toBe(false)
   })
 })
 

@@ -122,6 +122,12 @@ export function newDraft(occasions: Recipe['occasions'] = [], mode: TaskMode = '
   })
 }
 
+/** A draft holding nothing but what ＋ 新建 or a mode switch gave it: closing it loses nothing. */
+export function isBlank(recipe: Recipe): boolean {
+  if (recipe.title.trim() || recipe.variables.length) return false
+  return JSON.stringify(recipe.blocks) === JSON.stringify(newDraft(recipe.occasions, recipe.mode).blocks)
+}
+
 export interface Settled {
   recipe: Recipe
   /** Labels of the picks the change took back, because they contradict it. */

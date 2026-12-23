@@ -134,6 +134,8 @@ export const en: Messages = {
     confirmDelete: (title) => `Delete “${title}”? This can’t be undone.`,
     deleted: 'Deleted',
     imported: (blocks, vars) => `Imported ${plural(blocks, 'block')}${vars ? ` and ${plural(vars, 'variable')}` : ''}`,
+    closed: (title) => `Closed “${title}” without saving.`,
+    importedOver: (blocks, vars, title) => `Imported ${plural(blocks, 'block')}${vars ? ` and ${plural(vars, 'variable')}` : ''}. Closed “${title}” without saving.`,
   },
 
   editor: {

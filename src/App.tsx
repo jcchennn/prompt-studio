@@ -1,5 +1,5 @@
 import { ArrowLeft, Plus, Search } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { Toast } from './app/Toast'
 import { useCopyPrompt } from './app/useCopyPrompt'
 import { useRecipes } from './app/useRecipes'
@@ -16,7 +16,7 @@ import { Result } from './components/Result'
 import { Sketch } from './components/Sketch'
 import { WallLabel } from './components/WallLabel'
 import { assemble, missingVars } from './core/assemble'
-import { newDraft } from './core/defaults'
+import { isBlank, newDraft } from './core/defaults'
 import { optionOf } from './core/blocks'
 import { booleanFrom, FORMATS, oneOf } from './core/persisted'
 import { resultCropped, sceneOf, sketchSpec } from './core/sketch'
@@ -142,23 +142,61 @@ export default function App() {
     copying.clear()
   }
 
+  /** The toast whose 復原 reopens what the last recipe opened closed; it goes at the next edit. */
+  const reopen = useRef(0)
+
   const update = (r: Recipe, changedBlock?: number) => {
+    if (reopen.current) toaster.close(reopen.current)
+    reopen.current = 0
     edit(r)
     copying.clear()
     if (changedBlock !== undefined) setChanged(changedBlock)
   }
 
-  const open = (r: Recipe) => {
-    setWorking(clone(r))
+  /**
+   * Puts another recipe in the editor. Work that lives only in the open one (a draft with something in it, a library
+   * recipe's edits) is not lost without a word: the toast names it, and its 復原 brings it back.
+   */
+  const replace = (next: Recipe, imported?: { blocks: number; variables: number }) => {
+    const before = working
+    // The name of the work that would be lost, if any.
+    const lost = isDraft ? (isBlank(before) ? undefined : before.title.trim() || m.untitled) : dirty ? recipeTitle(before) : undefined
+    setWorking(next)
     reset()
+    if (!lost) {
+      if (imported) toaster.show(m.recipe.imported(imported.blocks, imported.variables))
+      return
+    }
+    reopen.current = toaster.show(imported ? m.recipe.importedOver(imported.blocks, imported.variables, lost) : m.recipe.closed(lost), {
+      action: {
+        label: m.editor.undo,
+        run: () => {
+          reopen.current = 0
+          setWorking(before)
+          reset()
+          go({ name: 'edit' })
+        },
+      },
+    })
+  }
+
+  const open = (r: Recipe) => {
+    // The recipe already open keeps its edits.
+    if (r.id !== working.id) replace(clone(r))
     if (view.name !== 'edit') setFrom(view)
     go({ name: 'edit' })
   }
 
+  /** 還原: a library recipe back as the library has it. */
+  const revert = () => {
+    if (!original) return
+    setWorking(clone(original))
+    reset()
+  }
+
   const create = () => {
     const occasion = view.name === 'gallery' && view.occasion !== 'all' ? view.occasion : undefined
-    setWorking(newDraft(occasion ? [occasion] : []))
-    reset()
+    replace(newDraft(occasion ? [occasion] : []))
     if (view.name !== 'edit') setFrom(view)
     go({ name: 'edit' })
   }
@@ -184,11 +222,9 @@ export default function App() {
 
   const imported = (r: Recipe) => {
     addMine(r)
-    setWorking(r)
-    reset()
+    replace(r, { blocks: r.blocks.length, variables: r.variables.length })
     setFrom({ name: 'mine' })
     go({ name: 'edit' })
-    toaster.show(m.recipe.imported(r.blocks.length, r.variables.length))
   }
 
   const search = (value: string) => {
@@ -275,7 +311,7 @@ export default function App() {
             linkedBlock={hoverBlock}
             onHoverBlock={setHoverBlock}
             onChange={update}
-            onReset={() => original && open(original)}
+            onReset={revert}
             onSaveCopy={saveCopy}
             onDelete={remove}
             view={editorView}

@@ -127,6 +127,9 @@ export const zhHant = {
     confirmDelete: (title: string) => `刪除「${title}」？這個動作無法復原。`,
     deleted: '已刪除',
     imported: (blocks: number, vars: number) => `已匯入：${blocks} 個積木${vars ? `、${vars} 個變數` : ''}`,
+    /** Another recipe took the place of work that was never saved; the toast's 復原 brings it back. */
+    closed: (title: string) => `已關閉沒存的「${title}」。`,
+    importedOver: (blocks: number, vars: number, title: string) => `已匯入：${blocks} 個積木${vars ? `、${vars} 個變數` : ''}。已關閉沒存的「${title}」。`,
   },
 
   editor: {
