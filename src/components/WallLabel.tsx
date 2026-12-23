@@ -29,6 +29,8 @@ interface Props {
 }
 
 const esc = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+/** A value as a whole word where it starts or ends with a letter, so a city named Art never marks “artwork”. */
+const word = (t: string) => `${/^\w/.test(t) ? '\\b' : ''}${esc(t)}${/\w$/.test(t) ? '\\b' : ''}`
 
 /** Marks filled variable values in gallery blue and unfilled ones in red. Display only; copied text is unchanged. */
 function markVars(text: string, vars: VarDef[], missing: VarDef[]) {
@@ -36,7 +38,7 @@ function markVars(text: string, vars: VarDef[], missing: VarDef[]) {
   const filled = vars.filter((v) => v.value.trim().length >= 2 && !missing.includes(v)).map((v) => v.value.trim())
   const tokens = [...miss, ...filled]
   if (!tokens.length) return text
-  const re = new RegExp(`(${tokens.map(esc).join('|')})`, 'g')
+  const re = new RegExp(`(${tokens.map(word).join('|')})`, 'g')
   return text.split(re).map((part, i) =>
     miss.includes(part) ? (
       <span key={i} className="var-missing">{part}</span>

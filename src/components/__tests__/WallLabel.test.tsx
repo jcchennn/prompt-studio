@@ -59,6 +59,19 @@ describe('the prompt label', () => {
     }
   })
 
+  it('marks a variable’s value only as a whole word', () => {
+    const r: Recipe = {
+      id: 'w',
+      title: '',
+      mode: 'generate',
+      source: { platform: 'self' },
+      variables: [{ key: 'name', label: '名字', value: 'Art' }],
+      blocks: [{ kind: 'task', options: [], text: 'Artwork for {{name}}.' }],
+    }
+    const html = label(r, 'paragraph')
+    expect(html).toContain('Artwork for <span class="var-mark">Art</span>.')
+  })
+
   it('lower-cases only a first letter that merely starts the sentence', () => {
     const avoid = (ids: string[]): Recipe => ({ id: 'a', title: '', mode: 'grade', variables: [], source: { platform: 'self' }, blocks: [{ kind: 'avoid', options: ids }] })
     expect(avoidLineOf(label(avoid(['hdr']), 'paragraph'))).toMatch(/^Avoid — HDR halos/)

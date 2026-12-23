@@ -1,7 +1,8 @@
-import { optionsFor, varKeys } from './assemble'
+import { optionsFor } from './assemble'
 import { BLOCK_BY_KIND, BLOCK_ORDER, contradicted, dropConflicts, optionLabel, toggleOption } from './blocks'
 import { blockFilled, requiredBlocks } from './structure'
 import type { BlockKind, BlockValue, OptionDef, Recipe, TaskMode } from './types'
+import { varKeys } from './vars'
 
 /*
  * Required choices work like radio buttons: each holds a pick from the start, and a pick can only be

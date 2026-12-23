@@ -160,7 +160,7 @@ export const en: Messages = {
     resetAll: 'Clear the options you can stack here',
     customText: 'Your own text',
     customTextLabel: (block) => `Your own text for ${block}`,
-    customTextPlaceholder: 'Add a line in English or Chinese. You can use {{variables}}.',
+    customTextPlaceholder: 'Add a line in English or Chinese',
     removeBlock: (block) => `Remove the “${block}” block`,
     background: 'Background',
     textColor: 'Text color',

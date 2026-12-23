@@ -154,7 +154,7 @@ export const zhHant = {
     resetAll: '取消這裡可多選的選項',
     customText: '自訂文字',
     customTextLabel: (block: string) => `${block}的自訂文字`,
-    customTextPlaceholder: '寫一句補充，中文或英文都可以，可以用 {{變數}}',
+    customTextPlaceholder: '寫一句補充，中文或英文都可以',
     removeBlock: (block: string) => `移除「${block}」積木`,
     background: '背景色',
     textColor: '文字顏色',

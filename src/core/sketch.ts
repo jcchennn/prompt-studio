@@ -1,6 +1,7 @@
 import { isHex } from './colorName'
 import { BLOCK_BY_KIND, canvasOf } from './blocks'
 import type { Occasion, Recipe, RecipeResult } from './types'
+import { namesVar, replaceVars, withoutSentences } from './vars'
 
 /**
  * Turns a recipe into a description of its sketch preview: ratio, layout, palette,
@@ -136,28 +137,32 @@ export interface Cast {
 export type Landmark =
   | 'eiffel' | 'bigben' | 'tokyo' | 'taipei101' | 'pagoda' | 'fuji' | 'colosseum' | 'opera' | 'pyramids' | 'seoul' | 'marinabay' | 'liberty'
 
+/** Matches any of the names: Chinese ones anywhere, Latin ones as whole words (Rome, never monochrome). */
+const names = (...words: string[]) => new RegExp(words.map((w) => (/^[\x20-\x7e]+$/.test(w) ? `\\b${w}\\b` : w)).join('|'), 'i')
+
 /** Place names, in Chinese or English, and the landmark that says them at a glance. First match wins. */
 const LANDMARK_WORDS: [RegExp, Landmark][] = [
-  [/京都|kyoto|奈良|nara/i, 'pagoda'],
-  [/東京|tokyo/i, 'tokyo'],
-  [/富士|fuji|日本|japan/i, 'fuji'],
-  [/巴黎|paris|法國|france/i, 'eiffel'],
-  [/倫敦|london|英國|england|britain|\buk\b/i, 'bigben'],
-  [/台北|臺北|taipei|九份|jiufen|台灣|臺灣|taiwan/i, 'taipei101'],
-  [/羅馬|rome|義大利|italy/i, 'colosseum'],
-  [/雪梨|sydney|澳洲|australia/i, 'opera'],
-  [/埃及|egypt|開羅|cairo|giza/i, 'pyramids'],
-  [/韓國|南韓|首爾|釜山|korea|seoul|busan/i, 'seoul'],
-  [/新加坡|singapore/i, 'marinabay'],
-  [/美國|紐約|new york|\bnyc\b|america|\busa\b|united states/i, 'liberty'],
+  [names('京都', 'kyoto', '奈良', 'nara'), 'pagoda'],
+  [names('東京', 'tokyo'), 'tokyo'],
+  [names('富士', 'fuji', '日本', 'japan'), 'fuji'],
+  [names('巴黎', 'paris', '法國', 'france'), 'eiffel'],
+  [names('倫敦', 'london', '英國', 'england', 'britain', 'uk'), 'bigben'],
+  [names('台北', '臺北', 'taipei', '九份', 'jiufen', '台灣', '臺灣', 'taiwan'), 'taipei101'],
+  [names('羅馬', 'rome', '義大利', 'italy'), 'colosseum'],
+  [names('雪梨', 'sydney', '澳洲', 'australia'), 'opera'],
+  [names('埃及', 'egypt', '開羅', 'cairo', 'giza'), 'pyramids'],
+  [names('韓國', '南韓', '首爾', '釜山', 'korea', 'seoul', 'busan'), 'seoul'],
+  [names('新加坡', 'singapore'), 'marinabay'],
+  [names('美國', '紐約', 'new york', 'nyc', 'america', 'usa', 'united states'), 'liberty'],
 ]
 
 /**
  * The landmark of the place the recipe names: its 地點 decides when written; without one, its topic, then its
- * variables and free text. A recipe that names no known place gets none, and the street is a plain one.
+ * variables and free text. Variables are filled in first, so a 地點 of {{city}} names the city typed. A recipe
+ * that names no known place gets none, and the street is a plain one.
  */
 export function landmarkOf(recipe: Recipe): Landmark | undefined {
-  const named = (words: string) => LANDMARK_WORDS.find(([re]) => re.test(words))?.[1]
+  const named = (words: string) => LANDMARK_WORDS.find(([re]) => re.test(fill(words, recipe)))?.[1]
   // The place the user names comes first; then the topic; then the variables and any free text.
   const place = recipe.blocks.map((b) => b.place ?? '').join(' ')
   const topic = recipe.blocks.map((b) => b.topic ?? '').join(' ')
@@ -273,16 +278,15 @@ function hash(s: string): number {
   return h >>> 0
 }
 
-const fill = (text: string, recipe: Recipe) =>
-  text.replace(/\{\{(\w+)\}\}/g, (_, key: string) => {
-    const v = recipe.variables.find((x) => x.key === key)
-    return v?.value.trim() || ''
-  })
+/** The text with its variables' values in place; an empty or unknown one says nothing. */
+function fill(text: string, recipe: Recipe): string {
+  return replaceVars(text, (key) => recipe.variables.find((x) => x.key === key)?.value.trim() ?? '')
+}
 
 /** The value of a color variable a block's free text names, if any. */
 function pickedColor(recipe: Recipe, kind: string): string | undefined {
   const text = recipe.blocks.filter((b) => b.kind === kind).map((b) => b.text ?? '').join(' ')
-  return recipe.variables.find((v) => v.kind === 'color' && isHex(v.value) && text.includes(`{{${v.key}}}`))?.value.toLowerCase()
+  return recipe.variables.find((v) => v.kind === 'color' && isHex(v.value) && namesVar(text, v.key))?.value.toLowerCase()
 }
 
 function textOf(recipe: Recipe): SketchText | undefined {
@@ -296,7 +300,8 @@ function textKind(recipe: Recipe): SketchText | undefined {
   const b = recipe.blocks.find((x) => x.kind === 'typography')
   if (!b || b.options.includes('none')) return undefined
   // A color variable is not something to letter.
-  const written = b.text ? fill(b.text.replace(/[^.]*\{\{(\w+)\}\}[^.]*\.?/g, (m, key: string) => (recipe.variables.find((v) => v.key === key)?.kind === 'color' ? '' : m)), recipe) : ''
+  const colors = new Set(recipe.variables.filter((v) => v.kind === 'color').map((v) => v.key))
+  const written = b.text ? fill(withoutSentences(b.text, colors), recipe) : ''
   const quoted = written.match(/["“]([^"”]*)["”]/)?.[1]?.trim() ?? ''
   const firstVar = recipe.variables.filter((v) => v.kind !== 'color').map((v) => v.value.trim()).find(Boolean) ?? ''
   if (b.options.includes('letter-windows')) {

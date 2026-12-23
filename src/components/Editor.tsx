@@ -8,6 +8,7 @@ import { libraryKinds, settledIn, stepDone, stepKinds, stepsFor } from '../core/
 import { MODES } from '../core/taxonomy'
 import { missingBlocks, requiredBlocks } from '../core/structure'
 import type { BlockDef, BlockKind, BlockValue, OptionDef, Recipe, TaskMode, VarDef } from '../core/types'
+import { blockNamesVar, namesVar } from '../core/vars'
 import { msg, recipeTitle, varLabel } from '../i18n'
 import { Credit } from './Credit'
 
@@ -187,7 +188,7 @@ export function Editor({ recipe, isMine, isDraft, dirty, missing, linkedBlock, o
 
   const setVar = (key: string, value: string) => {
     const variables: VarDef[] = recipe.variables.map((v) => (v.key === key ? { ...v, value } : v))
-    const changed = recipe.blocks.findIndex((b) => b.text?.includes(`{{${key}}}`))
+    const changed = recipe.blocks.findIndex((b) => blockNamesVar(b, key))
     onChange({ ...recipe, variables }, changed >= 0 ? changed : undefined)
   }
 
@@ -329,7 +330,7 @@ export function Editor({ recipe, isMine, isDraft, dirty, missing, linkedBlock, o
    * last step: the options that follow that pick (地名寫法, 拼字正確) are about the value typed, so they sit under it.
    */
   const byVar = (b: BlockValue) =>
-    guided && settled && b.kind !== 'custom' ? recipe.variables.find((v) => v.kind !== 'color' && b.text?.includes(`{{${v.key}}}`)) : undefined
+    guided && settled && b.kind !== 'custom' ? recipe.variables.find((v) => v.kind !== 'color' && namesVar(b.text, v.key)) : undefined
 
   /** 字框顏色, offered once a 字框 (細框, 粗框) is picked. */
   const strokePick = (b: BlockValue, i: number) =>
@@ -364,10 +365,10 @@ export function Editor({ recipe, isMine, isDraft, dirty, missing, linkedBlock, o
     const opts = offered.filter((o) => !o.group || !waiting(o.group, offered, b.options))
     const notes = conflicts.filter((c) => c.a.block === i || c.b.block === i)
     // A library recipe's text that writes out a variable is the recipe's own wording: the variable is changed in 自訂內容, not the sentence.
-    const templated = library && b.kind !== 'custom' && recipe.variables.some((v) => b.text?.includes(`{{${v.key}}}`))
+    const templated = library && b.kind !== 'custom' && recipe.variables.some((v) => namesVar(b.text, v.key))
     const textOpen = !templated && b.text !== undefined && (b.text !== '' || openText.has(i) || b.kind === 'custom')
     // 文字顏色 shows once there is lettering, unless a color variable in the block's text (a library recipe's) already picks it.
-    const inkPick = b.kind === 'typography' && !b.options.includes('none') && !recipe.variables.some((v) => v.kind === 'color' && b.text?.includes(`{{${v.key}}}`))
+    const inkPick = b.kind === 'typography' && !b.options.includes('none') && !recipe.variables.some((v) => v.kind === 'color' && namesVar(b.text, v.key))
     const hint = hintOf(b.kind, opts, inkPick)
     // A long block of stacking options can be reset in one click, when that would change something.
     const reset = resettable(b.kind, recipe.mode) ? resetStacking(recipe, i) : recipe

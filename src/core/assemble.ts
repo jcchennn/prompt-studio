@@ -2,32 +2,28 @@ import { BLOCK_BY_KIND, blockHeading, canvasOf, MODE_RULES, rulesFor } from './b
 import { hasCJK } from './cjk'
 import { colorName, isHex } from './colorName'
 import type { BlockDef, BlockValue, OptionDef, OutputFormat, Recipe, Segment, TaskMode, VarDef } from './types'
-
-const VAR_RE = /\{\{\s*([\w-]+)\s*\}\}/g
+import { replaceVars, varKeys, withoutSentences, wordsOf } from './vars'
 
 /** A picked color as the prompt says it: a plain English name, then the exact code, e.g. "a soft cream (#f6f1e6)". */
 export const colorPhrase = (hex: string) => `${colorName(hex.toLowerCase())} (${hex.toLowerCase()})`
 
+/**
+ * Fills in the variables a text names. An optional variable left empty takes its whole sentence with it, and a
+ * `{{name}}` no variable has stays as typed.
+ */
 export function interpolate(text: string, vars: VarDef[]): string {
-  // An optional variable left empty takes its whole sentence with it.
-  for (const v of vars) {
-    if (v.optional && !v.value.trim()) text = text.replace(new RegExp(`[^.!?。]*\\{\\{\\s*${v.key}\\s*\\}\\}[^.!?。]*[.!?。]?\\s*`, 'g'), '')
-  }
-  return text.replace(VAR_RE, (_, key: string) => {
+  const empty = new Set(vars.filter((v) => v.optional && !v.value.trim()).map((v) => v.key))
+  return replaceVars(withoutSentences(text, empty), (key) => {
     const v = vars.find((x) => x.key === key)
-    if (!v) return `[${key}]`
+    if (!v) return null
     if (v.kind === 'color' && isHex(v.value)) return colorPhrase(v.value)
     return v.value.trim() || `[${v.label}]`
   })
 }
 
-/** The keys of the variables a text names, in order, once each. */
-export const varKeys = (text: string | undefined) => [...new Set([...(text ?? '').matchAll(VAR_RE)].map((m) => m[1]))]
-
-/** Variables referenced in the recipe that have no value yet. */
+/** Variables the recipe's words name (free text, topic, place) that have no value yet. */
 export function missingVars(recipe: Recipe): VarDef[] {
-  const used = new Set<string>()
-  for (const b of recipe.blocks) for (const m of (b.text ?? '').matchAll(VAR_RE)) used.add(m[1])
+  const used = new Set(recipe.blocks.flatMap((b) => wordsOf(b).flatMap(varKeys)))
   return recipe.variables.filter((v) => used.has(v.key) && !v.optional && !v.value.trim())
 }
 
