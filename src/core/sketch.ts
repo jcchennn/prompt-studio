@@ -98,6 +98,8 @@ export interface Split {
 export interface SketchSpec {
   w: number
   h: number
+  /** The canvas as picked (w and h are rounded to whole units, so 16:9 is 120 × 68). */
+  ratio: [number, number]
   split?: Split
   technique: Technique
   look: Look
@@ -204,7 +206,6 @@ const TECHNIQUE: [string, Technique][] = [
   ['childlike', 'kids'],
   ['paper-cutout', 'cutout'],
   ['japanese', 'soft'],
-  ['charcoal-line', 'line'],
   ['watercolor-botanical', 'watercolor'],
   ['pixel', 'pixel'],
   ['tile-mosaic', 'mosaic'],
@@ -213,6 +214,8 @@ const TECHNIQUE: [string, Technique][] = [
   ['film-35mm', 'photo'],
   ['editorial-photo', 'photo'],
   ['compact-flash', 'photo'],
+  // Touches drawn over any look (`touches`) come last: they set the technique only when no main style is picked.
+  ['charcoal-line', 'line'],
   ['handmade', 'line'],
 ]
 
@@ -330,7 +333,7 @@ export function sceneOf(spec: Pick<SketchSpec, 'motif'>): 'travel' | 'people' | 
 /** Whether a plate shows a result other than as it was made: another shape, or sharing the canvas with the photo. */
 export function resultCropped(result: RecipeResult, spec: SketchSpec) {
   // A result that holds the photo fills the whole plate; one that does not shares it with the drawn photo.
-  return (!result.split && !!spec.split) || Math.abs(result.width / result.height - spec.w / spec.h) > 0.01
+  return (!result.split && !!spec.split) || Math.abs(result.width / result.height - spec.ratio[0] / spec.ratio[1]) > 0.01
 }
 
 export interface PlatePart {
@@ -409,6 +412,7 @@ export function sketchSpec(recipe: Recipe, occasion?: Occasion): SketchSpec {
   return {
     w: W,
     h: Math.round((W * ratio[1]) / ratio[0]),
+    ratio: [ratio[0], ratio[1]],
     split: splitOf(original, format),
     technique,
     look: style.map((id) => LOOK_OF[id]).find(Boolean) ?? (medium ? 'hand' : LOOK_OF_TECHNIQUE[technique]) ?? 'folk',

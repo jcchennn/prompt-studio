@@ -30,7 +30,8 @@ export const OCCASION_OF: Record<Occasion, ShownOccasion | 'any'> = {
   everyday: 'object',
 }
 
-export const isOccasion = (key: string): key is Occasion => key in OCCASION_OF
+// Own keys only: `in` would take a path like /toString or /constructor for an occasion.
+export const isOccasion = (key: string): key is Occasion => Object.prototype.hasOwnProperty.call(OCCASION_OF, key)
 
 /** Whether a recipe is listed under an offered occasion, counting the retired ids it may carry. */
 export const inOccasion = (r: Recipe, o: ShownOccasion) => (r.occasions ?? []).some((id) => OCCASION_OF[id] === o || OCCASION_OF[id] === 'any')

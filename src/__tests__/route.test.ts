@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { isOccasion } from '../core/taxonomy'
 import { parseLocation, pathOf, type View } from '../route'
 
 const VIEWS: View[] = [
@@ -44,5 +45,16 @@ describe('routes', () => {
   it('an unknown path or one outside the base opens the home page', () => {
     expect(parseLocation('/nope', '', '/')).toEqual({ name: 'start' })
     expect(parseLocation('/elsewhere/all', '', '/prompt-studio/')).toEqual({ name: 'start' })
+  })
+})
+
+describe('an occasion in the path', () => {
+  it('is one of the occasion ids, never a property every object has', () => {
+    expect(isOccasion('travel')).toBe(true)
+    expect(isOccasion('pet')).toBe(true)
+    for (const key of ['toString', 'constructor', '__proto__', 'hasOwnProperty']) {
+      expect(isOccasion(key)).toBe(false)
+      expect(parseLocation(`/${key}`, '', '/')).toEqual({ name: 'start' })
+    }
   })
 })

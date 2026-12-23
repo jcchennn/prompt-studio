@@ -54,9 +54,22 @@ describe('sketchSpec', () => {
       ['art', 80, 80],
     ])
     const square = { src: '', width: 800, height: 800 }
-    expect(resultCropped(square, { w: 100, h: 100 } as never)).toBe(false)
-    expect(resultCropped(square, { w: 90, h: 160 } as never)).toBe(true)
-    expect(resultCropped(square, { w: 100, h: 100, split: { dir: 'h', first: 'photo', share: 0.5 } } as never)).toBe(true)
+    expect(resultCropped(square, { w: 100, h: 100, ratio: [1, 1] } as never)).toBe(false)
+    expect(resultCropped(square, { w: 90, h: 160, ratio: [9, 16] } as never)).toBe(true)
+    expect(resultCropped(square, { w: 100, h: 100, ratio: [1, 1], split: { dir: 'h', first: 'photo', share: 0.5 } } as never)).toBe(true)
+  })
+
+  it('reads a result made at the canvas as uncropped, though the plate rounds it (16:9 is 120 × 68)', () => {
+    const wide = sketchSpec({ ...get('travel-picturebook'), blocks: [{ kind: 'format', options: ['r-16-9'] }] })
+    expect([wide.w, wide.h, wide.ratio]).toEqual([120, 68, [16, 9]])
+    expect(resultCropped({ src: '', width: 1920, height: 1080 }, wide)).toBe(false)
+  })
+
+  it('lets a touch decide the technique only without a main style', () => {
+    const r = get('travel-picturebook')
+    const mosaic = sketchSpec({ ...r, blocks: [{ kind: 'style', options: ['charcoal-line', 'tile-mosaic'] }] })
+    expect([mosaic.technique, mosaic.touches.charcoal]).toEqual(['mosaic', true])
+    expect(sketchSpec({ ...r, blocks: [{ kind: 'style', options: ['charcoal-line'] }] }).technique).toBe('line')
   })
 
   it('draws posters, characters and woodblock landscapes', () => {
