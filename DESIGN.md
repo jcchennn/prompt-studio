@@ -247,7 +247,7 @@ The values above and in the frontmatter describe the default look, 展牆 (galle
 
 **The Hue-Is-Kind Rule.** In 貼紙圖鑑 a hue always means the same kind of block, whatever its position. Hues are never assigned by order or for variety.
 
-**Typefaces.** 手寫筆記 uses Iansui for short text and Pangolin (one weight, set at 400, Latin subset only) for the Prompt Studio wordmark, 貼紙圖鑑 uses Huninn and 機票夾 uses Barlow Semi Condensed. Chips keep Inter Tight for Latin and digits in every style so that rows wrap identically.
+**Typefaces.** 手寫筆記 uses Iansui for short text and Pangolin (one weight, set at 400, Latin subset only) for the Prompt Studio wordmark, 貼紙圖鑑 uses Huninn, which has every character the interface uses, so its stack leaves out Noto Sans TC (it would download while Huninn loads), and 機票夾 uses Barlow Semi Condensed. Chips keep Inter Tight for Latin and digits in every style so that rows wrap identically.
 
 **The Role Rule.** Rules below that name gallery blue, ink fills, square corners or a single typeface describe the gallery look. The roles hold in every style: the accent marks only what the user touched, plus focus and links; `--on` is the one selected fill; danger stays red and distinct from the accent. Text keeps at least 4.5:1 on every ground it is drawn on.
 
