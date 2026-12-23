@@ -1,5 +1,5 @@
 import { optionsFor } from './assemble'
-import { BLOCK_BY_KIND, BLOCK_ORDER, contradicted, dropConflicts, toggleOption } from './blocks'
+import { BLOCK_BY_KIND, BLOCK_ORDER, contradicted, dropConflicts, optionLabel, toggleOption } from './blocks'
 import { blockFilled, requiredBlocks } from './structure'
 import type { BlockKind, BlockValue, OptionDef, Recipe, TaskMode } from './types'
 
@@ -133,7 +133,7 @@ export function settle(recipe: Recipe, blocks: BlockValue[], i: number, id: stri
   const { blocks: next, dropped } = picked ? dropConflicts(blocks, id) : { blocks, dropped: [] }
   const filled = withDefaults({ ...recipe, blocks: next }, heldSlots({ ...recipe, blocks }))
   const restored = filled.blocks.flatMap((b, k) =>
-    b.kind === 'custom' ? [] : b.options.filter((x) => !next[k]?.options.includes(x)).map((x) => BLOCK_BY_KIND[b.kind as Kind].options.find((o) => o.id === x)?.label ?? x),
+    b.options.filter((x) => !next[k]?.options.includes(x)).map((x) => optionLabel(b.kind, x)),
   )
   return { recipe: filled, dropped, restored }
 }

@@ -25,9 +25,10 @@ export const BLOCKS: BlockDef[] = [
       { id: 'gen-photo', label: '寫實照片', text: 'Create a single photorealistic image.', modes: ['generate'], group: 'job' },
       { id: 'gen-poster', label: '海報', text: 'Create a single poster design.', modes: ['generate'], group: 'job' },
       { id: 'gen-character', label: '角色設計', text: 'Create a single character design.', modes: ['generate'], group: 'job' },
-      // 轉換照片's tasks, retired: the mode always restyles (its fixed rules say so). Kept so saved recipes still parse.
-      { id: 'tf-restyle', label: '整張轉風格', text: 'Restyle the uploaded photo as a new artwork in the style described below, transforming the whole scene rather than parts of it.', modes: ['transform'], group: 'job' },
-      { id: 'tf-bg', label: '只換背景', text: 'Replace only the background of the uploaded photo; keep the main subject untouched.', modes: ['transform'], group: 'job' },
+      // 轉換照片's tasks, retired: the mode always restyles (its fixed rules say so). Kept so saved recipes still parse,
+      // offered and rendered nowhere (`modes: []`), so an imported task's free text never shows them or says them twice.
+      { id: 'tf-restyle', label: '整張轉風格', text: 'Restyle the uploaded photo as a new artwork in the style described below, transforming the whole scene rather than parts of it.', modes: [], group: 'job' },
+      { id: 'tf-bg', label: '只換背景', text: 'Replace only the background of the uploaded photo; keep the main subject untouched.', modes: [], group: 'job' },
       // 照片調色: choose how to fix the light, and stack 修正畫質 on either.
       { id: 'tf-grade', label: '調色', text: 'Retouch the uploaded photo: adjust only color, light and tone, keeping every subject and detail exactly as it is.', modes: ['grade'], group: 'job' },
       { id: 'tf-relight', label: '修正曝光', text: 'Fix the light of the uploaded photo: correct the exposure and white balance, recover blown highlights and lift dark shadows, keeping every subject and detail exactly as it is.', modes: ['grade'], group: 'job' },
@@ -363,6 +364,14 @@ export const BLOCK_BY_KIND = Object.fromEntries(BLOCKS.map((b) => [b.kind, b])) 
 
 export const BLOCK_ORDER: BlockKind[] = [...BLOCKS.map((b) => b.kind), 'custom']
 
+/** The library's option by block kind and id; undefined for an id the library no longer has (saved recipes may hold one). */
+export function optionOf(kind: BlockKind, id: string): OptionDef | undefined {
+  return kind === 'custom' ? undefined : BLOCK_BY_KIND[kind].options.find((o) => o.id === id)
+}
+
+/** An option's chip label in the interface language, or its id when the library no longer has it. */
+export const optionLabel = (kind: BlockKind, id: string) => optionOf(kind, id)?.label ?? id
+
 /**
  * Option pairs that contradict each other across blocks (or across groups in one block).
  * The editor flags them instead of preventing them, since the user may mean it.
@@ -370,122 +379,46 @@ export const BLOCK_ORDER: BlockKind[] = [...BLOCKS.map((b) => b.kind), 'custom']
 /** One option against each of several. */
 const against = (id: string, others: string[]) => others.map((o): [string, string] => [id, o])
 
+/** The drawing media (畫材 in 風格). */
+const MEDIA = ['m-watercolor', 'm-colored-pencil', 'm-crayon', 'm-oil', 'm-graphite', 'm-marker']
+
 export const CONFLICTS: [string, string][] = [
   // 細節豐富 fills the letters; 大膽簡化 and 環境簡筆 strip the scene down.
   ...against('window-detail', ['simplify', 'hint-surroundings']),
   // 邊緣留白 keeps every edge clear; 滿版直切 runs the photo to them.
   ['edge-margin', 'orig-full-bleed'],
-  ['photoreal', 'gen-photo'],
-  ['photoreal', 'film-35mm'],
-  ['photoreal', 'editorial-photo'],
-  ['photoreal', 'tilt-shift'],
+  ...against('photoreal', ['gen-photo', 'film-35mm', 'editorial-photo', 'tilt-shift', 'compact-flash']),
   ['watercolor-bleed', 'watercolor-botanical'],
-  ['3d', 'claymation'],
-  ['different-from-original', 'extract-4'],
-  ['different-from-original', 'color-mood'],
-  ['keep-ratio', 'extend-bg'],
-  ['no-people', 'ordinary'],
-  ['no-people', 'big-head'],
-  ['no-people', 'clumsy'],
+  ...against('claymation', ['3d', 'relief']),
+  ...against('different-from-original', ['extract-4', 'color-mood']),
+  ...against('keep-ratio', ['extend-bg', 'orient-portrait', 'orient-landscape']),
+  // Who is in the picture must add up.
+  ...against('no-people', ['ordinary', 'big-head', 'clumsy', 'with-pet', 'locals', 'family', 'friends', 'couple', 'half-length', 'full-length']),
+  ...against('single-subject', ['locals', 'pair', 'people-group', 'family', 'friends']),
+  ...against('couple', ['solo', 'people-group', 'single-subject']),
+  ...against('solo', ['family', 'friends']),
   ['orig-untouched', 'over-retouch'],
-  ['subject-small', 'close-up'],
-  ['negative-space', 'one-street'],
-  ['hint-surroundings', 'one-street'],
+  ...against('close-up', ['subject-small', 'full-length']),
+  ...against('one-street', ['negative-space', 'hint-surroundings']),
   ['symmetry', 'landmark-set'],
-  ['single-subject', 'locals'],
   ['cute', 'commercial-cartoon'],
-  ['soft-contrast', 'bold-playful'],
+  ...against('bold-playful', ['soft-contrast', 'oversaturated']),
   ['true-skin', 'clear-skin'],
-  ['oversaturated', 'bold-playful'],
-  ['keep-ratio', 'orient-portrait'],
-  ['keep-ratio', 'orient-landscape'],
-  ['full-length', 'close-up'],
-  ['single-subject', 'pair'],
-  ['single-subject', 'people-group'],
-  ['no-people', 'with-pet'],
-  ['no-people', 'locals'],
-  ['no-people', 'family'],
-  ['no-people', 'friends'],
-  ['no-people', 'couple'],
-  ['couple', 'solo'],
-  ['couple', 'people-group'],
-  ['couple', 'single-subject'],
-  ['childlike', 'gen-photo'],
-  ['japanese', 'gen-photo'],
-  ['paper-cutout', 'gen-photo'],
   ['paper-cutout', 'collage'],
-  ['doodles', 'gen-photo'],
   // A drawing medium contradicts photos and styles with a process of their own (pixels, clay, prints).
-  ['m-watercolor', 'gen-photo'],
-  ['m-watercolor', 'film-35mm'],
-  ['m-watercolor', 'compact-flash'],
-  ['m-watercolor', 'editorial-photo'],
-  ['m-watercolor', 'tilt-shift'],
-  ['m-watercolor', 'pixel'],
-  ['m-watercolor', 'claymation'],
-  ['m-watercolor', 'risograph'],
-  ['m-watercolor', 'ukiyoe'],
-  ['m-watercolor', 'paper-cutout'],
-  ['m-colored-pencil', 'gen-photo'],
-  ['m-colored-pencil', 'film-35mm'],
-  ['m-colored-pencil', 'compact-flash'],
-  ['m-colored-pencil', 'editorial-photo'],
-  ['m-colored-pencil', 'tilt-shift'],
-  ['m-colored-pencil', 'pixel'],
-  ['m-colored-pencil', 'claymation'],
-  ['m-colored-pencil', 'risograph'],
-  ['m-colored-pencil', 'ukiyoe'],
-  ['m-colored-pencil', 'paper-cutout'],
-  ['m-crayon', 'gen-photo'],
-  ['m-crayon', 'film-35mm'],
-  ['m-crayon', 'compact-flash'],
-  ['m-crayon', 'editorial-photo'],
-  ['m-crayon', 'tilt-shift'],
-  ['m-crayon', 'pixel'],
-  ['m-crayon', 'claymation'],
-  ['m-crayon', 'risograph'],
-  ['m-crayon', 'ukiyoe'],
-  ['m-crayon', 'paper-cutout'],
-  ['m-oil', 'gen-photo'],
-  ['m-oil', 'film-35mm'],
-  ['m-oil', 'compact-flash'],
-  ['m-oil', 'editorial-photo'],
-  ['m-oil', 'tilt-shift'],
-  ['m-oil', 'pixel'],
-  ['m-oil', 'claymation'],
-  ['m-oil', 'risograph'],
-  ['m-oil', 'ukiyoe'],
-  ['m-oil', 'paper-cutout'],
-  ['m-graphite', 'gen-photo'],
-  ['m-graphite', 'film-35mm'],
-  ['m-graphite', 'compact-flash'],
-  ['m-graphite', 'editorial-photo'],
-  ['m-graphite', 'tilt-shift'],
-  ['m-graphite', 'pixel'],
-  ['m-graphite', 'claymation'],
-  ['m-graphite', 'risograph'],
-  ['m-graphite', 'ukiyoe'],
-  ['m-graphite', 'paper-cutout'],
-  ['m-marker', 'gen-photo'],
-  ['m-marker', 'film-35mm'],
-  ['m-marker', 'compact-flash'],
-  ['m-marker', 'editorial-photo'],
-  ['m-marker', 'tilt-shift'],
-  ['m-marker', 'pixel'],
-  ['m-marker', 'claymation'],
-  ['m-marker', 'risograph'],
-  ['m-marker', 'ukiyoe'],
-  ['m-marker', 'paper-cutout'],
+  ...MEDIA.flatMap((m) =>
+    against(m, ['gen-photo', 'film-35mm', 'compact-flash', 'editorial-photo', 'tilt-shift', 'pixel', 'claymation', 'risograph', 'ukiyoe', 'paper-cutout']),
+  ),
+  // ...and what 避免 asks to leave out of its own look.
   ['m-watercolor', 'watercolor-bleed'],
   ['m-colored-pencil', 'pencil-crayon'],
   ['m-crayon', 'pencil-crayon'],
   ['m-oil', 'oil-paint'],
-  ['photoreal', 'compact-flash'],
   // A photograph is not drawn: drawn styles, painting techniques and sketched surroundings contradict it.
   ...against('gen-photo', [
-    'hand-drawn', 'folk-flat', 'retro-picturebook', 'charcoal-line', 'paper-cover', 'acrylic-handmade', 'risograph', 'ukiyoe',
-    'claymation', 'watercolor-botanical', 'pixel', 'handmade', 'gouache', 'misregister', 'unpainted-sky', 'hint-surroundings',
-    'handmade-first', 'big-head',
+    'hand-drawn', 'childlike', 'folk-flat', 'paper-cutout', 'japanese', 'retro-picturebook', 'charcoal-line', 'paper-cover', 'acrylic-handmade',
+    'risograph', 'ukiyoe', 'claymation', 'watercolor-botanical', 'pixel', 'handmade', 'doodles', 'gouache', 'misregister', 'unpainted-sky',
+    'hint-surroundings', 'handmade-first', 'big-head',
   ]),
   // The photo styles, likewise; an illustration or a character sheet is not shot on a camera.
   ...['film-35mm', 'compact-flash', 'editorial-photo', 'tilt-shift'].flatMap((photo) =>
@@ -497,34 +430,23 @@ export const CONFLICTS: [string, string][] = [
   // Graphite is almost colorless: only 單色 fits it.
   ...against('m-graphite', ['bold-playful', 'extract-4', 'restrained-7', 'pastel', 'place-muted', 'film-warm', 'cool-blue']),
   // What 保留原貌 keeps cannot be redrawn by another block.
-  ...against('composition', ['negative-space', 'subject-small', 'close-up', 'symmetry', 'one-street', 'eye-level', 'half-length', 'full-length']),
+  ...against('composition', ['negative-space', 'subject-small', 'close-up', 'symmetry', 'one-street', 'eye-level', 'half-length', 'full-length', 'subject-first', 'margin-frame']),
   ...against('objects', ['one-street', 'simplify']),
   ...against('color-mood', ['bold-playful', 'pastel', 'mono', 'film-warm', 'cool-blue']),
   ['proportions', 'big-head'],
   ['pose', 'clumsy'],
-  // Who is in the picture must add up.
-  ...against('solo', ['family', 'friends']),
-  ...against('single-subject', ['family', 'friends']),
-  ...against('no-people', ['half-length', 'full-length']),
   ['soft-contrast', 'dehaze'],
   // 方格拼貼 and what it asks to avoid.
   ['pixelated', 'pixel'],
-  ['relief', 'claymation'],
   ['debris', 'doodles'],
-  ...against('clear-vivid', ['different-from-original', 'film-warm', 'mono', 'soft-contrast']),
-  ['subject-first', 'composition'],
-  ['margin-frame', 'composition'],
+  ...against('clear-vivid', ['different-from-original', 'film-warm', 'mono', 'soft-contrast', 'place-muted']),
   ['glossy', 'hair-sheen'],
   // 幾何扁平 is clean vector work: nothing handmade, painted or drawn with a medium.
-  ...against('geometric-flat', [
-    'gen-photo', 'vector', 'handmade', 'handmade-first', 'charcoal-line', 'acrylic-handmade', 'gouache', 'doodles',
-    'm-watercolor', 'm-colored-pencil', 'm-crayon', 'm-oil', 'm-graphite', 'm-marker',
-  ]),
+  ...against('geometric-flat', ['gen-photo', 'vector', 'handmade', 'handmade-first', 'charcoal-line', 'acrylic-handmade', 'gouache', 'doodles', ...MEDIA]),
   // 字母窗景 fills the canvas with its word; 字體優先 needs lettering; 雜訊質感 rules out grainy looks.
   ...against('letter-windows', ['negative-space', 'subject-small']),
   ['type-first', 'none'],
   ...against('texture-noise', ['risograph', 'film-35mm']),
-  ['clear-vivid', 'place-muted'],
 ]
 
 export interface Conflict {
@@ -538,7 +460,7 @@ export function conflictsIn(blocks: BlockValue[]): Conflict[] {
   const picked = blocks.flatMap((b, block) =>
     b.kind === 'custom'
       ? []
-      : b.options.map((id) => ({ block, id, label: BLOCK_BY_KIND[b.kind as Exclude<BlockKind, 'custom'>].options.find((o) => o.id === id)?.label ?? id })),
+      : b.options.map((id) => ({ block, id, label: optionLabel(b.kind, id) })),
   )
   const out: Conflict[] = []
   for (const [x, y] of CONFLICTS) {
@@ -580,11 +502,19 @@ export const MODE_RULES: Partial<Record<TaskMode, { heading: string; rules: Mode
 
 for (const rules of Object.values(MODE_RULES)) for (const r of rules.rules) if (!Object.getOwnPropertyDescriptor(r, 'label')?.get) localizeLabel(r, RULES_EN[r.id])
 
-const labelOf = (kind: Exclude<BlockKind, 'custom'>, id: string) => BLOCK_BY_KIND[kind].options.find((o) => o.id === id)?.label ?? id
-
-function partnersOf(id: string): Set<string> {
-  return new Set(CONFLICTS.flatMap(([a, b]) => (a === id ? [b] : b === id ? [a] : [])))
+/** Each option's partners in CONFLICTS, both ways; the table never changes, so it is indexed once. */
+const PARTNERS = new Map<string, Set<string>>()
+for (const [a, b] of CONFLICTS) {
+  for (const [x, y] of [[a, b], [b, a]]) {
+    const set = PARTNERS.get(x) ?? new Set<string>()
+    set.add(y)
+    PARTNERS.set(x, set)
+  }
 }
+const NO_PARTNERS: ReadonlySet<string> = new Set()
+
+/** The options that contradict `id`. */
+export const partnersOf = (id: string): ReadonlySet<string> => PARTNERS.get(id) ?? NO_PARTNERS
 
 /**
  * Picking an option takes back whatever contradicts it anywhere in the recipe, the way a group
@@ -595,7 +525,7 @@ export function dropConflicts(blocks: BlockValue[], id: string): { blocks: Block
   const dropped: string[] = []
   const next = blocks.map((b) => {
     if (b.kind === 'custom' || !b.options.some((x) => partners.has(x))) return b
-    for (const x of b.options) if (partners.has(x)) dropped.push(labelOf(b.kind, x))
+    for (const x of b.options) if (partners.has(x)) dropped.push(optionLabel(b.kind, x))
     return { ...b, options: b.options.filter((x) => !partners.has(x)) }
   })
   return { blocks: next, dropped }
@@ -621,14 +551,16 @@ export function contradicted(blocks: BlockValue[]): Map<string, string> {
   const out = new Map<string, string>()
   for (const b of blocks) {
     if (b.kind === 'custom') continue
-    for (const id of b.options) for (const p of partnersOf(id)) if (!out.has(p)) out.set(p, labelOf(b.kind, id))
+    for (const id of b.options) for (const p of partnersOf(id)) if (!out.has(p)) out.set(p, optionLabel(b.kind, id))
   }
   return out
 }
 
 /**
- * The block's selection after clicking option `id`: applies single, group and alone rules, and keeps
- * the library's option order, so the prompt reads the same whatever order the chips were clicked in.
+ * The block's selection after clicking option `id`: applies single, group and alone rules. A new pick takes the place
+ * of the option it replaces (a swap within a group), or else its place in the library's order; the picks already
+ * there keep their own order, so a recipe's prompt reads the same after a click and its undo, and picks made from
+ * scratch read in library order whatever order the chips were clicked in.
  */
 export function toggleOption(def: BlockDef | undefined, selected: string[], id: string): string[] {
   if (selected.includes(id)) {
@@ -646,9 +578,13 @@ export function toggleOption(def: BlockDef | undefined, selected: string[], id: 
     const i = def.options.findIndex((o) => o.id === x)
     return i < 0 ? Infinity : i
   }
-  const next = [...selected.filter((x) => !clash(x)), id]
+  const kept = selected.filter((x) => !clash(x))
+  const replaced = selected.findIndex(clash)
+  let at = replaced >= 0 ? selected.slice(0, replaced).filter((x) => !clash(x)).length : kept.findIndex((x) => order(x) > order(id))
+  if (at < 0) at = kept.length
+  const next = [...kept.slice(0, at), id, ...kept.slice(at)]
   // Options that need another one of the block go with it.
-  return next.filter((x) => !unmet(def, x, next)).sort((a, b) => order(a) - order(b))
+  return next.filter((x) => !unmet(def, x, next))
 }
 
 /** Whether an option needs another of its block (`needs`) that is not among the picks. */

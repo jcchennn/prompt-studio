@@ -11,7 +11,7 @@ import { Sketch } from './components/Sketch'
 import { WallLabel } from './components/WallLabel'
 import { assemble, hasCJK, missingVars } from './core/assemble'
 import { newDraft } from './core/defaults'
-import { BLOCK_BY_KIND } from './core/blocks'
+import { optionOf } from './core/blocks'
 import { resultCropped, sceneOf, sketchSpec } from './core/sketch'
 import { inOccasion, occasionsOf, OCCASIONS, type ShownOccasion } from './core/taxonomy'
 import type { OutputFormat, Recipe } from './core/types'
@@ -76,10 +76,7 @@ function twoActions([before, first, between, second, after]: string[], onFirst: 
 }
 
 function searchable(r: Recipe) {
-  const parts = r.blocks.flatMap((b) => {
-    const def = b.kind === 'custom' ? undefined : BLOCK_BY_KIND[b.kind]
-    return [b.text ?? '', ...b.options.map((id) => def?.options.find((o) => o.id === id)?.label ?? '')]
-  })
+  const parts = r.blocks.flatMap((b) => [b.text ?? '', ...b.options.map((id) => optionOf(b.kind, id)?.label ?? '')])
   const occasions = occasionsOf(r).map((id) => OCCASIONS.find((o) => o.id === id)?.label)
   // Both names of a built-in recipe are found, whichever language the interface is in.
   return [r.title, recipeTitle(r), r.summary, recipeSummary(r), r.source.author, ...r.tags, ...occasions, ...parts].join(' ').toLowerCase()

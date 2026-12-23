@@ -1,7 +1,7 @@
 import { ArrowLeft, ArrowRight, Check, Lock, Plus, RotateCcw, Save, Trash2, X } from 'lucide-react'
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
 import { blockApplies, optionsFor } from '../core/assemble'
-import { BLOCK_BY_KIND, BLOCK_ORDER, BLOCKS, blockLabel, conflictsIn, contradicted, groupLabel, MODE_RULES, optionLines, toggleOption, unmet, waiting, type OptionLine } from '../core/blocks'
+import { BLOCK_BY_KIND, BLOCK_ORDER, BLOCKS, blockLabel, conflictsIn, contradicted, groupLabel, MODE_RULES, optionLabel, optionLines, toggleOption, unmet, waiting, type OptionLine } from '../core/blocks'
 import { credited } from '../core/credit'
 import { isLockedPick, resetStacking, restartIn, resettable, settle } from '../core/defaults'
 import { libraryKinds, settledIn, stepDone, stepKinds, stepsFor } from '../core/steps'
@@ -154,7 +154,7 @@ export function Editor({ recipe, isMine, isDraft, dirty, missing, linkedBlock, o
     const def = b.kind === 'custom' ? undefined : BLOCK_BY_KIND[b.kind]
     const blocks = recipe.blocks.slice()
     blocks[i] = { ...b, options: toggleOption(def, b.options, id) }
-    commit(blocks, i, id, def?.options.find((o) => o.id === id)?.label ?? id)
+    commit(blocks, i, id, optionLabel(blocks[i].kind, id))
   }
 
   const removeBlock = (i: number) => {
@@ -172,7 +172,7 @@ export function Editor({ recipe, isMine, isDraft, dirty, missing, linkedBlock, o
     const extra = { ...(init.background && { background: init.background }), ...(init.topic !== undefined && { topic: init.topic }), ...(init.place !== undefined && { place: init.place }) }
     blocks.splice(at, 0, { kind, options, text, ...extra })
     if (text !== undefined) setOpenText(new Set([...[...openText].map((j) => (j >= at ? j + 1 : j)), at]))
-    if (init.option && kind !== 'custom') commit(blocks, at, init.option, BLOCK_BY_KIND[kind].options.find((o) => o.id === init.option)?.label ?? init.option)
+    if (init.option) commit(blocks, at, init.option, optionLabel(kind, init.option))
     else onChange({ ...recipe, blocks }, at)
   }
 
