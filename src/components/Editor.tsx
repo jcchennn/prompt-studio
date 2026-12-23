@@ -1,5 +1,6 @@
 import { ArrowLeft, ArrowRight, Check, Lock, Plus, RotateCcw, Save, Trash2, X } from 'lucide-react'
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
+import type { ToastAction } from '../app/useToast'
 import { blockApplies, optionsFor } from '../core/assemble'
 import { BLOCK_BY_KIND, BLOCK_ORDER, BLOCKS, blockLabel, conflictsIn, contradicted, groupLabel, MODE_RULES, optionLabel, optionLines, rulesFor, toggleOption, unmet, waiting, type OptionLine } from '../core/blocks'
 import { credited } from '../core/credit'
@@ -32,12 +33,6 @@ interface Props {
   onFinish: () => void
   /** Show a toast that closes by itself; an empty message takes it down. */
   onToast: (text: string, action?: ToastAction) => void
-}
-
-/** A toast's one button, like 復原. */
-export interface ToastAction {
-  label: string
-  run: () => void
 }
 
 export const EDITOR_VIEWS = ['steps', 'all'] as const

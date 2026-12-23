@@ -1,7 +1,13 @@
 import { ArrowLeft, Plus, Search } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
+import { Toast } from './app/Toast'
+import { useCopyPrompt } from './app/useCopyPrompt'
+import { useRecipes } from './app/useRecipes'
+import { useRoute } from './app/useRoute'
+import { useToast, type ToastAction } from './app/useToast'
+import { useWorkingRecipe } from './app/useWorkingRecipe'
 import { AppearanceMenu } from './components/AppearanceMenu'
-import { Editor, EDITOR_VIEWS, type EditorView, type ToastAction } from './components/Editor'
+import { Editor, EDITOR_VIEWS, type EditorView } from './components/Editor'
 import { Entry } from './components/Entry'
 import { Gallery } from './components/Gallery'
 import { ImportPanel } from './components/ImportPanel'
@@ -10,57 +16,18 @@ import { Result } from './components/Result'
 import { Sketch } from './components/Sketch'
 import { WallLabel } from './components/WallLabel'
 import { assemble, missingVars } from './core/assemble'
-import { hasCJK } from './core/cjk'
 import { newDraft } from './core/defaults'
-import { booleanFrom, FORMATS, idsFrom, oneOf, recipeFrom, recipesFrom } from './core/persisted'
 import { optionOf } from './core/blocks'
+import { booleanFrom, FORMATS, oneOf } from './core/persisted'
 import { resultCropped, sceneOf, sketchSpec } from './core/sketch'
 import { inOccasion, occasionsOf, OCCASIONS, type ShownOccasion } from './core/taxonomy'
 import type { OutputFormat, Recipe } from './core/types'
 import { ALL_RECIPES } from './data/recipes'
-import { parseLocation, pathOf, type View } from './route'
-import { copyText, useStored } from './store'
-import { canTranslate, prepareTranslator, translatedNow, translateReady, translatorReady, warmUp } from './translate'
+import type { View } from './route'
+import { useStored } from './store'
 import { useAppearance } from './theme'
-import { msg, recipeSummary, recipeTitle, varLabel } from './i18n'
+import { msg, recipeSummary, recipeTitle } from './i18n'
 import { useLocale } from './i18n/useLocale'
-
-const BASE = import.meta.env.BASE_URL
-const TOAST_MS = 2200
-/** Long enough to read the line and reach its button. */
-const ACTION_TOAST_MS = 6000
-
-interface Toast {
-  text: string
-  action?: ToastAction
-}
-const here = () => parseLocation(location.pathname, location.hash, BASE)
-
-function useView() {
-  const [view, setView] = useState<View>(here)
-  useEffect(() => {
-    const onPop = () => {
-      const v = here()
-      // An old hash link, a retired occasion or an unknown path is rewritten to the view's own path, without a new history entry.
-      if (location.pathname !== pathOf(v, BASE) || location.hash) history.replaceState(null, '', pathOf(v, BASE))
-      setView(v)
-    }
-    onPop()
-    window.addEventListener('popstate', onPop)
-    return () => window.removeEventListener('popstate', onPop)
-  }, [])
-  /** `replace` swaps the current entry (a filter click) instead of adding a page to go back through. */
-  const go = (v: View, replace = false) => {
-    const path = pathOf(v, BASE)
-    if (location.pathname !== path) {
-      if (replace) history.replaceState(null, '', path)
-      else history.pushState(null, '', path)
-    }
-    setView(v)
-    if (!replace) window.scrollTo(0, 0)
-  }
-  return [view, go] as const
-}
 
 const clone = (r: Recipe): Recipe => JSON.parse(JSON.stringify(r))
 
@@ -89,20 +56,16 @@ export default function App() {
   const language = useLocale()
   const m = msg()
   const appearance = useAppearance()
-  const [view, go] = useView()
-  const [mine, setMine] = useStored<Recipe[]>('mine', [], { read: recipesFrom })
-  const [favorites, setFavorites] = useStored<string[]>('favorites', [], { read: idsFrom })
+  const [view, go] = useRoute()
+  const { mine, favorites, saveMine, addMine, removeMine, toggleFavorite } = useRecipes()
+  const { working, setWorking, isMine, isDraft, original, dirty, edit } = useWorkingRecipe(mine, saveMine)
   const [format, setFormat] = useStored<OutputFormat>('format', 'paragraph', { read: oneOf(FORMATS) })
-  // The open recipe is this tab's own: another tab may have another open.
-  const [working, setWorking] = useStored<Recipe>('working', () => newDraft(), { sync: false, read: recipeFrom })
   const [promptOpen, setPromptOpen] = useStored<boolean>('promptOpen', false, { read: booleanFrom })
   const [editorView, setEditorView] = useStored<EditorView>('editorView', 'steps', { read: oneOf(EDITOR_VIEWS) })
+  const toasts = useToast()
   const [query, setQuery] = useState('')
   const [hoverBlock, setHoverBlock] = useState<number | null>(null)
   const [changed, setChanged] = useState<number | null>(null)
-  const [copyState, setCopyState] = useState<'idle' | 'done' | 'blocked'>('idle')
-  const [status, setStatus] = useState('')
-  const [toast, setToast] = useState<Toast | null>(null)
   const [searchOpen, setSearchOpen] = useState(false)
   /** The scene picked for a library recipe's sketch: a view choice that leaves the recipe as it is. */
   const [scene, setScene] = useState<ShownOccasion | undefined>(undefined)
@@ -110,15 +73,30 @@ export default function App() {
   const [sketchOver, setSketchOver] = useState(false)
   /** Where the editor's back link returns to. */
   const [from, setFrom] = useState<View>({ name: 'start' })
-  const timer = useRef<number | undefined>(undefined)
 
-  const isMine = mine.some((r) => r.id === working.id)
-  const isDraft = working.id.startsWith('draft-')
-  const original = useMemo(() => [...ALL_RECIPES, ...mine].find((r) => r.id === working.id), [working.id, mine])
-  const dirty = !!original && !isMine && JSON.stringify(original) !== JSON.stringify(working)
+  /** Shows a toast; an empty message takes it down. Stable, since the editor's effects depend on it. */
+  const { show: showToast, close: closeToast } = toasts
+  const flash = useCallback(
+    (text: string, action?: ToastAction) => {
+      if (text) showToast(text, action)
+      else closeToast()
+    },
+    [showToast, closeToast],
+  )
 
   const assembled = useMemo(() => assemble(working, format), [working, format])
   const missing = useMemo(() => missingVars(working), [working])
+  const copying = useCopyPrompt({
+    recipe: working,
+    assembled,
+    format,
+    missing,
+    onMissing: (v) => document.getElementById(`var-${v.key}`)?.focus(),
+    onCopied: (said) => {
+      setChanged(null)
+      flash(said)
+    },
+  })
   const occasionShown = from.name === 'gallery' && from.occasion !== 'all' ? from.occasion : undefined
   // The user's own recipes and drafts keep their scene in their occasions; a library recipe's is only a view.
   const ownRecipe = isMine || isDraft
@@ -167,35 +145,17 @@ export default function App() {
   const q = query.trim().toLowerCase()
   const matches = (r: Recipe) => !q || searchable(r).includes(q)
 
-  /** Show a toast; an empty message takes it down. One with an action stays longer and waits while pointed at or focused. */
-  const flash = useCallback((msg: string, action?: ToastAction) => {
-    window.clearTimeout(timer.current)
-    if (!msg) return setToast(null)
-    setToast({ text: msg, action })
-    timer.current = window.setTimeout(() => setToast(null), action ? ACTION_TOAST_MS : TOAST_MS)
-  }, [])
-  const holdToast = () => window.clearTimeout(timer.current)
-  const releaseToast = () => {
-    window.clearTimeout(timer.current)
-    timer.current = window.setTimeout(() => setToast(null), TOAST_MS)
-  }
-
-  useEffect(() => () => window.clearTimeout(timer.current), [])
-
   const reset = () => {
     setScene(undefined)
     setSketchOver(false)
     setChanged(null)
-    setCopyState('idle')
-    setStatus('')
+    copying.clear()
   }
 
   const update = (r: Recipe, changedBlock?: number) => {
-    setWorking(r)
-    setCopyState('idle')
-    setStatus('')
+    edit(r)
+    copying.clear()
     if (changedBlock !== undefined) setChanged(changedBlock)
-    if (isMine) setMine((m) => m.map((x) => (x.id === r.id ? r : x)))
   }
 
   const open = (r: Recipe) => {
@@ -213,72 +173,27 @@ export default function App() {
     go({ name: 'edit' })
   }
 
-  // Midjourney copies get their Chinese translated: start while the user is still editing, so the copy is instant.
-  useEffect(() => {
-    if (format !== 'midjourney' || !hasCJK(assembled.text)) return
-    const t = window.setTimeout(() => void warmUp(assembled.text), 500)
-    return () => window.clearTimeout(t)
-  }, [format, assembled.text])
-
-  const copy = async () => {
-    if (missing.length) {
-      setCopyState('blocked')
-      setStatus(m.copy.missing(missing.map((v) => varLabel(working, v))))
-      document.getElementById(`var-${missing[0].key}`)?.focus()
-      return
-    }
-    let text = assembled.text
-    let done = m.copy.done
-    // Midjourney reads Chinese poorly: its copy gets the Chinese parts in English, translated in the browser.
-    let startTranslator = false
-    if (format === 'midjourney' && hasCJK(text)) {
-      const ahead = canTranslate() ? translatedNow(text) : null
-      const now = ahead ?? (translatorReady() ? await translateReady(text) : null)
-      if (now) {
-        text = now
-        done = m.copy.translated
-      } else if (canTranslate()) {
-        // A model download must not hold the copy: copy as is, then start it.
-        startTranslator = true
-        done = m.copy.translating
-      } else done = m.copy.noTranslator
-    }
-    const ok = await copyText(text)
-    if (startTranslator) prepareTranslator(text)
-    if (!ok) {
-      setStatus(m.copy.blocked)
-      return
-    }
-    setCopyState('done')
-    setChanged(null)
-    flash(done)
-    window.setTimeout(() => setCopyState((s) => (s === 'done' ? 'idle' : s)), 1800)
-  }
-
   const saveCopy = () => {
     // A copy of a library recipe is named in the language it was saved in, and keeps that name.
     const title = isDraft ? working.title.trim() || m.untitled : `${recipeTitle(working)}${m.recipe.mineSuffix}`
     // The library's result image belongs to the library recipe: a copy is the user's own, drawn as a sketch.
     // A scene picked for the library recipe's sketch becomes the copy's own.
     const r: Recipe = { ...clone(working), ...(scene && !ownRecipe ? { occasions: [scene] } : {}), result: undefined, id: `mine-${Date.now().toString(36)}`, title, createdAt: new Date().toISOString() }
-    setMine((m) => [r, ...m])
+    addMine(r)
     setWorking(r)
     flash(m.recipe.saved)
   }
 
   const remove = () => {
     if (!window.confirm(m.recipe.confirmDelete(title))) return
-    setMine((m) => m.filter((x) => x.id !== working.id))
-    setFavorites((f) => f.filter((x) => x !== working.id))
+    removeMine(working.id)
     setWorking(newDraft())
     flash(m.recipe.deleted)
     go(from.name === 'edit' ? { name: 'mine' } : from)
   }
 
-  const toggleFav = (id: string) => setFavorites((f) => (f.includes(id) ? f.filter((x) => x !== id) : [...f, id]))
-
   const imported = (r: Recipe) => {
-    setMine((m) => [r, ...m])
+    addMine(r)
     setWorking(r)
     reset()
     setFrom({ name: 'mine' })
@@ -323,7 +238,7 @@ export default function App() {
         favorites={favorites}
         query={query.trim()}
         onOpen={open}
-        onToggleFav={toggleFav}
+        onToggleFav={toggleFavorite}
         emptyHint={
           ALL_RECIPES.length
             ? twoActions(m.gallery.emptyOccasion, () => go({ name: 'gallery', occasion: 'all' }, true), create)
@@ -346,7 +261,7 @@ export default function App() {
         favorites={favorites}
         query={query.trim()}
         onOpen={open}
-        onToggleFav={toggleFav}
+        onToggleFav={toggleFavorite}
         emptyHint={
           view.name === 'favorites' ? m.gallery.emptyFavorites : twoActions(m.gallery.emptyMine, create, () => go({ name: 'import' }))
         }
@@ -387,15 +302,15 @@ export default function App() {
           missing={missing}
           linkedBlock={hoverBlock}
           changedBlock={changed}
-          copyState={copyState}
-          status={status}
+          copyState={copying.copyState}
+          status={copying.status}
           promptOpen={promptOpen}
           onTogglePrompt={() => setPromptOpen(!promptOpen)}
           plate={plateFigure(m.plate.captionLong)}
           onFormat={setFormat}
           onHoverBlock={setHoverBlock}
           onNoticed={() => setChanged(null)}
-          onCopy={copy}
+          onCopy={copying.copy}
         />
       </div>
     )
@@ -429,28 +344,7 @@ export default function App() {
 
       {page}
 
-      <div
-        className={`toast${toast ? ' show' : ''}${toast?.action ? ' has-action' : ''}`}
-        role="status"
-        aria-live="polite"
-        onMouseEnter={toast?.action ? holdToast : undefined}
-        onMouseLeave={toast?.action ? releaseToast : undefined}
-        onFocus={toast?.action ? holdToast : undefined}
-        onBlur={toast?.action ? releaseToast : undefined}
-      >
-        {toast?.text}
-        {toast?.action && (
-          <button
-            className="toast-action"
-            onClick={() => {
-              toast.action?.run()
-              flash('')
-            }}
-          >
-            {toast.action.label}
-          </button>
-        )}
-      </div>
+      <Toast toast={toasts.toast} onClose={toasts.close} onHold={toasts.hold} onRelease={toasts.release} />
     </div>
   )
 }
