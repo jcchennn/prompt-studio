@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { createContext, use, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 /** A toast's one button, like 復原. */
 export interface ToastAction {
@@ -6,10 +6,32 @@ export interface ToastAction {
   run: () => void
 }
 
-export interface Toast {
+export interface ToastOptions {
+  action?: ToastAction
+  /** Moves the focus to the action, for a change made from the keyboard; it goes back when the toast is done. */
+  focus?: boolean
+}
+
+export interface Toast extends ToastOptions {
   id: number
   text: string
-  action?: ToastAction
+}
+
+/** What a component needs to show a toast and to take its own down. */
+export interface Toaster {
+  /** Shows a toast in place of any other and returns its id. */
+  show: (text: string, options?: ToastOptions) => number
+  /** Takes the toast with this id down, if it is still showing; with no id, whichever is. */
+  close: (id?: number) => void
+}
+
+export const ToastContext = createContext<Toaster | null>(null)
+
+/** The app's toaster, for any component under `ToastContext`. */
+export function useToaster(): Toaster {
+  const toaster = use(ToastContext)
+  if (!toaster) throw new Error('useToaster needs a ToastContext above it')
+  return toaster
 }
 
 const PLAIN_MS = 2200
@@ -24,7 +46,6 @@ export function useToast() {
   /** The id of the toast showing, 0 for none. */
   const showing = useRef(0)
 
-  /** Takes the toast down: the given one only, if it is still showing, or whichever is. */
   const close = useCallback((id?: number) => {
     if (!showing.current || (id !== undefined && id !== showing.current)) return
     window.clearTimeout(timer.current)
@@ -38,14 +59,12 @@ export function useToast() {
     },
     [close],
   )
-
-  /** Shows a toast and returns its id, so its owner can take it down without touching a newer one. */
   const show = useCallback(
-    (text: string, action?: ToastAction) => {
+    (text: string, options: ToastOptions = {}) => {
       const id = ++count.current
       showing.current = id
-      setToast({ id, text, action })
-      closeLater(id, action ? ACTION_MS : PLAIN_MS)
+      setToast({ id, text, ...options })
+      closeLater(id, options.action ? ACTION_MS : PLAIN_MS)
       return id
     },
     [closeLater],
@@ -54,5 +73,6 @@ export function useToast() {
   const release = useCallback((id: number) => closeLater(id, PLAIN_MS), [closeLater])
 
   useEffect(() => () => window.clearTimeout(timer.current), [])
-  return { toast, show, close, hold, release }
+  const toaster = useMemo<Toaster>(() => ({ show, close }), [show, close])
+  return { toast, toaster, hold, release }
 }

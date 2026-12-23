@@ -1,10 +1,10 @@
 import { ArrowLeft, Plus, Search } from 'lucide-react'
-import { useCallback, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Toast } from './app/Toast'
 import { useCopyPrompt } from './app/useCopyPrompt'
 import { useRecipes } from './app/useRecipes'
 import { useRoute } from './app/useRoute'
-import { useToast, type ToastAction } from './app/useToast'
+import { ToastContext, useToast } from './app/useToast'
 import { useWorkingRecipe } from './app/useWorkingRecipe'
 import { AppearanceMenu } from './components/AppearanceMenu'
 import { Editor, EDITOR_VIEWS, type EditorView } from './components/Editor'
@@ -62,7 +62,7 @@ export default function App() {
   const [format, setFormat] = useStored<OutputFormat>('format', 'paragraph', { read: oneOf(FORMATS) })
   const [promptOpen, setPromptOpen] = useStored<boolean>('promptOpen', false, { read: booleanFrom })
   const [editorView, setEditorView] = useStored<EditorView>('editorView', 'steps', { read: oneOf(EDITOR_VIEWS) })
-  const toasts = useToast()
+  const { toast, toaster, hold, release } = useToast()
   const [query, setQuery] = useState('')
   const [hoverBlock, setHoverBlock] = useState<number | null>(null)
   const [changed, setChanged] = useState<number | null>(null)
@@ -74,16 +74,6 @@ export default function App() {
   /** Where the editor's back link returns to. */
   const [from, setFrom] = useState<View>({ name: 'start' })
 
-  /** Shows a toast; an empty message takes it down. Stable, since the editor's effects depend on it. */
-  const { show: showToast, close: closeToast } = toasts
-  const flash = useCallback(
-    (text: string, action?: ToastAction) => {
-      if (text) showToast(text, action)
-      else closeToast()
-    },
-    [showToast, closeToast],
-  )
-
   const assembled = useMemo(() => assemble(working, format), [working, format])
   const missing = useMemo(() => missingVars(working), [working])
   const copying = useCopyPrompt({
@@ -94,7 +84,7 @@ export default function App() {
     onMissing: (v) => document.getElementById(`var-${v.key}`)?.focus(),
     onCopied: (said) => {
       setChanged(null)
-      flash(said)
+      toaster.show(said)
     },
   })
   const occasionShown = from.name === 'gallery' && from.occasion !== 'all' ? from.occasion : undefined
@@ -181,14 +171,14 @@ export default function App() {
     const r: Recipe = { ...clone(working), ...(scene && !ownRecipe ? { occasions: [scene] } : {}), result: undefined, id: `mine-${Date.now().toString(36)}`, title, createdAt: new Date().toISOString() }
     addMine(r)
     setWorking(r)
-    flash(m.recipe.saved)
+    toaster.show(m.recipe.saved)
   }
 
   const remove = () => {
     if (!window.confirm(m.recipe.confirmDelete(title))) return
     removeMine(working.id)
     setWorking(newDraft())
-    flash(m.recipe.deleted)
+    toaster.show(m.recipe.deleted)
     go(from.name === 'edit' ? { name: 'mine' } : from)
   }
 
@@ -198,7 +188,7 @@ export default function App() {
     reset()
     setFrom({ name: 'mine' })
     go({ name: 'edit' })
-    flash(m.recipe.imported(r.blocks.length, r.variables.length))
+    toaster.show(m.recipe.imported(r.blocks.length, r.variables.length))
   }
 
   const search = (value: string) => {
@@ -291,7 +281,6 @@ export default function App() {
             view={editorView}
             onView={setEditorView}
             onFinish={() => setPromptOpen(true)}
-            onToast={flash}
           />
         </div>
 
@@ -316,35 +305,37 @@ export default function App() {
     )
 
   return (
-    <div className={`app view-${view.name}`}>
-      <header className="topbar">
-        <button className="wordmark" onClick={() => go({ name: 'start' })}>Prompt Studio</button>
-        <button className="btn primary new-btn" onClick={create} aria-label={m.nav.newRecipe}>
-          <Plus size={15} /> <span className="new-label">{m.nav.new}</span>
-        </button>
-        <nav className="tabs" aria-label={m.nav.main}>
-          {tabs.map((t) => (
-            <button key={t.id} className="tab" aria-current={current === t.id ? 'page' : undefined} onClick={() => go(t.view)}>
-              {t.label}
-              {t.n !== undefined && t.n > 0 && <span className="n">{t.n}</span>}
-            </button>
-          ))}
-        </nav>
-        <button className="icon-btn mobile-only" aria-label={m.nav.search} aria-expanded={searchOpen} onClick={() => setSearchOpen(!searchOpen)}>
-          <Search size={18} />
-        </button>
-        <label className={`search${searchOpen ? ' open' : ''}`}>
-          <Search size={15} />
-          <span className="vh">{m.nav.searchRecipes}</span>
-          <input type="search" value={query} onChange={(e) => search(e.target.value)} placeholder={m.nav.searchPlaceholder} />
-        </label>
-        <LanguageMenu {...language} />
-        <AppearanceMenu {...appearance} />
-      </header>
+    <ToastContext value={toaster}>
+      <div className={`app view-${view.name}`}>
+        <header className="topbar">
+          <button className="wordmark" onClick={() => go({ name: 'start' })}>Prompt Studio</button>
+          <button className="btn primary new-btn" onClick={create} aria-label={m.nav.newRecipe}>
+            <Plus size={15} /> <span className="new-label">{m.nav.new}</span>
+          </button>
+          <nav className="tabs" aria-label={m.nav.main}>
+            {tabs.map((t) => (
+              <button key={t.id} className="tab" aria-current={current === t.id ? 'page' : undefined} onClick={() => go(t.view)}>
+                {t.label}
+                {t.n !== undefined && t.n > 0 && <span className="n">{t.n}</span>}
+              </button>
+            ))}
+          </nav>
+          <button className="icon-btn mobile-only" aria-label={m.nav.search} aria-expanded={searchOpen} onClick={() => setSearchOpen(!searchOpen)}>
+            <Search size={18} />
+          </button>
+          <label className={`search${searchOpen ? ' open' : ''}`}>
+            <Search size={15} />
+            <span className="vh">{m.nav.searchRecipes}</span>
+            <input type="search" value={query} onChange={(e) => search(e.target.value)} placeholder={m.nav.searchPlaceholder} />
+          </label>
+          <LanguageMenu {...language} />
+          <AppearanceMenu {...appearance} />
+        </header>
+        {/* Right under the top bar in reading order too, as it is on screen, so its 復原 is a few stops away. */}
+        <Toast toast={toast} onClose={toaster.close} onHold={hold} onRelease={release} />
 
-      {page}
-
-      <Toast toast={toasts.toast} onClose={toasts.close} onHold={toasts.hold} onRelease={toasts.release} />
-    </div>
+        {page}
+      </div>
+    </ToastContext>
   )
 }

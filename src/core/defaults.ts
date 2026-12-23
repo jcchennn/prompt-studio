@@ -185,3 +185,23 @@ export function restartIn(recipe: Recipe, mode: TaskMode): Recipe {
   const named = new Set(blocks.flatMap((b) => varKeys(b.text)))
   return withDefaults({ ...recipe, mode, blocks, variables: recipe.variables.filter((v) => named.has(v.key)) })
 }
+
+/** Mode switches in the editor with nothing else changed between them. */
+export interface SwitchRun {
+  /** The recipe as it was before the first switch. */
+  before: Recipe
+  /** What the last switch made. */
+  after: Recipe
+}
+
+/**
+ * The editor's mode switch (`restartIn`). While the recipe is still what the last switch made, the run goes on from
+ * the recipe before its first switch: switching on and on never loses it, and switching back to its mode brings it
+ * back as it was (the run then ends, `run: null`). Any other recipe starts a new run.
+ */
+export function switchIn(recipe: Recipe, mode: TaskMode, last?: SwitchRun | null): { next: Recipe; run: SwitchRun | null } {
+  const before = last && last.after === recipe ? last.before : recipe
+  if (mode === before.mode) return { next: before, run: null }
+  const next = restartIn(before, mode)
+  return { next, run: { before, after: next } }
+}

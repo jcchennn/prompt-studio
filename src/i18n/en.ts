@@ -149,6 +149,7 @@ export const en: Messages = {
     modeGroup: 'Task type',
     switchTo: (mode) => `Switch to “${mode}”; everything after it starts over`,
     switched: (mode) => `Switched to “${mode}”. Everything after it has been reset.`,
+    switchedBack: (mode) => `Back to “${mode}”, with your settings as they were.`,
     undo: 'Undo',
     swapped: (label, dropped, restored) => `Picking “${label}” removed ${list(dropped)}, which contradicts it${restored.length ? `, and picked ${list(restored)} instead` : ''}.`,
     clash: (a, b) => `“${a}” and “${b}” contradict each other. Keep one.`,

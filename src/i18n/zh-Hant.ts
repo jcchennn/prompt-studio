@@ -142,6 +142,7 @@ export const zhHant = {
     modeGroup: '任務類型',
     switchTo: (mode: string) => `換成${mode}，後面的設定都會重設`,
     switched: (mode: string) => `已換成「${mode}」，後面的設定都重設了。`,
+    switchedBack: (mode: string) => `已換回「${mode}」，原本的設定都回來了。`,
     undo: '復原',
     swapped: (label: string, dropped: string[], restored: string[]) =>
       `選了「${label}」，已取消和它矛盾的${list(dropped)}${restored.length ? `，改選${list(restored)}` : ''}。`,

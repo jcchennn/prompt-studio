@@ -1,10 +1,10 @@
 import { ArrowLeft, ArrowRight, Check, Lock, Plus, RotateCcw, Save, Trash2, X } from 'lucide-react'
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
-import type { ToastAction } from '../app/useToast'
+import { useToaster } from '../app/useToast'
 import { blockApplies, optionsFor } from '../core/assemble'
 import { BLOCK_BY_KIND, BLOCK_ORDER, BLOCKS, blockLabel, conflictsIn, contradicted, groupLabel, MODE_RULES, optionLabel, optionLines, rulesFor, toggleOption, unmet, waiting, type OptionLine } from '../core/blocks'
 import { credited } from '../core/credit'
-import { isLockedPick, resetStacking, restartIn, resettable, settle } from '../core/defaults'
+import { isLockedPick, resetStacking, resettable, settle, switchIn, type SwitchRun } from '../core/defaults'
 import { libraryKinds, settledIn, stepDone, stepKinds, stepsFor } from '../core/steps'
 import { MODES } from '../core/taxonomy'
 import { missingBlocks, requiredBlocks } from '../core/structure'
@@ -31,8 +31,6 @@ interface Props {
   onView: (v: EditorView) => void
   /** The last step's button: unfold the prompt beside the plate. */
   onFinish: () => void
-  /** Show a toast that closes by itself; an empty message takes it down. */
-  onToast: (text: string, action?: ToastAction) => void
 }
 
 export const EDITOR_VIEWS = ['steps', 'all'] as const
@@ -115,7 +113,7 @@ function SubjectFields({ topic, place, focus, onFocused, onChange }: { topic?: s
   )
 }
 
-export function Editor({ recipe, isMine, isDraft, dirty, missing, linkedBlock, onHoverBlock, onChange, onReset, onSaveCopy, onDelete, view, onView, onFinish, onToast }: Props) {
+export function Editor({ recipe, isMine, isDraft, dirty, missing, linkedBlock, onHoverBlock, onChange, onReset, onSaveCopy, onDelete, view, onView, onFinish }: Props) {
   const m = msg().editor
   const [openText, setOpenText] = useState<Set<number>>(new Set())
   // Folding lines the user opened with 展開, by block kind and line label.
@@ -188,37 +186,51 @@ export function Editor({ recipe, isMine, isDraft, dirty, missing, linkedBlock, o
     onChange({ ...recipe, variables }, changed >= 0 ? changed : undefined)
   }
 
-  /** The recipe as it was before a mode switch reset it, and what the switch made: 復原 works while nothing else has changed. */
-  const switched = useRef<{ before: Recipe; after: Recipe } | null>(null)
-  const setMode = (mode: TaskMode) => {
+  const toaster = useToaster()
+  /**
+   * The recipe as it was before a run of mode switches, what the last switch made, and that switch's toast:
+   * while nothing else changes, 復原 brings the recipe back, and so does switching back to the mode it was in.
+   */
+  const switched = useRef<(SwitchRun & { toast: number }) | null>(null)
+  const setMode = (mode: TaskMode, fromKeyboard: boolean) => {
     if (mode === recipe.mode || library) return
     setNotice(null)
     // Every setting after the mode starts over; the user's own recipe saves on change, so the switch can be undone.
-    const after = restartIn(recipe, mode)
-    const shift = { before: recipe, after }
+    const { next, run } = switchIn(recipe, mode, switched.current)
+    const label = MODES.find((x) => x.id === mode)?.label ?? mode
+    const shift = run && { ...run, toast: 0 }
     switched.current = shift
-    onChange(after)
-    onToast(m.switched(MODES.find((x) => x.id === mode)?.label ?? mode), {
-      label: m.undo,
-      run: () => {
-        if (switched.current !== shift) return
-        switched.current = null
-        onChange(shift.before)
+    onChange(next)
+    if (!shift) {
+      toaster.show(m.switchedBack(label))
+      return
+    }
+    shift.toast = toaster.show(m.switched(label), {
+      action: {
+        label: m.undo,
+        run: () => {
+          if (switched.current !== shift) return
+          switched.current = null
+          onChange(shift.before)
+        },
       },
+      // From the keyboard, 復原 is many stops away: the focus goes to it, and comes back after.
+      focus: fromKeyboard,
     })
   }
-  // The next change, another recipe or leaving the editor takes the toast and its 復原 away.
+  // The next change, another recipe or leaving the editor takes the switch's toast and its 復原 away, and no other toast.
   useEffect(() => {
-    if (switched.current && switched.current.after !== recipe) {
+    const shift = switched.current
+    if (shift && shift.after !== recipe) {
       switched.current = null
-      onToast('')
+      toaster.close(shift.toast)
     }
-  }, [recipe, onToast])
+  }, [recipe, toaster])
   useEffect(
     () => () => {
-      if (switched.current) onToast('')
+      if (switched.current) toaster.close(switched.current.toast)
     },
-    [onToast],
+    [toaster],
   )
 
   const present = new Set(recipe.blocks.map((b) => b.kind))
@@ -538,7 +550,7 @@ export function Editor({ recipe, isMine, isDraft, dirty, missing, linkedBlock, o
             key={x.id}
             aria-pressed={recipe.mode === x.id}
             title={recipe.mode === x.id ? undefined : m.switchTo(x.label)}
-            onClick={() => setMode(x.id)}
+            onClick={(e) => setMode(x.id, e.detail === 0)}
           >
             {x.label}
           </button>

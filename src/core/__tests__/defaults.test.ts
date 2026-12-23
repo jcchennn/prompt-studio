@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { assemble } from '../assemble'
 import { conflictsIn, dropConflicts, toggleOption, BLOCK_BY_KIND } from '../blocks'
-import { heldSlots, isLockedPick, newDraft, resetStacking, restartIn, resettable, settle, withDefaults } from '../defaults'
+import { heldSlots, isLockedPick, newDraft, resetStacking, restartIn, resettable, settle, switchIn, withDefaults } from '../defaults'
 import { parsePrompt } from '../parse'
 import { missingBlocks } from '../structure'
 import type { Recipe, TaskMode } from '../types'
@@ -98,6 +98,35 @@ describe('switching mode', () => {
       expect(next.variables).toEqual([])
       expect([next.id, next.title, next.occasions, next.mode]).toEqual([r.id, '京都', ['travel'], mode])
     }
+  })
+})
+
+describe("the editor's mode switch", () => {
+  const draft = { ...newDraft([], 'generate'), title: '京都' }
+  const edited = { ...draft, blocks: draft.blocks.map((b) => (b.kind === 'mood' ? { ...b, options: ['quiet', 'poetic'] } : b)) }
+
+  it('keeps the recipe from before a run of switches', () => {
+    const one = switchIn(edited, 'transform')
+    const two = switchIn(one.next, 'grade', one.run)
+    expect(two.run?.before).toBe(edited)
+    expect(two.next).toEqual(restartIn(edited, 'grade'))
+  })
+
+  it('brings the recipe back on switching back to its mode', () => {
+    const one = switchIn(edited, 'transform')
+    const two = switchIn(one.next, 'grade', one.run)
+    const back = switchIn(two.next, 'generate', two.run)
+    expect(back.next).toBe(edited)
+    expect(back.run).toBeNull()
+  })
+
+  it('starts a new run once something else has changed', () => {
+    const one = switchIn(edited, 'transform')
+    const renamed = { ...one.next, title: '大阪' }
+    const two = switchIn(renamed, 'generate', one.run)
+    expect(two.run?.before).toBe(renamed)
+    expect(two.next).toEqual(restartIn(renamed, 'generate'))
+    expect(two.next.blocks.find((b) => b.kind === 'mood')?.options).toEqual(['warm'])
   })
 })
 
