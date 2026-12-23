@@ -79,6 +79,9 @@ export const zhHant = {
     unfavorite: (title: string) => `取消收藏「${title}」`,
     noMatch: (q: string) => `找不到符合「${q}」的配方。試試風格名稱，例如「繪本」或「底片」。`,
     noCombo: '這個組合沒有配方，換一個篩選看看。',
+    /** Under a page's heading while the top bar's search narrows it. */
+    filtered: (q: string) => `只列出符合「${q}」的配方。`,
+    clearSearch: '清除搜尋',
     noteWithResults: '標「AI 成果」的圖是用該配方實際生成的；其他圖是依積木規則畫出的示意，用來比較版面、配色和筆觸，不是 AI 生成的結果。',
     note: '圖是依積木規則畫出的示意，用來比較版面、配色和筆觸，不是 AI 生成的結果。',
     // Empty states read around their buttons: before, button, between, button, after.

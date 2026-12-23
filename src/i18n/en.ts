@@ -87,6 +87,8 @@ export const en: Messages = {
     unfavorite: (title) => `Remove “${title}” from favorites`,
     noMatch: (q) => `No recipes match “${q}”. Try a style, such as “watercolor” or “film”.`,
     noCombo: 'No recipes match these filters. Try another combination.',
+    filtered: (q) => `Showing only recipes that match “${q}”.`,
+    clearSearch: 'Clear search',
     noteWithResults: 'Images tagged “AI result” were made with that recipe. The rest are sketches drawn from the blocks to compare layout, color and strokes, not AI output.',
     note: 'These are sketches drawn from the blocks to compare layout, color and strokes, not AI output.',
     emptyOccasion: ['No recipes for this kind of memory yet; more are on the way. ', 'See all recipes', ' or ', 'start from blank', '.'],

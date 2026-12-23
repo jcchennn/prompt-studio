@@ -22,7 +22,10 @@ interface Options {
 /** The copy button: held back while a variable is empty, and translating a Midjourney copy's Chinese in the browser. */
 export function useCopyPrompt({ recipe, assembled, format, missing, onMissing, onCopied }: Options) {
   const [copyState, setCopyState] = useState<CopyState>('idle')
-  const [status, setStatus] = useState('')
+  /** Why the last copy did not go through; worded when shown, so it follows a language change. */
+  const [problem, setProblem] = useState<'missing' | 'clipboard' | null>(null)
+  const status =
+    problem === 'missing' && missing.length ? msg().copy.missing(missing.map((v) => varLabel(recipe, v))) : problem === 'clipboard' ? msg().copy.blocked : ''
 
   // Midjourney copies get their Chinese translated: start while the user is still editing, so the copy is instant.
   useEffect(() => {
@@ -35,7 +38,7 @@ export function useCopyPrompt({ recipe, assembled, format, missing, onMissing, o
     const m = msg()
     if (missing.length) {
       setCopyState('blocked')
-      setStatus(m.copy.missing(missing.map((v) => varLabel(recipe, v))))
+      setProblem('missing')
       onMissing(missing[0])
       return
     }
@@ -58,7 +61,7 @@ export function useCopyPrompt({ recipe, assembled, format, missing, onMissing, o
     const ok = await copyText(text)
     if (startTranslator) prepareTranslator(text)
     if (!ok) {
-      setStatus(m.copy.blocked)
+      setProblem('clipboard')
       return
     }
     setCopyState('done')
@@ -69,7 +72,7 @@ export function useCopyPrompt({ recipe, assembled, format, missing, onMissing, o
   /** Back to a fresh copy button, after an edit or on opening another recipe. */
   const clear = () => {
     setCopyState('idle')
-    setStatus('')
+    setProblem(null)
   }
 
   return { copyState, status, copy, clear }

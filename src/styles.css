@@ -94,6 +94,7 @@ a { color: var(--accent); text-underline-offset: 3px; text-decoration-thickness:
 .page-head { margin-bottom: var(--s5); }
 .page-head h1 { font-size: var(--fs-xl); font-weight: 700; letter-spacing: -0.015em; line-height: 1.2; text-wrap: balance; }
 .page-head p { margin-top: 6px; color: var(--mute); font-size: var(--fs-sm); }
+.page-head .clear-search { margin-left: var(--s2); background: none; border: 0; padding: 0; color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
 .back {
   display: inline-flex; align-items: center; gap: 6px; background: none; border: 0; padding: 2px 0; margin-bottom: var(--s3);
   color: var(--mute); font-size: var(--fs-sm);

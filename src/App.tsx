@@ -8,6 +8,7 @@ import { ToastContext, useToast } from './app/useToast'
 import { useWorkingRecipe } from './app/useWorkingRecipe'
 import { AppearanceMenu } from './components/AppearanceMenu'
 import { Editor, EDITOR_VIEWS, type EditorHandle, type EditorView } from './components/Editor'
+import type { Locale } from './i18n'
 import { Entry } from './components/Entry'
 import { Gallery } from './components/Gallery'
 import { ImportPanel } from './components/ImportPanel'
@@ -26,7 +27,7 @@ import { ALL_RECIPES } from './data/recipes'
 import type { View } from './route'
 import { useStored } from './store'
 import { useAppearance } from './theme'
-import { msg, recipeSummary, recipeTitle } from './i18n'
+import { msg, recipeSummary, recipeTitle, varLabel } from './i18n'
 import { useLocale } from './i18n/useLocale'
 
 const clone = (r: Recipe): Recipe => JSON.parse(JSON.stringify(r))
@@ -58,6 +59,8 @@ export default function App() {
   const appearance = useAppearance()
   const [view, go] = useRoute()
   const { mine, favorites, saveMine, addMine, removeMine, toggleFavorite } = useRecipes()
+  // A favorite whose recipe is gone (deleted elsewhere, or retired from the library) is not counted or listed.
+  const favoriteRecipes = useMemo(() => [...mine, ...ALL_RECIPES].filter((r) => favorites.includes(r.id)), [mine, favorites])
   const { working, isMine, isDraft, dirty, result: libraryResult, open: openRecipe, edit, revert: revertRecipe } = useWorkingRecipe(mine, saveMine)
   const [format, setFormat] = useStored<OutputFormat>('format', 'paragraph', { read: oneOf(FORMATS) })
   const [promptOpen, setPromptOpen] = useStored<boolean>('promptOpen', false, { read: booleanFrom })
@@ -137,6 +140,12 @@ export default function App() {
 
   const q = query.trim().toLowerCase()
   const matches = (r: Recipe) => !q || searchable(r).includes(q)
+  /** While the top bar's search narrows a page, its head offers the way back to everything (on mobile the field is folded away). */
+  const clearSearch = q ? (
+    <button className="clear-search" onClick={() => setQuery('')}>
+      {m.gallery.clearSearch}
+    </button>
+  ) : null
 
   /** Another recipe in the editor (or the same one reverted): view choices, marks and the editor itself start over. */
   const reset = () => {
@@ -210,8 +219,19 @@ export default function App() {
     // A copy of a library recipe is named in the language it was saved in, and keeps that name.
     const title = isDraft ? working.title.trim() || m.untitled : `${recipeTitle(working)}${m.recipe.mineSuffix}`
     // The library's result image belongs to the library recipe: a copy is the user's own, drawn as a sketch.
-    // A scene picked for the library recipe's sketch becomes the copy's own.
-    const r: Recipe = { ...clone(working), ...(scene && !ownRecipe ? { occasions: [scene] } : {}), result: undefined, id: `mine-${Date.now().toString(36)}`, title, createdAt: new Date().toISOString() }
+    // The scene the library recipe's sketch was showing (picked, or the gallery's) becomes the copy's own.
+    const shown = ownRecipe ? undefined : (scene ?? occasionShown)
+    // Like its name, its summary and variable labels are kept in the language it was saved in.
+    const r: Recipe = {
+      ...clone(working),
+      ...(shown ? { occasions: [shown] } : {}),
+      summary: recipeSummary(working),
+      variables: working.variables.map((v) => ({ ...v, label: varLabel(working, v) })),
+      result: undefined,
+      id: `mine-${Date.now().toString(36)}`,
+      title,
+      createdAt: new Date().toISOString(),
+    }
     addMine(r)
     openRecipe(r)
     toaster.show(m.recipe.saved)
@@ -222,7 +242,7 @@ export default function App() {
     removeMine(working.id)
     openRecipe(newDraft())
     toaster.show(m.recipe.deleted)
-    go(from.name === 'edit' ? { name: 'mine' } : from)
+    go(from)
   }
 
   const imported = (r: Recipe) => {
@@ -230,6 +250,12 @@ export default function App() {
     replace(r, { blocks: r.blocks.length, variables: r.variables.length })
     setFrom({ name: 'mine' })
     go({ name: 'edit' })
+  }
+
+  /** A toast says what just happened, in the language it was said in: a new language starts without it. */
+  const changeLocale = (l: Locale) => {
+    language.setLocale(l)
+    toaster.close()
   }
 
   const search = (value: string) => {
@@ -243,12 +269,12 @@ export default function App() {
   const current = section(view)
   const tabs = [
     { id: 'library' as const, label: m.nav.library, view: { name: 'gallery', occasion: 'all' } as View },
-    { id: 'favorites' as const, label: m.nav.favorites, n: favorites.length, view: { name: 'favorites' } as View },
+    { id: 'favorites' as const, label: m.nav.favorites, n: favoriteRecipes.length, view: { name: 'favorites' } as View },
     { id: 'mine' as const, label: m.nav.mine, n: mine.length, view: { name: 'mine' } as View },
     { id: 'import' as const, label: m.nav.import, view: { name: 'import' } as View },
   ]
 
-  const back = from.name === 'gallery' ? m.nav.library : from.name === 'favorites' ? m.nav.favorites : from.name === 'mine' ? m.nav.mine : m.nav.home
+  const back = from.name === 'gallery' ? m.nav.library : from.name === 'favorites' ? m.nav.favorites : from.name === 'mine' ? m.nav.mine : from.name === 'import' ? m.nav.import : m.nav.home
 
   let page: React.ReactNode
   if (view.name === 'start') page = <Entry onBrowse={() => go({ name: 'gallery', occasion: 'all' })} onNew={create} />
@@ -260,7 +286,11 @@ export default function App() {
         head={
           <header className="page-head">
             <h1>{q ? m.gallery.search(query.trim()) : m.nav.library}</h1>
-            <p>{occ ? m.gallery.occasionLine(occ.label, occ.hint) : ''}{pool.length ? m.gallery.count(pool.length) : ''}</p>
+            <p>
+              {occ ? m.gallery.occasionLine(occ.label, occ.hint) : ''}
+              {pool.length ? m.gallery.count(pool.length) : ''}
+              {clearSearch}
+            </p>
           </header>
         }
         recipes={pool}
@@ -278,7 +308,7 @@ export default function App() {
       />
     )
   } else if (view.name === 'favorites' || view.name === 'mine') {
-    const pool = (view.name === 'mine' ? mine : [...mine, ...ALL_RECIPES].filter((r) => favorites.includes(r.id))).filter(matches)
+    const pool = (view.name === 'mine' ? mine : favoriteRecipes).filter(matches)
     page = (
       <Gallery
         key={view.name}
@@ -286,6 +316,12 @@ export default function App() {
           <header className="page-head">
             <h1>{view.name === 'mine' ? m.nav.mine : m.nav.favorites}</h1>
             <p>{view.name === 'mine' ? m.gallery.mineLede : m.gallery.favoritesLede}</p>
+            {q && (
+              <p>
+                {m.gallery.filtered(query.trim())}
+                {clearSearch}
+              </p>
+            )}
           </header>
         }
         recipes={pool}
@@ -303,7 +339,7 @@ export default function App() {
     page = (
       <div className="work">
         <div className="edit-col">
-          <button className="back" onClick={() => go(from.name === 'edit' ? { name: 'start' } : from)}>
+          <button className="back" onClick={() => go(from)}>
             <ArrowLeft size={14} /> {back}
           </button>
           {plateFigure(m.plate.captionShort, 'plate-figure mobile-only')}
@@ -371,7 +407,7 @@ export default function App() {
             <span className="vh">{m.nav.searchRecipes}</span>
             <input type="search" value={query} onChange={(e) => search(e.target.value)} placeholder={m.nav.searchPlaceholder} />
           </label>
-          <LanguageMenu {...language} />
+          <LanguageMenu locale={language.locale} setLocale={changeLocale} />
           <AppearanceMenu {...appearance} />
         </header>
         {/* Right under the top bar in reading order too, as it is on screen, so its 復原 is a few stops away. */}

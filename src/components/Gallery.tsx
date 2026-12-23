@@ -58,7 +58,10 @@ export function Gallery({ head, recipes, occasion, favorites, query, onOpen, onT
   const [mode, setMode] = useState<'all' | TaskMode>('all')
   const looks = LOOKS.filter((l) => recipes.some((r) => r.look === l.id))
   const modes = (['generate', 'transform', 'grade'] as const).filter((m) => recipes.some((r) => r.mode === m))
-  const shown = recipes.filter((r) => (look === 'all' || r.look === look) && (mode === 'all' || r.mode === mode))
+  // A pick none of these recipes has (another memory or search left it behind, and its row may be gone) does not filter.
+  const lookOn = looks.some((l) => l.id === look) ? look : 'all'
+  const modeOn = modes.some((x) => x === mode) ? mode : 'all'
+  const shown = recipes.filter((r) => (lookOn === 'all' || r.look === lookOn) && (modeOn === 'all' || r.mode === modeOn))
   const m = msg().gallery
 
   return (
@@ -79,18 +82,18 @@ export function Gallery({ head, recipes, occasion, favorites, query, onOpen, onT
           {looks.length > 1 && (
             <div className="textfilter" role="group" aria-label={m.byLook}>
               <span>{m.look}</span>
-              <button aria-pressed={look === 'all'} onClick={() => setLook('all')}>{m.all}</button>
+              <button aria-pressed={lookOn === 'all'} onClick={() => setLook('all')}>{m.all}</button>
               {looks.map((l) => (
-                <button key={l.id} aria-pressed={look === l.id} onClick={() => setLook(l.id)}>{l.label}</button>
+                <button key={l.id} aria-pressed={lookOn === l.id} onClick={() => setLook(l.id)}>{l.label}</button>
               ))}
             </div>
           )}
           {modes.length > 1 && (
             <div className="textfilter" role="group" aria-label={m.byMode}>
               <span>{m.mode}</span>
-              <button aria-pressed={mode === 'all'} onClick={() => setMode('all')}>{m.all}</button>
+              <button aria-pressed={modeOn === 'all'} onClick={() => setMode('all')}>{m.all}</button>
               {modes.map((id) => (
-                <button key={id} aria-pressed={mode === id} onClick={() => setMode(id)}>{modeLabel(id)}</button>
+                <button key={id} aria-pressed={modeOn === id} onClick={() => setMode(id)}>{modeLabel(id)}</button>
               ))}
             </div>
           )}
