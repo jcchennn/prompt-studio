@@ -41,8 +41,8 @@ describe('assemble', () => {
     expect(assemble(r, 'paragraph').text).toContain('The theme is [城市].')
   })
 
-  it('every builtin recipe assembles to non-empty text in all formats', () => {
-    for (const r of BUILTIN)
+  it('every builtin recipe, shipped or kept as a fixture, assembles to non-empty text in all formats', () => {
+    for (const r of [...LIBRARY, ...BUILTIN])
       for (const f of ['paragraph', 'sections', 'midjourney'] as const) expect(assemble(r, f).text.length).toBeGreaterThan(40)
   })
 })

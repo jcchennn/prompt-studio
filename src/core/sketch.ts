@@ -195,7 +195,8 @@ function castOf(subject: string[], composition: string[], seed: number): Cast {
 
 const W = 120
 /** First matching style option decides the technique. */
-const TECHNIQUE: [string, Technique][] = [
+/** How each style is drawn, first match first (exported for the test that every main style has one). */
+export const TECHNIQUE: [string, Technique][] = [
   ['ukiyoe', 'carved'],
   ['risograph', 'riso'],
   ['claymation', 'clay'],
@@ -219,7 +220,8 @@ const TECHNIQUE: [string, Technique][] = [
   ['handmade', 'line'],
 ]
 
-const LOOK_OF: Record<string, Look> = {
+/** The hand each main style is drawn in (exported for the test that every main style has one). */
+export const LOOK_OF: Record<string, Look> = {
   'folk-flat': 'folk',
   'retro-picturebook': 'picturebook',
   'paper-cover': 'cover',

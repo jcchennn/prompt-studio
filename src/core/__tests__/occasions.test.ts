@@ -27,8 +27,12 @@ describe('occasions', () => {
     for (const r of LIBRARY) expect(r.occasions, r.id).not.toContain('general')
   })
 
-  it('lists every offered occasion with at least two built-in recipes', () => {
+  it('lists every offered occasion with at least two of the old recipes, through the ids they fold into', () => {
     for (const o of OCCASIONS) expect(BUILTIN.filter((r) => inOccasion(r, o.id)).length).toBeGreaterThanOrEqual(2)
+  })
+
+  it('opens no occasion of the shipped library empty', () => {
+    for (const o of OCCASIONS) expect(LIBRARY.filter((r) => inOccasion(r, o.id)).length, o.id).toBeGreaterThanOrEqual(1)
   })
 
   it('draws a poster under 物品 as an event, other recipes as a still life', () => {

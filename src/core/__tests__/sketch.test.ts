@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { RECIPES as BUILTIN } from './fixtures'
-import { plateParts, resultCropped, sceneOf, sketchSpec } from '../sketch'
+import { BLOCK_BY_KIND } from '../blocks'
+import { LOOK_OF, plateParts, resultCropped, sceneOf, sketchSpec, TECHNIQUE } from '../sketch'
 import { BUILTIN as LIBRARY } from '../../data/recipes'
 import { missingBlocks } from '../structure'
 import type { Recipe } from '../types'
@@ -63,6 +64,15 @@ describe('sketchSpec', () => {
     const wide = sketchSpec({ ...get('travel-picturebook'), blocks: [{ kind: 'format', options: ['r-16-9'] }] })
     expect([wide.w, wide.h, wide.ratio]).toEqual([120, 68, [16, 9]])
     expect(resultCropped({ src: '', width: 1920, height: 1080 }, wide)).toBe(false)
+  })
+
+  it('draws every main style in a hand of its own: a missing entry would fall back without a word', () => {
+    const main = BLOCK_BY_KIND.style.options.filter((o) => o.group === 'main-style')
+    expect(main.length).toBeGreaterThan(10)
+    for (const o of main) {
+      expect(LOOK_OF[o.id], o.id).toBeDefined()
+      expect(TECHNIQUE.some(([id]) => id === o.id), o.id).toBe(true)
+    }
   })
 
   it('lets a touch decide the technique only without a main style', () => {
