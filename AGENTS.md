@@ -71,7 +71,7 @@ The interface reads in Traditional Chinese (`zh-Hant`, Taiwan usage, the source 
 
 ### Deployment
 
-`.github/workflows/deploy.yml` checks every PR and deploys `main` to GitHub Pages under `/prompt-studio/`. Views are paths, so `base` in `vite.config.ts` is absolute: `BASE_PATH` (set by the workflow to `/<repo>/`), else `/`. The build copies `index.html` to `404.html` (`spaFallback`) so a deep link on a static host opens the app. Reference files in `public/` and build links through `import.meta.env.BASE_URL`, never a bare `/file`, and navigate with `go`, never `<a href>` to a view.
+`.github/workflows/deploy.yml` checks every PR and deploys `main` to GitHub Pages under `/prompt-studio/`. Views are paths, so `base` in `vite.config.ts` is absolute: `BASE_PATH` (set by the workflow to `/<repo>/`), else `/`. The build writes `index.html` out as each view's page (`PAGES` in `src/pages.ts`: `/all` is answered by `all.html`, with a 200) and as `404.html` for any other path (`spaFallback`), so a deep link on a static host opens the app; a new view path goes in `PAGES` (`route.test.ts` checks). Reference files in `public/` and build links through `import.meta.env.BASE_URL`, never a bare `/file`, and navigate with `go`, never `<a href>` to a view.
 
 ## Commits and pull requests
 

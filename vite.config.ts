@@ -2,10 +2,12 @@ import { copyFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
+import { PAGES } from './src/pages'
 
 /**
- * Every view has its own path (/all, /edit…), so a static host must answer an unknown path with the app.
- * GitHub Pages serves 404.html for any path it has no file for; a copy of index.html makes that the app.
+ * Every view has its own path (/all, /edit…), so a static host must answer it with the app. The app is written out as
+ * each view's page (all.html), which GitHub Pages serves for /all with a 200, and as 404.html, which it serves with a
+ * 404 for any path it has no file for, so a mistyped link still opens the app (at the home page).
  */
 function spaFallback(): Plugin {
   let out = 'dist'
@@ -16,7 +18,8 @@ function spaFallback(): Plugin {
       out = resolve(config.root, config.build.outDir)
     },
     closeBundle() {
-      copyFileSync(resolve(out, 'index.html'), resolve(out, '404.html'))
+      const app = resolve(out, 'index.html')
+      for (const page of [...PAGES, '404']) copyFileSync(app, resolve(out, `${page}.html`))
     },
   }
 }

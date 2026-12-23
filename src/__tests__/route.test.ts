@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { isOccasion } from '../core/taxonomy'
+import { isOccasion, OCCASION_OF } from '../core/taxonomy'
+import { PAGES } from '../pages'
 import { parseLocation, pathOf, type View } from '../route'
 
 const VIEWS: View[] = [
@@ -56,5 +57,13 @@ describe('an occasion in the path', () => {
       expect(isOccasion(key)).toBe(false)
       expect(parseLocation(`/${key}`, '', '/')).toEqual({ name: 'start' })
     }
+  })
+})
+
+describe('the pages the build writes', () => {
+  it('give every view and every retired occasion a page, each opening a view', () => {
+    for (const v of VIEWS) if (v.name !== 'start') expect(PAGES, pathOf(v, '/')).toContain(pathOf(v, '/').slice(1))
+    for (const id of Object.keys(OCCASION_OF)) expect(PAGES).toContain(id)
+    for (const page of PAGES) expect(parseLocation(`/${page}`, '', '/').name, page).not.toBe('start')
   })
 })
