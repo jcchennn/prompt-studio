@@ -187,7 +187,10 @@ a { color: var(--accent); text-underline-offset: 3px; text-decoration-thickness:
 .plate-figure { margin: 0 0 var(--s4); flex: none; }
 .plate-figure .frame { height: clamp(140px, 21vh, 220px); padding: 0; place-items: center; }
 .plate-figure .sketch { animation: redraw 220ms var(--ease); }
+/* PlateFrame starts the fade over, without rebuilding the plate, by switching between these twin keyframes. */
+.plate-figure [data-redraw="again"] .sketch { animation-name: redraw-again; }
 @keyframes redraw { from { opacity: 0.55; } }
+@keyframes redraw-again { from { opacity: 0.55; } }
 .entry-note { margin-top: var(--s5); font-size: var(--fs-xs); color: var(--mute); }
 .plate-figure figcaption { margin-top: var(--s2); font-size: var(--fs-xs); color: var(--mute); text-align: center; }
 .scene-switch { justify-content: center; margin-top: var(--s1); }

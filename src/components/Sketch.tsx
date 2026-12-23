@@ -1,4 +1,4 @@
-import { useId, useMemo, type ReactElement } from 'react'
+import { memo, useId, useMemo, type ReactElement } from 'react'
 import { plateParts, type Cast, type Framing, type Landmark, type Look, type Medium, type Motif, type Palette, type SketchSpec, type SketchText } from '../core/sketch'
 
 /*
@@ -1456,8 +1456,11 @@ const GRAIN: Record<Look, number> = { riso: 0.32, film: 0.3, snapshot: 0.2, cove
  * recipe's canvas, while an original-photo part stays a drawn stand-in.
  * @param whole the result already holds the original photo (`RecipeResult.split`): it fills the whole plate. Overlays that would fake the
  * result (lettering, tilt-shift, vignette, grain) are left off it.
+ *
+ * Drawn again only when a prop changes: the editor keeps one spec object per drawing, so typing that the plate
+ * does not show leaves it alone.
  */
-export function Sketch({ spec, label, art, whole, fill }: { spec: SketchSpec; label?: string; art?: string; whole?: boolean; fill?: boolean }) {
+export const Sketch = memo(function Sketch({ spec, label, art, whole, fill }: { spec: SketchSpec; label?: string; art?: string; whole?: boolean; fill?: boolean }) {
   const raw = useId()
   const uid = `sk${raw.replace(/[^a-zA-Z0-9]/g, '')}`
   const { w, h, split } = spec
@@ -1540,4 +1543,4 @@ export function Sketch({ spec, label, art, whole, fill }: { spec: SketchSpec; la
       </g>
     </svg>
   )
-}
+})

@@ -118,6 +118,14 @@ describe('sketchSpec', () => {
     expect(sketchSpec({ ...r, blocks: r.blocks.slice(0, 2) }).seed).toBe(sketchSpec(r).seed)
   })
 
+  it('is plain data that survives JSON, which the editor keys its plate on', () => {
+    for (const r of [...LIBRARY, ...BUILTIN])
+      for (const occasion of [undefined, 'travel', 'people', 'object'] as const) {
+        const spec = sketchSpec(r, occasion)
+        expect(JSON.parse(JSON.stringify(spec)), `${r.id} ${occasion}`).toEqual(spec)
+      }
+  })
+
   it('draws an empty recipe as a blank outline', () => {
     const empty: Recipe = { id: 'draft-x', title: '', mode: 'transform', tags: [], variables: [], blocks: [], source: { platform: 'self' } }
     expect(sketchSpec(empty).technique).toBe('blank')

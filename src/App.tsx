@@ -2,6 +2,7 @@ import { ArrowLeft, Plus, Search } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import { Toast } from './app/Toast'
 import { useCopyPrompt } from './app/useCopyPrompt'
+import { useMedia } from './app/useMedia'
 import { useRecipes } from './app/useRecipes'
 import { useRoute } from './app/useRoute'
 import { ToastContext, useToast } from './app/useToast'
@@ -13,6 +14,7 @@ import { Entry } from './components/Entry'
 import { Gallery } from './components/Gallery'
 import { ImportPanel } from './components/ImportPanel'
 import { LanguageMenu } from './components/LanguageMenu'
+import { PlateFrame } from './components/PlateFrame'
 import { Result } from './components/Result'
 import { Sketch } from './components/Sketch'
 import { WallLabel } from './components/WallLabel'
@@ -20,7 +22,7 @@ import { assemble, missingVars } from './core/assemble'
 import { isBlank, newDraft } from './core/defaults'
 import { optionOf } from './core/blocks'
 import { booleanFrom, FORMATS, oneOf } from './core/persisted'
-import { resultCropped, sceneOf, sketchSpec } from './core/sketch'
+import { resultCropped, sceneOf, sketchSpec, type SketchSpec } from './core/sketch'
 import { inOccasion, occasionsOf, OCCASIONS, type ShownOccasion } from './core/taxonomy'
 import type { OutputFormat, Recipe } from './core/types'
 import { ALL_RECIPES } from './data/recipes'
@@ -31,6 +33,9 @@ import { msg, recipeSummary, recipeTitle, varLabel } from './i18n'
 import { useLocale } from './i18n/useLocale'
 
 const clone = (r: Recipe): Recipe => JSON.parse(JSON.stringify(r))
+
+/** Where the editor becomes one column (styles.css): the plate moves from over the prompt to above the editor. */
+const NARROW = '(max-width: 900px)'
 
 /** An empty state that offers two ways on: its copy reads before, button, between, button, after (src/i18n). */
 function twoActions([before, first, between, second, after]: string[], onFirst: () => void, onSecond: () => void) {
@@ -57,6 +62,7 @@ export default function App() {
   const language = useLocale()
   const m = msg()
   const appearance = useAppearance()
+  const narrow = useMedia(NARROW)
   const [view, go] = useRoute()
   const { mine, favorites, saveMine, addMine, removeMine, toggleFavorite } = useRecipes()
   // A favorite whose recipe is gone (deleted elsewhere, or retired from the library) is not counted or listed.
@@ -96,23 +102,27 @@ export default function App() {
   const occasionShown = from.name === 'gallery' && from.occasion !== 'all' ? from.occasion : undefined
   // The user's own recipes and drafts keep their scene in their occasions; a library recipe's is only a view.
   const ownRecipe = isMine || isDraft
-  const spec = useMemo(() => sketchSpec(working, ownRecipe ? undefined : (scene ?? occasionShown)), [working, ownRecipe, scene, occasionShown])
+  const specKey = useMemo(
+    () => JSON.stringify(sketchSpec(working, ownRecipe ? undefined : (scene ?? occasionShown))),
+    [working, ownRecipe, scene, occasionShown],
+  )
+  // One spec object per drawing: an edit the plate does not show (a title, a word it does not draw) leaves the plate alone.
+  const spec = useMemo(() => JSON.parse(specKey) as SketchSpec, [specKey])
   const pickScene = (o: ShownOccasion) => (ownRecipe ? update({ ...working, occasions: [o] }) : setScene(o))
-  // Remounting on change replays the short redraw fade, so the user sees the plate follow each edit.
-  const specKey = useMemo(() => JSON.stringify(spec), [spec])
   // A library recipe with a result shows that image; the user's own recipes and drafts show their sketch.
   const hasResult = !!libraryResult
   const result = !sketchOver ? libraryResult : undefined
   const resultCaption = (dirty ? m.plate.resultChanged : m.plate.resultMade) + (result && resultCropped(result, spec) ? m.plate.cropped : '')
   const title = recipeTitle(working)
   const plate = result ? (
-    <Result key={specKey} result={result} spec={spec} label={m.plate.resultAlt(title)} />
+    <Result result={result} spec={spec} label={m.plate.resultAlt(title)} />
   ) : (
-    <Sketch key={specKey} spec={spec} label={m.plate.sketchAlt(title)} />
+    <Sketch spec={spec} label={m.plate.sketchAlt(title)} />
   )
+  // Drawn only where it shows: above the editor on a narrow screen, else over the folded prompt.
   const plateFigure = (caption: string, className = 'plate-figure') => (
     <figure className={className}>
-      <span className="frame">{plate}</span>
+      <PlateFrame drawing={specKey}>{plate}</PlateFrame>
       <figcaption>{result ? resultCaption : caption}</figcaption>
       {hasResult && (
         <div className="textfilter scene-switch" role="group" aria-label={m.plate.resultOrSketch}>
@@ -342,7 +352,7 @@ export default function App() {
           <button className="back" onClick={() => go(from)}>
             <ArrowLeft size={14} /> {back}
           </button>
-          {plateFigure(m.plate.captionShort, 'plate-figure mobile-only')}
+          {narrow && plateFigure(m.plate.captionShort, 'plate-figure mobile-only')}
           <Editor
             key={session}
             ref={editor}
@@ -374,7 +384,7 @@ export default function App() {
           status={copying.status}
           promptOpen={promptOpen}
           onTogglePrompt={() => setPromptOpen(!promptOpen)}
-          plate={plateFigure(m.plate.captionLong)}
+          plate={narrow || promptOpen ? undefined : plateFigure(m.plate.captionLong)}
           onFormat={setFormat}
           onHoverBlock={setHoverBlock}
           onNoticed={() => setChanged(null)}

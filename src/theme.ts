@@ -1,4 +1,5 @@
-import { useEffect, useLayoutEffect, useState } from 'react'
+import { useEffect, useLayoutEffect } from 'react'
+import { useMedia } from './app/useMedia'
 import { msg } from './i18n'
 import { useStored } from './store'
 
@@ -41,14 +42,7 @@ const DARK_QUERY = '(prefers-color-scheme: dark)'
 export function useAppearance() {
   const [storedMode, setMode] = useStored<ThemeMode>('theme', 'system')
   const [storedStyle, setStyle] = useStored<StyleId>('style', 'gallery')
-  const [systemDark, setSystemDark] = useState(() => window.matchMedia(DARK_QUERY).matches)
-
-  useLayoutEffect(() => {
-    const mq = window.matchMedia(DARK_QUERY)
-    const onChange = () => setSystemDark(mq.matches)
-    mq.addEventListener('change', onChange)
-    return () => mq.removeEventListener('change', onChange)
-  }, [])
+  const systemDark = useMedia(DARK_QUERY)
 
   // Storage may hold a value this version does not know.
   const mode = MODES.some((m) => m.id === storedMode) ? storedMode : 'system'
