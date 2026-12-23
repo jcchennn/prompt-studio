@@ -80,6 +80,31 @@ export function recipesFrom(data: unknown, lost: Lost): Recipe[] | null {
 /** A stored list of recipe ids. */
 export const idsFrom = (data: unknown): string[] | null => (Array.isArray(data) ? data.filter(isString) : null)
 
+/** A stored string, or null. */
+export const textFrom = (data: unknown): string | null => (isString(data) ? data : null)
+
+/** A short hash of a text (FNV-1a), for backup names and fingerprints. */
+export function hash(s: string): string {
+  let h = 2166136261
+  for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619)
+  return (h >>> 0).toString(36)
+}
+
+/**
+ * What the user can change in a recipe, as a short hash. It reads the recipe as stored (`recipeFrom`), so the order a
+ * block's fields were written in does not count, and leaves out the result image, which is the library's, never theirs.
+ */
+export const fingerprint = (r: Recipe): string => hash(JSON.stringify({ ...(recipeFrom(r) ?? r), result: undefined }))
+
+/**
+ * The open recipe to show. A library recipe left as it was opened (`base`: its fingerprint then) follows the library
+ * once an update has changed it; one the user edited stays as they left it.
+ */
+export function followLibrary(stored: Recipe, base: string, library: Recipe | undefined): Recipe {
+  if (!library || !base || fingerprint(stored) !== base || fingerprint(library) === base) return stored
+  return structuredClone(library)
+}
+
 /** One of a fixed set of values, or null. */
 export const oneOf =
   <T>(values: readonly T[]) =>

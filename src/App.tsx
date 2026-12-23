@@ -58,7 +58,7 @@ export default function App() {
   const appearance = useAppearance()
   const [view, go] = useRoute()
   const { mine, favorites, saveMine, addMine, removeMine, toggleFavorite } = useRecipes()
-  const { working, setWorking, isMine, isDraft, original, dirty, edit } = useWorkingRecipe(mine, saveMine)
+  const { working, isMine, isDraft, dirty, result: libraryResult, open: openRecipe, edit, revert: revertRecipe } = useWorkingRecipe(mine, saveMine)
   const [format, setFormat] = useStored<OutputFormat>('format', 'paragraph', { read: oneOf(FORMATS) })
   const [promptOpen, setPromptOpen] = useStored<boolean>('promptOpen', false, { read: booleanFrom })
   const [editorView, setEditorView] = useStored<EditorView>('editorView', 'steps', { read: oneOf(EDITOR_VIEWS) })
@@ -95,8 +95,8 @@ export default function App() {
   // Remounting on change replays the short redraw fade, so the user sees the plate follow each edit.
   const specKey = useMemo(() => JSON.stringify(spec), [spec])
   // A library recipe with a result shows that image; the user's own recipes and drafts show their sketch.
-  const hasResult = !isMine && !isDraft && !!working.result
-  const result = hasResult && !sketchOver ? working.result : undefined
+  const hasResult = !!libraryResult
+  const result = !sketchOver ? libraryResult : undefined
   const resultCaption = (dirty ? m.plate.resultChanged : m.plate.resultMade) + (result && resultCropped(result, spec) ? m.plate.cropped : '')
   const title = recipeTitle(working)
   const plate = result ? (
@@ -161,7 +161,7 @@ export default function App() {
     const before = working
     // The name of the work that would be lost, if any.
     const lost = isDraft ? (isBlank(before) ? undefined : before.title.trim() || m.untitled) : dirty ? recipeTitle(before) : undefined
-    setWorking(next)
+    openRecipe(next)
     reset()
     if (!lost) {
       if (imported) toaster.show(m.recipe.imported(imported.blocks, imported.variables))
@@ -172,7 +172,7 @@ export default function App() {
         label: m.editor.undo,
         run: () => {
           reopen.current = 0
-          setWorking(before)
+          openRecipe(before)
           reset()
           go({ name: 'edit' })
         },
@@ -189,8 +189,7 @@ export default function App() {
 
   /** 還原: a library recipe back as the library has it. */
   const revert = () => {
-    if (!original) return
-    setWorking(clone(original))
+    revertRecipe()
     reset()
   }
 
@@ -208,14 +207,14 @@ export default function App() {
     // A scene picked for the library recipe's sketch becomes the copy's own.
     const r: Recipe = { ...clone(working), ...(scene && !ownRecipe ? { occasions: [scene] } : {}), result: undefined, id: `mine-${Date.now().toString(36)}`, title, createdAt: new Date().toISOString() }
     addMine(r)
-    setWorking(r)
+    openRecipe(r)
     toaster.show(m.recipe.saved)
   }
 
   const remove = () => {
     if (!window.confirm(m.recipe.confirmDelete(title))) return
     removeMine(working.id)
-    setWorking(newDraft())
+    openRecipe(newDraft())
     toaster.show(m.recipe.deleted)
     go(from.name === 'edit' ? { name: 'mine' } : from)
   }

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { recipeFrom, recipesFrom } from '../core/persisted'
+import { fingerprint, followLibrary, recipeFrom, recipesFrom } from '../core/persisted'
 import type { Recipe } from '../core/types'
+import { ALL_RECIPES } from '../data/recipes'
 
 const recipe = (id: string, title = id): Recipe => ({ id, title, mode: 'generate', tags: [], variables: [], blocks: [], source: { platform: 'self' } })
 
@@ -89,5 +90,36 @@ describe('reading a stored recipe', () => {
     expect(recipeFrom({ title: 'x', blocks: [] })).toBeNull()
     expect(recipeFrom({ id: 'x' })).toBeNull()
     expect(recipeFrom('x')).toBeNull()
+  })
+})
+
+describe('an open library recipe', () => {
+  const lib = ALL_RECIPES.find((r) => r.result)!
+  /** What opening it stores: a copy without the result image. */
+  const opened = (): Recipe => ({ ...structuredClone(lib), result: undefined })
+  const update: Recipe = { ...lib, blocks: lib.blocks.map((b, i) => (i === 0 ? { ...b, text: 'Reworded by an update.' } : b)) }
+
+  it('counts the same as the library without its result image, whatever order a block was written in', () => {
+    const reordered = { ...opened(), blocks: lib.blocks.map(({ kind, ...rest }) => ({ ...rest, kind })) }
+    expect(fingerprint(opened())).toBe(fingerprint(lib))
+    expect(fingerprint(reordered)).toBe(fingerprint(lib))
+    expect(fingerprint(update)).not.toBe(fingerprint(lib))
+  })
+
+  it('follows a library update while it is as it was opened', () => {
+    const shown = followLibrary(opened(), fingerprint(lib), update)
+    expect(shown).toEqual(update)
+    expect(shown).not.toBe(update)
+  })
+
+  it('stays as the user left it once edited', () => {
+    const edited = { ...opened(), title: 'My take' }
+    expect(followLibrary(edited, fingerprint(lib), update)).toBe(edited)
+  })
+
+  it('stays as it is when the library has not changed, or no fingerprint was kept', () => {
+    const copy = opened()
+    expect(followLibrary(copy, fingerprint(lib), lib)).toBe(copy)
+    expect(followLibrary(copy, '', update)).toBe(copy)
   })
 })
