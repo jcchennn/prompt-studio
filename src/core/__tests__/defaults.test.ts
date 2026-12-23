@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { assemble } from '../assemble'
-import { conflictsIn, dropConflicts, toggleOption, BLOCK_BY_KIND } from '../blocks'
-import { heldSlots, isBlank, isLockedPick, newDraft, resetStacking, restartIn, resettable, settle, switchIn, withDefaults } from '../defaults'
+import { conflictsIn, dropConflicts, toggleOption, BLOCK_BY_KIND, BLOCK_ORDER } from '../blocks'
+import { clickOption, heldSlots, isBlank, isLockedPick, newDraft, placeFor, resetStacking, restartIn, resettable, settle, switchIn, withDefaults } from '../defaults'
 import { parsePrompt } from '../parse'
 import { missingBlocks } from '../structure'
 import type { Recipe, TaskMode } from '../types'
@@ -64,6 +64,25 @@ describe('required choices start picked, like radio buttons', () => {
     const r = draft('transform')
     const blocks = r.blocks.map((b) => (b.kind === 'format' ? { ...b, options: ['keep-ratio'] } : b))
     expect(withDefaults({ ...r, blocks }).blocks.find((b) => b.kind === 'format')!.options).toEqual(['keep-ratio'])
+  })
+})
+
+describe('a click on a chip', () => {
+  it('leaves the only pick of a required choice and swaps it for another', () => {
+    const r = draft('generate')
+    const i = r.blocks.findIndex((b) => b.kind === 'format')
+    expect(clickOption(r, i, 'r-9-16')).toBeNull()
+    expect(clickOption(r, i, 'r-1-1')?.recipe.blocks[i].options).toEqual(['orient-portrait', 'r-1-1'])
+  })
+
+  it('puts a new block where its kind comes in the canonical order', () => {
+    const r = draft('generate')
+    const at = placeFor(r.blocks, 'composition')
+    const order = [...r.blocks.slice(0, at), { kind: 'composition' as const }, ...r.blocks.slice(at)].map((b) => BLOCK_ORDER.indexOf(b.kind))
+    expect(order).toEqual(order.toSorted((a, b) => a - b))
+    expect(r.blocks[at - 1].kind).toBe('format')
+    expect(placeFor([], 'mood')).toBe(0)
+    expect(placeFor(r.blocks, 'custom')).toBe(r.blocks.length)
   })
 })
 

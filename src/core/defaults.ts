@@ -148,6 +148,25 @@ export function settle(recipe: Recipe, blocks: BlockValue[], i: number, id: stri
   return { recipe: filled, dropped, restored }
 }
 
+/**
+ * A click on chip `id` in block `i`, as the editor makes it: the only pick of a required choice stays (null, nothing
+ * changes); any other click toggles the chip, then the recipe settles.
+ */
+export function clickOption(recipe: Recipe, i: number, id: string): Settled | null {
+  if (isLockedPick(recipe, i, id)) return null
+  const b = recipe.blocks[i]
+  const blocks = recipe.blocks.slice()
+  blocks[i] = { ...b, options: toggleOption(b.kind === 'custom' ? undefined : BLOCK_BY_KIND[b.kind], b.options, id) }
+  return settle(recipe, blocks, i, id)
+}
+
+/** Where a new block of this kind goes: before the first block that comes after it in the canonical order. */
+export function placeFor(blocks: BlockValue[], kind: BlockKind): number {
+  const order = BLOCK_ORDER.indexOf(kind)
+  const at = blocks.findIndex((b) => BLOCK_ORDER.indexOf(b.kind) > order)
+  return at < 0 ? blocks.length : at
+}
+
 /** A block offering at least this many options that stack in a mode is long enough to get 重設. */
 export const RESET_AT = 8
 

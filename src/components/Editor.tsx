@@ -2,9 +2,9 @@ import { ArrowLeft, ArrowRight, Check, Lock, Plus, RotateCcw, Save, Trash2, X } 
 import { Fragment, useEffect, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from 'react'
 import { useToaster } from '../app/useToast'
 import { blockApplies, optionsFor } from '../core/assemble'
-import { BLOCK_BY_KIND, BLOCK_ORDER, BLOCKS, blockLabel, conflictsIn, contradicted, groupLabel, MODE_RULES, optionLines, refLabel, rulesFor, toggleOption, unmet, waiting, type OptionLine, type OptionRef } from '../core/blocks'
+import { BLOCK_BY_KIND, BLOCKS, blockLabel, conflictsIn, contradicted, groupLabel, MODE_RULES, optionLines, refLabel, rulesFor, unmet, waiting, type OptionLine, type OptionRef } from '../core/blocks'
 import { credited } from '../core/credit'
-import { isLockedPick, resetStacking, resettable, settle, switchIn, type SwitchRun } from '../core/defaults'
+import { clickOption, placeFor, resetStacking, resettable, switchIn, type Settled, type SwitchRun } from '../core/defaults'
 import { libraryKinds, settledIn, stepAt, stepDone, stepKinds, stepsFor, varsStep, type Step } from '../core/steps'
 import { MODES } from '../core/taxonomy'
 import { missingBlocks, requiredBlocks } from '../core/structure'
@@ -150,22 +150,19 @@ export function Editor({ recipe, isMine, isDraft, dirty, missing, linkedBlock, o
     onChange({ ...recipe, blocks }, i)
   }
 
-  /** Applies a pick: anything that contradicts it elsewhere in the recipe is taken back, and the user is told. */
-  const commit = (blocks: BlockValue[], i: number, id: string) => {
-    // A required choice the pick took back gets its default again, if one still fits (radio buttons never go empty).
-    const { recipe: filled, dropped, restored } = settle(recipe, blocks, i, id)
-    setNotice(dropped.length ? { block: i, picked: { kind: blocks[i].kind, id }, dropped, restored } : null)
-    onChange(filled, i)
+  /**
+   * Applies a click on chip `picked` in block `i` (`clickOption`): anything that contradicts the pick elsewhere is
+   * taken back, and the user is told; a required choice it emptied gets its default again (radio buttons never go empty).
+   */
+  const commit = ({ recipe: next, dropped, restored }: Settled, i: number, picked: OptionRef) => {
+    setNotice(dropped.length ? { block: i, picked, dropped, restored } : null)
+    onChange(next, i)
   }
 
   const toggle = (i: number, id: string) => {
     // A required choice is swapped, never cleared: clicking the only pick does nothing.
-    if (isLockedPick(recipe, i, id)) return
-    const b = recipe.blocks[i]
-    const def = b.kind === 'custom' ? undefined : BLOCK_BY_KIND[b.kind]
-    const blocks = recipe.blocks.slice()
-    blocks[i] = { ...b, options: toggleOption(def, b.options, id) }
-    commit(blocks, i, id)
+    const click = clickOption(recipe, i, id)
+    if (click) commit(click, i, { kind: recipe.blocks[i].kind, id })
   }
 
   /** Takes a block out; whatever the editor and the label held by block index moves up with the blocks after it. */
@@ -180,16 +177,16 @@ export function Editor({ recipe, isMine, isDraft, dirty, missing, linkedBlock, o
   /** Inserts a block at its canonical place; the guided view passes the option or text that created it. */
   const addBlock = (kind: BlockKind, init: { option?: string; text?: string; background?: string; topic?: string; place?: string } = {}) => {
     const blocks = recipe.blocks.slice()
-    const order = BLOCK_ORDER.indexOf(kind)
-    let at = blocks.findIndex((b) => BLOCK_ORDER.indexOf(b.kind) > order)
-    if (at < 0) at = blocks.length
-    const options = init.option ? toggleOption(kind === 'custom' ? undefined : BLOCK_BY_KIND[kind], [], init.option) : []
+    const at = placeFor(blocks, kind)
     const text = kind === 'custom' ? '' : init.text
     const extra = { ...(init.background && { background: init.background }), ...(init.topic !== undefined && { topic: init.topic }), ...(init.place !== undefined && { place: init.place }) }
-    blocks.splice(at, 0, { kind, options, text, ...extra })
+    blocks.splice(at, 0, { kind, options: [], text, ...extra })
     if (text !== undefined) setOpenText(new Set([...[...openText].map((j) => (j >= at ? j + 1 : j)), at]))
-    if (init.option) commit(blocks, at, init.option)
-    else onChange({ ...recipe, blocks }, at)
+    const added = { ...recipe, blocks }
+    // The chip that made the block is clicked in it, as in any block.
+    const click = init.option ? clickOption(added, at, init.option) : null
+    if (click && init.option) commit(click, at, { kind, id: init.option })
+    else onChange(added, at)
   }
 
   const steps = stepsFor(recipe, library)
