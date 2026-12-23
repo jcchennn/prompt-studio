@@ -162,6 +162,8 @@ export const en: Messages = {
     required: 'Required',
     optional: 'Optional',
     pickOne: 'Pick one',
+    hints: (parts) => parts.join(' · '),
+    neededIn: (block, step) => `${block} (${step})`,
     oneOf: 'pick one',
     oneOfLabel: (line) => `${line}, pick one`,
     collapse: 'Show less',
@@ -231,6 +233,7 @@ export const en: Messages = {
   },
 
   label: {
+    prompt: 'Prompt',
     preview: 'Prompt preview',
     collapse: 'Collapse preview',
     expand: 'Expand preview',

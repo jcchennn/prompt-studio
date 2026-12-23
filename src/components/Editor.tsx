@@ -288,7 +288,7 @@ export function Editor({ recipe, isMine, isDraft, dirty, missing, linkedBlock, o
     const oneOf = !named && lines.length === 1 && lines[0].exclusive
     // A library recipe shows only a few blocks, so the optional ones say so too.
     const parts = [guided && required.has(kind) ? m.required : guided && settled ? m.optional : '', oneOf ? m.pickOne : (def?.hint ?? '')]
-    return parts.filter(Boolean).join('・')
+    return m.hints(parts.filter(Boolean))
   }
 
   /**
@@ -684,7 +684,7 @@ export function Editor({ recipe, isMine, isDraft, dirty, missing, linkedBlock, o
               <span>{m.missingRequired}</span>
               {stillMissing.map((k) => (
                 <button key={k} className="chip add need" onClick={() => go(indexOf(k))}>
-                  {blockLabel(k)}・{steps[indexOf(k)].label}
+                  {m.neededIn(blockLabel(k), steps[indexOf(k)].label)}
                 </button>
               ))}
             </div>

@@ -158,6 +158,10 @@ export const zhHant = {
     required: '必選',
     optional: '選填',
     pickOne: '單選',
+    /** Joins a block's hints (必選・單選). */
+    hints: (parts: string[]) => parts.join('・'),
+    /** A required block still missing, on the last step's chip: the block and the step it is decided in. */
+    neededIn: (block: string, step: string) => `${block}・${step}`,
     oneOf: '擇一',
     oneOfLabel: (line: string) => `${line}，擇一`,
     collapse: '收合',
@@ -227,6 +231,8 @@ export const zhHant = {
   },
 
   label: {
+    /** The folded prompt's name, before its length. */
+    prompt: 'Prompt',
     preview: 'Prompt 預覽',
     collapse: '收合預覽',
     expand: '展開預覽',

@@ -81,7 +81,7 @@ export function WallLabel(p: Props) {
       {p.plate}
       <button className="prompt-toggle" aria-expanded={p.promptOpen} aria-controls="wall-label" onClick={p.onTogglePrompt}>
         <span>
-          Prompt<span className="count"> · {chars}</span>
+          {m.prompt}<span className="count"> · {chars}</span>
           {recipe.mode !== 'generate' && <span className="count"> · {m.uploadPhotos}</span>}
           {p.missing.length > 0 && <span className="prompt-missing"> · {m.missingVars(p.missing.length)}</span>}
         </span>

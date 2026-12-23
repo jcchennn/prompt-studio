@@ -11,8 +11,8 @@
 }
 
 /* ---------- handwriting ---------- */
-:root[data-style="handwritten"] :is(.tab, .search input, .page-head h1, .back, .textfilter, .plate-title, .intro h1, .intro-section h2, .how-title, .empty, .ed-head h1, .title-input, .btn,
-  .segmented, .var label, .row h3, .addblock, .label-empty, .copybar .fmt button, .copy,
+:root[data-style="handwritten"] :is(.tab, .page-head h1, .back, .textfilter, .plate-title, .intro h1, .intro-section h2, .how-title, .empty, .ed-head h1, .btn,
+  .segmented, .var > label, .row h3, .addblock, .label-empty, .copybar .fmt button, .copy,
   .field label, .appearance, .lang-menu, .style-option, .toast) { font-family: var(--hand); }
 :root[data-style="handwritten"] .n { font-family: var(--font); }
 /* The wordmark is written in Pangolin, which has one weight: drawing it at 400 avoids a faked bold. */

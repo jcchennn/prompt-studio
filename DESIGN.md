@@ -305,7 +305,7 @@ Square by default: buttons, the segmented control, inputs, textareas, the label 
 - **Shape:** square (0 radius), 1px border.
 - **Copy (signature primary):** ink fill, white 500-weight text, 12px 26px padding, minimum 156px wide, icon plus label, bottom-right of the label column. Hover goes to ink pressed; success flips to copied green with a check; a blocked copy turns white with a red inset rule and red text, and the status line explains what is missing.
 - **Primary:** ink fill, white text, 6px 12px, 0.8125rem.
-- **新建 (top bar):** a primary button with a plus icon and 新建 label, placed directly after the wordmark (pulled 12px toward it) on every view. Under 900px it collapses to the icon (6px 8px) and keeps the accessible name 新建配方.
+- **新建 (top bar):** a primary button with a plus icon and 新建 label, placed directly after the wordmark (pulled 12px toward it) on every view. It is filled with the top bar's own on color (`--bar-on`, `--bar-on-ink`): ink, unless a style colors its bar, where it takes the bar's on color (white on 機票夾's navy bar). Under 900px it collapses to the icon (6px 8px) and keeps the accessible name 新建配方.
 - **Outline (default):** white with a hairline-strong border; hover darkens the border to ink.
 - **Ghost:** no border or fill, ink-soft text; hover reveals the hairline-strong border.
 - **Disabled:** 45% opacity, not-allowed cursor.
