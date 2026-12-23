@@ -16,7 +16,7 @@ npx vitest run -t "midjourney emits"               # one test by name
 npm run crawl                                      # real Civitai request, prints the weekly inspiration digest, writes nothing
 ```
 
-- Test files are excluded from `tsc -b`, and vitest does not typecheck, so type errors in tests go unreported.
+- vitest does not typecheck: `tsc -b` checks the tests through `tsconfig.test.json` (tests under `src/` and `scripts/`), so `npm run build` reports type errors in them. Node 24 or later runs the crawler and CI (`engines`).
 
 ## Architecture
 

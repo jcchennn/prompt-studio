@@ -64,6 +64,7 @@ describe('the prompt label', () => {
       id: 'w',
       title: '',
       mode: 'generate',
+      tags: [],
       source: { platform: 'self' },
       variables: [{ key: 'name', label: '名字', value: 'Art' }],
       blocks: [{ kind: 'task', options: [], text: 'Artwork for {{name}}.' }],
@@ -73,7 +74,7 @@ describe('the prompt label', () => {
   })
 
   it('lower-cases only a first letter that merely starts the sentence', () => {
-    const avoid = (ids: string[]): Recipe => ({ id: 'a', title: '', mode: 'grade', variables: [], source: { platform: 'self' }, blocks: [{ kind: 'avoid', options: ids }] })
+    const avoid = (ids: string[]): Recipe => ({ id: 'a', title: '', mode: 'grade', tags: [], variables: [], source: { platform: 'self' }, blocks: [{ kind: 'avoid', options: ids }] })
     expect(avoidLineOf(label(avoid(['hdr']), 'paragraph'))).toMatch(/^Avoid — HDR halos/)
     expect(avoidLineOf(label(parsePrompt('A fox.\n\nAVOID\nGradients'), 'paragraph'))).toBe('Avoid — gradients')
   })

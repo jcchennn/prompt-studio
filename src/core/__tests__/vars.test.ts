@@ -4,7 +4,7 @@ import { landmarkOf, sketchSpec } from '../sketch'
 import type { BlockValue, Recipe, VarDef } from '../types'
 import { sentences } from '../vars'
 
-const recipe = (blocks: BlockValue[], variables: VarDef[] = []): Recipe => ({ id: 'v', title: '', mode: 'generate', variables, source: { platform: 'self' }, blocks })
+const recipe = (blocks: BlockValue[], variables: VarDef[] = []): Recipe => ({ id: 'v', title: '', mode: 'generate', tags: [], variables, source: { platform: 'self' }, blocks })
 
 describe('variables in a recipe’s words', () => {
   it('leaves a {{name}} no variable has as typed', () => {

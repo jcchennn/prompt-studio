@@ -57,7 +57,7 @@ describe('照片調色 mode', () => {
 
   it('says only the fixed task in a 轉換照片 recipe saved with an old task', () => {
     for (const id of ['tf-grade', 'tf-bg', 'tf-restyle', 'tf-each']) {
-      const old: Recipe = { id: 'old', title: '', mode: 'transform', variables: [], source: { platform: 'self' }, blocks: [{ kind: 'task', options: [id] }] }
+      const old: Recipe = { id: 'old', title: '', mode: 'transform', tags: [], variables: [], source: { platform: 'self' }, blocks: [{ kind: 'task', options: [id] }] }
       const text = assemble(old, 'paragraph').text
       expect(text).toMatch(/^Restyle the uploaded photo/)
       expect(text.split('Restyle the uploaded photo')).toHaveLength(2)

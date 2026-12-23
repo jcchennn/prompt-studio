@@ -7,7 +7,7 @@ import type { BlockValue, Recipe, TaskMode } from '../types'
 import { BUILTIN } from '../../data/recipes'
 
 const mj = (r: Recipe) => assemble(r, 'midjourney')
-const recipe = (blocks: BlockValue[], mode: TaskMode = 'generate'): Recipe => ({ id: 'mj', title: '', mode, variables: [], source: { platform: 'self' }, blocks })
+const recipe = (blocks: BlockValue[], mode: TaskMode = 'generate'): Recipe => ({ id: 'mj', title: '', mode, tags: [], variables: [], source: { platform: 'self' }, blocks })
 const avoidText = (id: string) => BLOCK_BY_KIND.avoid.options.find((o) => o.id === id)!.text
 
 describe('a Midjourney copy', () => {
