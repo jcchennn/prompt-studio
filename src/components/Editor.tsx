@@ -1,7 +1,7 @@
 import { ArrowLeft, ArrowRight, Check, Lock, Plus, RotateCcw, Save, Trash2, X } from 'lucide-react'
 import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react'
 import { blockApplies, optionsFor } from '../core/assemble'
-import { BLOCK_BY_KIND, BLOCK_ORDER, BLOCKS, blockLabel, conflictsIn, contradicted, groupLabel, MODE_RULES, optionLabel, optionLines, toggleOption, unmet, waiting, type OptionLine } from '../core/blocks'
+import { BLOCK_BY_KIND, BLOCK_ORDER, BLOCKS, blockLabel, conflictsIn, contradicted, groupLabel, MODE_RULES, optionLabel, optionLines, rulesFor, toggleOption, unmet, waiting, type OptionLine } from '../core/blocks'
 import { credited } from '../core/credit'
 import { isLockedPick, resetStacking, restartIn, resettable, settle } from '../core/defaults'
 import { libraryKinds, settledIn, stepDone, stepKinds, stepsFor } from '../core/steps'
@@ -499,10 +499,12 @@ export function Editor({ recipe, isMine, isDraft, dirty, missing, linkedBlock, o
   }
 
   /**
-   * The mode's fixed rules, shown locked under the task: they are always in the prompt and cannot be changed.
+   * The mode's fixed rules, shown locked under the task: they are always in the prompt and cannot be changed,
+   * unless the task already says in its own words what to do with the photo (`rulesFor`), which the row says.
    * A library recipe shows only what can be changed, so its rules (like its mode) stay out of the editor.
    */
   const modeRules = library ? undefined : MODE_RULES[recipe.mode]
+  const rules = rulesFor(recipe)
   const rulesRow = modeRules ? (
     <section
       key="mode-rules"
@@ -513,10 +515,10 @@ export function Editor({ recipe, isMine, isDraft, dirty, missing, linkedBlock, o
     >
       <h3>
         {m.rules}
-        <span className="hint">{m.rulesHint}</span>
+        <span className="hint">{rules.length ? m.rulesHint : m.rulesOwnTask}</span>
       </h3>
       <ul className="rules">
-        {modeRules.rules.map((r) => (
+        {rules.map((r) => (
           <li key={r.text}>
             <Lock size={12} aria-hidden />
             {r.label}

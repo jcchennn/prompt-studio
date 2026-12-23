@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { parsePrompt } from '../core/parse'
+import { parsePrompt, sourceFromUrl } from '../core/parse'
 import type { Recipe } from '../core/types'
 import { msg } from '../i18n'
 
@@ -16,10 +16,7 @@ export function ImportPanel({ onImported }: Props) {
 
   const submit = () => {
     const r = parsePrompt(raw, title.trim() || m.defaultTitle)
-    if (url.trim()) {
-      const platform = /threads\.(net|com)/.test(url) ? 'threads' : /instagram\.com/.test(url) ? 'instagram' : /civitai\.com/.test(url) ? 'civitai' : 'import'
-      r.source = { platform, url: url.trim() }
-    }
+    if (url.trim()) r.source = sourceFromUrl(url)
     onImported(r)
     setRaw('')
     setTitle('')

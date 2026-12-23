@@ -1,6 +1,6 @@
 import { localizeLabel, msg, named as inLanguage } from '../i18n'
 import { BLOCKS_EN, GROUPS_EN, MORE_EN, OPTIONS_EN, RULES_EN } from '../i18n/catalog.en'
-import type { BlockDef, BlockKind, BlockValue, OptionDef, TaskMode } from './types'
+import type { BlockDef, BlockKind, BlockValue, OptionDef, Recipe, TaskMode } from './types'
 
 /**
  * The block library. Every chip maps a Traditional Chinese label to the English
@@ -501,6 +501,13 @@ export interface ModeRule {
 const RESTYLE: ModeRule = { id: 'restyle', label: '把整張照片轉成新的風格', text: 'Restyle the uploaded photo as a new artwork in the style described below, transforming the whole scene rather than parts of it.' }
 const EACH_PHOTO: ModeRule = { id: 'each-photo', label: '每張照片各做一張，不合併、不拼貼', text: 'Create one independent result for each uploaded photo. Never combine photos into a collage.' }
 
+/**
+ * Words that speak of a photo the user uploads. A pasted prompt that says them is a 轉換照片 one (`detectMode`), and a
+ * task whose own words say them already tells the model what to do with the photo (`rulesFor`).
+ */
+export const PHOTO_HINT =
+  /(uploaded (photo|image)|this photo|the original (photo|image)|original photograph|(transform|turn|convert|restyle|redraw|retouch|edit) (this|the|my) (image|picture)|上傳|原圖|原照|這張(照片|圖)|照片(轉|改|變成))/i
+
 export const MODE_RULES: Partial<Record<TaskMode, { heading: string; rules: ModeRule[] }>> = {
   transform: { heading: 'GROUND RULES', rules: [RESTYLE, EACH_PHOTO] },
   grade: {
@@ -516,6 +523,18 @@ export const MODE_RULES: Partial<Record<TaskMode, { heading: string; rules: Mode
 }
 
 for (const rules of Object.values(MODE_RULES)) for (const r of rules.rules) if (!Object.getOwnPropertyDescriptor(r, 'label')?.get) localizeLabel(r, RULES_EN[r.id])
+
+/** Whether the recipe's task is in its own words about the photo, like a pasted 「只換這張照片的背景」. */
+export const ownPhotoTask = (blocks: BlockValue[]) => blocks.some((b) => b.kind === 'task' && PHOTO_HINT.test(b.text ?? ''))
+
+/**
+ * The fixed rules the recipe's prompt says: its mode's, unless its task already says in its own words what to do
+ * with the photo. The rules would repeat that or contradict it (「只換背景」 against "transforming the whole scene").
+ */
+export function rulesFor(recipe: Pick<Recipe, 'mode' | 'blocks'>): ModeRule[] {
+  const rules = MODE_RULES[recipe.mode]
+  return !rules || ownPhotoTask(recipe.blocks) ? [] : rules.rules
+}
 
 /** Each option's partners in CONFLICTS, both ways; the table never changes, so it is indexed once. */
 const PARTNERS = new Map<string, Set<string>>()

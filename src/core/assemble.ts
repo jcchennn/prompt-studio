@@ -1,4 +1,4 @@
-import { BLOCK_BY_KIND, blockHeading, canvasOf, MODE_RULES } from './blocks'
+import { BLOCK_BY_KIND, blockHeading, canvasOf, MODE_RULES, rulesFor } from './blocks'
 import { hasCJK } from './cjk'
 import { colorName, isHex } from './colorName'
 import type { BlockDef, BlockValue, OptionDef, OutputFormat, Recipe, Segment, TaskMode, VarDef } from './types'
@@ -20,6 +20,9 @@ export function interpolate(text: string, vars: VarDef[]): string {
     return v.value.trim() || `[${v.label}]`
   })
 }
+
+/** The keys of the variables a text names, in order, once each. */
+export const varKeys = (text: string | undefined) => [...new Set([...(text ?? '').matchAll(VAR_RE)].map((m) => m[1]))]
 
 /** Variables referenced in the recipe that have no value yet. */
 export function missingVars(recipe: Recipe): VarDef[] {
@@ -169,7 +172,7 @@ function renderBlock(value: BlockValue, mode: TaskMode, format: OutputFormat, va
   if (format === 'midjourney') {
     // The canvas's ratio becomes --ar; the rest of the format block (layout, orientation without a ratio) is said.
     const said = value.kind === 'format' ? opts.filter((o) => !o.ratio).map(canvasOf(opts).textOf) : opts.map(midjourneyText)
-    const parts = [topic, ...said.filter(Boolean).map(stripEnd), background, custom && stripEnd(oneLine(custom))]
+    const parts = [topic, ...said.filter(Boolean).map(stripEnd), background, custom && labelled(value, stripEnd(oneLine(custom)))]
     return parts.filter(Boolean).join(', ')
   }
 
@@ -184,8 +187,15 @@ function renderBlock(value: BlockValue, mode: TaskMode, format: OutputFormat, va
   }
 
   const textOf = value.kind === 'format' ? canvasOf(opts).textOf : (o: OptionDef) => o.text
-  return [topic, ...opts.map(textOf), background, custom].filter(Boolean).join(' ')
+  return [topic, ...opts.map(textOf), background, format === 'sections' ? custom : labelled(value, custom)].filter(Boolean).join(' ')
 }
+
+/**
+ * A pasted section the library has no block for keeps its own heading in the formats that print no headings
+ * (「Lighting: soft window light」 reads as it was pasted); 分段 prints it as the section's heading instead.
+ */
+const labelled = (value: BlockValue, text: string) =>
+  value.kind === 'custom' && value.heading && text ? `${value.heading}${hasCJK(value.heading) ? '：' : ': '}${text}` : text
 
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
@@ -233,12 +243,12 @@ export function assemble(recipe: Recipe, format: OutputFormat): Assembled {
   })
 
   // A mode's fixed rules follow the task, or open the prompt when there is none. blockIndex -1: no block owns them.
-  const rules = MODE_RULES[mode]
-  if (rules) {
+  const rules = rulesFor(recipe)
+  if (rules.length) {
     const sep = mj ? ', ' : ' '
-    const text = rules.rules.map((r) => (mj ? stripEnd(r.text) : r.text)).join(format === 'sections' ? '\n' : sep)
+    const text = rules.map((r) => (mj ? stripEnd(r.text) : r.text)).join(format === 'sections' ? '\n' : sep)
     const at = parts.findIndex((s) => s.kind === 'task') + 1
-    parts.splice(at, 0, { blockIndex: -1, kind: 'custom', heading: rules.heading, text })
+    parts.splice(at, 0, { blockIndex: -1, kind: 'custom', heading: MODE_RULES[mode]!.heading, text })
   }
 
   if (mj) {

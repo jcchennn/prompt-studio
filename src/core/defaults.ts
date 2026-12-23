@@ -1,4 +1,4 @@
-import { optionsFor } from './assemble'
+import { optionsFor, varKeys } from './assemble'
 import { BLOCK_BY_KIND, BLOCK_ORDER, contradicted, dropConflicts, optionLabel, toggleOption } from './blocks'
 import { blockFilled, requiredBlocks } from './structure'
 import type { BlockKind, BlockValue, OptionDef, Recipe, TaskMode } from './types'
@@ -167,10 +167,15 @@ export function resetStacking(recipe: Recipe, i: number): Recipe {
 }
 
 /**
- * Switching between 從零生圖, 轉換照片 and 照片調色 starts the recipe over in the new mode: every block and
- * variable is dropped and the required choices get their defaults, as in a new draft. The recipe keeps what
- * is not a setting: its id, name, scene (occasions), tags, source and creation time.
+ * Switching between 從零生圖, 轉換照片 and 照片調色 starts the recipe over in the new mode: every pick is dropped
+ * and the required choices get their defaults, as in a new draft. What the user wrote is not a setting: blocks
+ * with free text stay, without their picks, with the variables that text names (an import read as the wrong
+ * mode keeps its text). The recipe also keeps its id, name, scene (occasions), tags, source and creation time.
  */
 export function restartIn(recipe: Recipe, mode: TaskMode): Recipe {
-  return withDefaults({ ...recipe, mode, blocks: [], variables: [] })
+  const blocks = recipe.blocks
+    .filter((b) => b.text?.trim())
+    .map((b): BlockValue => ({ kind: b.kind, ...(b.heading && { heading: b.heading }), options: [], text: b.text }))
+  const named = new Set(blocks.flatMap((b) => varKeys(b.text)))
+  return withDefaults({ ...recipe, mode, blocks, variables: recipe.variables.filter((v) => named.has(v.key)) })
 }
